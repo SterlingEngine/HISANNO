@@ -1592,9 +1592,9 @@ buildSectionPage("Automation", "Automation", {
 		if relayModal and relayModal.Parent then return end
 		local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 50 }, win)
 		relayModal = ov
-		local m = card(ov, 250, 130, 330, 196, 14) m.ZIndex = 51
+		local m = card(ov, 250, 130, 330, 156, 14) m.ZIndex = 51
 		T(m, "Live Chat Relay", 15, 16, 12, 240, 22, F.bold, C.txt, nil, 52)
-		T(m, "Адрес твоего Cloudflare Worker (бесплатно)", 11, 16, 34, 298, 16, F.reg, C.sub, nil, 52)
+		T(m, "Адрес твоего Cloudflare Worker", 11, 16, 34, 298, 16, F.reg, C.sub, nil, 52)
 		local urlBox = new("TextBox", {
 			tx = CFG.LiveChat.URL, PlaceholderText = "https://hisanno-chat.имя.workers.dev", ClearTextOnFocus = false,
 			f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
@@ -1604,10 +1604,8 @@ buildSectionPage("Automation", "Automation", {
 		new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, urlBox)
 		local saveB = new("TextButton", { tx = "Сохранить", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 104), s = u2o(140, 34), z = 52 }, m)
 		rnd(saveB, 9)
-		local guideB = new("TextButton", { tx = "Гайд (копия)", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(166, 104), s = u2o(148, 34), z = 52 }, m)
-		rnd(guideB, 9) rim(guideB, 1, 0.35)
-		local hint = T(m, "worker.mjs + инструкция: папка relay/ в репозитории", 10, 16, 150, 298, 30, F.reg, C.sub, nil, 52)
-		hint.TextWrapped = true
+		local testB = new("TextButton", { tx = "Проверить", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(166, 104), s = u2o(148, 34), z = 52 }, m)
+		rnd(testB, 9) rim(testB, 1, 0.35)
 		saveB.Activated:Connect(function()
 			local u = urlBox.Text:gsub("%s", "")
 			CFG.LiveChat.URL = u
@@ -1617,9 +1615,19 @@ buildSectionPage("Automation", "Automation", {
 			ov:Destroy()
 			notify(u ~= "" and "Relay сохранён ♡" or "Relay очищен", true)
 		end)
-		guideB.Activated:Connect(function()
-			if setclipboard then pcall(setclipboard, "https://github.com/" .. GITHUB_USER .. "/" .. GITHUB_REPO .. "/tree/main/relay") end
-			notify("Ссылка на гайд скопирована", true)
+		testB.Activated:Connect(function()
+			local u = urlBox.Text:gsub("%s", "")
+			if u == "" then notify("Введи адрес Worker", true) return end
+			notify("Проверяю Relay…")
+			task.spawn(function()
+				local res = httpRequest({ Url = u, Method = "GET" })
+				local okConn = res and res.StatusCode == 200
+				if okConn and type(res.Body) == "string" and res.Body:find("HISANNO", 1, true) then
+					notify("Relay работает ♡", true)
+				else
+					notify("Relay не отвечает", true)
+				end
+			end)
 		end)
 		ov.Activated:Connect(function() relayModal = nil ov:Destroy() end)
 	end
@@ -1628,7 +1636,7 @@ buildSectionPage("Automation", "Automation", {
 	local function sendChat()
 		local text = chatInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
 		if text == "" then return end
-		if CFG.LiveChat.URL == "" then notify("Сначала настрой Relay (кнопка сверху)", true) openRelayModal() return end
+		if CFG.LiveChat.URL == "" then notify("Сначала укажи адрес Relay (кнопка сверху)", true) openRelayModal() return end
 		if os.clock() - lastChatSend < 2 then notify("Не так быстро ♡") return end
 		lastChatSend = os.clock()
 		chatInput.Text = ""
@@ -1654,7 +1662,7 @@ buildSectionPage("Automation", "Automation", {
 
 	if CFG.LiveChat.URL == "" then
 		addChatSys("Live Chat соединяет пользователей HISANNO в любых плейсах.")
-		addChatSys("Нажми Relay и вставь адрес своего бесплатного Cloudflare Worker ♡")
+		addChatSys("Вставь адрес общего сервера: кнопка Relay сверху ♡")
 	else
 		addChatSys("Подключаюсь к Live Chat…")
 	end
@@ -1697,7 +1705,6 @@ buildSectionPage("Automation", "Automation", {
 		bubble = nil, bubbleLbl = nil, bubbleToken = 0,
 		history = {}, busy = false, lastAsk = 0,
 		follow = true, speed = 14,
-		userId = tonumber(loadSetting("ai_userid") or "") or 0,
 		lastPos = nil, stuckTime = 0, nextWander = 0,
 	}
 
@@ -1727,12 +1734,9 @@ buildSectionPage("Automation", "Automation", {
 	local followRow = new("Frame", { p = u2o(10, 54), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
 	T(followRow, "Следовать за мной", 13, 0, 0, 160, 40, F.bold, C.txt)
 
-	T(aiCtrl, "Лук: UserId аккаунта с одеждой", 11, 12, 102, 236, 16, F.reg, C.sub, nil, 5)
-	local uidBox = new("TextBox", { tx = AI.userId > 0 and tostring(AI.userId) or "", PlaceholderText = "0 = твой аватар", ClearTextOnFocus = false, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(12, 122), s = u2o(146, 30), z = 5, TextXAlignment = Enum.TextXAlignment.Left }, aiCtrl)
-	rnd(uidBox, 8) rim(uidBox, 1, 0.4)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, uidBox)
-	local uidApply = new("TextButton", { tx = "Apply", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(166, 122), s = u2o(82, 30), z = 5 }, aiCtrl)
-	rnd(uidApply, 8) rim(uidApply, 1, 0.35)
+	local lookRow = new("Frame", { p = u2o(10, 102), s = u2o(240, 50), bt = 1, z = 4 }, aiCtrl)
+	T(lookRow, "Образ HISANNO Ai", 13, 0, 6, 236, 18, F.bold, C.txt)
+	T(lookRow, "фирменный · закреплён", 10, 0, 26, 236, 16, F.reg, C.sub)
 
 	local speedRow = new("Frame", { p = u2o(10, 162), s = u2o(240, 44), bt = 1, z = 4 }, aiCtrl)
 	T(speedRow, "Скорость", 12, 0, 12, 70, 20, F.bold, C.txt)
@@ -1791,22 +1795,73 @@ buildSectionPage("Automation", "Automation", {
 		if getgenv then getgenv().HISANNO_AI_MODEL = nil end
 	end
 
+	local AI_LOOK = {
+		Shirt = 17295821072, Pants = 16735745422,
+		Torso = 115745153758680, Head = 111199583201991,
+		LeftArm = 86499716, RightArm = 86499698,
+		Idle = 126354114956642, Walk = 106810508343012, Run = 124765145869332,
+		Jump = 973770652, Fall = 973768058,
+		Accessories = {
+			{ AssetId = 76858784435024, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false },
+			{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+			{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+			{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+			{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+			{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
+		},
+	}
+
+	local function applyAIOutfit(model, hum)
+		if hum.RigType ~= Enum.HumanoidRigType.R15 then return end
+		local ok, desc = pcall(function()
+			local d = hum:GetAppliedDescription()
+			d.Shirt = AI_LOOK.Shirt
+			d.Pants = AI_LOOK.Pants
+			d.GraphicTShirt = 0
+			d.Face = 0
+			d.Head = AI_LOOK.Head
+			d.Torso = AI_LOOK.Torso
+			d.LeftArm = AI_LOOK.LeftArm
+			d.RightArm = AI_LOOK.RightArm
+			d.LeftLeg = 0
+			d.RightLeg = 0
+			local skin = Color3.fromRGB(248, 248, 248)
+			d.HeadColor = skin
+			d.TorsoColor = skin
+			d.LeftArmColor = skin
+			d.RightArmColor = skin
+			d.LeftLegColor = skin
+			d.RightLegColor = skin
+			d.BodyTypeScale = 0.15
+			d.ProportionScale = 0.95
+			d.HeightScale = 1
+			d.WidthScale = 0.65
+			d.DepthScale = 0.8
+			d.HeadScale = 1
+			d.IdleAnimation = AI_LOOK.Idle
+			d.WalkAnimation = AI_LOOK.Walk
+			d.RunAnimation = AI_LOOK.Run
+			d.JumpAnimation = AI_LOOK.Jump
+			d.FallAnimation = AI_LOOK.Fall
+			d.ClimbAnimation = 0
+			d.SwimAnimation = 0
+			d.MoodAnimation = 0
+			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+			return d
+		end)
+		if ok and desc then pcall(function() hum:ApplyDescription(desc) end) end
+	end
+
 	local function spawnAI()
 		destroyAI()
 		setAIStatus("Призываю…")
 		task.spawn(function()
 			local ok, model = pcall(function()
-				local uid = tonumber(AI.userId) or 0
-				if uid > 0 then return Players:CreateHumanoidModelFromUserId(uid) end
-				local ch = LP.Character
-				local hum0 = ch and ch:FindFirstChildOfClass("Humanoid")
-				local desc = hum0 and hum0:GetAppliedDescription()
-				if desc then return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end
 				return Players:CreateHumanoidModelFromUserId(LP.UserId)
 			end)
 			if not ok or not model then
 				setAIStatus("Ошибка призыва")
-				notify("Не удалось создать HISANNO Ai (проверь UserId)", true)
+				notify("Не удалось создать HISANNO Ai", true)
 				return
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
@@ -1829,6 +1884,8 @@ buildSectionPage("Automation", "Automation", {
 			hum.JumpPower = 50
 			hum.MaxHealth = 100
 			hum.Health = 100
+
+			applyAIOutfit(model, hum)
 
 			for _, p in ipairs(model:GetDescendants()) do
 				if p:IsA("BasePart") then
@@ -1879,10 +1936,10 @@ buildSectionPage("Automation", "Automation", {
 				if okA then return trk end
 				return nil
 			end
-			AI.tracks.idle = loadAnim("507766666", true, Enum.AnimationPriority.Idle)
-			AI.tracks.walk = loadAnim("507777826", true, Enum.AnimationPriority.Movement)
-			AI.tracks.run = loadAnim("507767714", true, Enum.AnimationPriority.Movement)
-			AI.tracks.fall = loadAnim("507767968", true, Enum.AnimationPriority.Movement)
+			AI.tracks.idle = loadAnim(tostring(AI_LOOK.Idle), true, Enum.AnimationPriority.Idle)
+			AI.tracks.walk = loadAnim(tostring(AI_LOOK.Walk), true, Enum.AnimationPriority.Movement)
+			AI.tracks.run = loadAnim(tostring(AI_LOOK.Run), true, Enum.AnimationPriority.Movement)
+			AI.tracks.fall = loadAnim(tostring(AI_LOOK.Fall), true, Enum.AnimationPriority.Movement)
 			if AI.tracks.idle then AI.tracks.idle:Play(0.2) end
 
 			model.Parent = WS
@@ -2061,12 +2118,6 @@ buildSectionPage("Automation", "Automation", {
 	obsidianActionBtn(memRow, "Clear", function()
 		AI.history = {}
 		addAIMsg("sys", "Память очищена ♡")
-	end)
-	uidApply.Activated:Connect(function()
-		AI.userId = tonumber(uidBox.Text) or 0
-		saveSetting("ai_userid", tostring(AI.userId))
-		notify(AI.userId > 0 and ("Лук: UserId " .. AI.userId) or "Лук: твой аватар", true)
-		if State.aiSummoned then spawnAI() end
 	end)
 	local function aiSendText()
 		local text = aiInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
