@@ -476,7 +476,7 @@ local function icon(par, k, x, y, sz, col, z)
 		local cut = B(fb, u2s(.58,.42), u2s(.54,.54), C.card, 0, 99, z+1) cut.Name = "Cut"
 		drawSparkle(fb, math.floor(sz*.60), math.floor(sz*.06), math.max(4, math.floor(sz*.36)), col, z+2)
 	else
-		T(fb, "★", math.floor(sz*.92), 0, 0, sz, sz, F.black, col, AC, z)
+		T(fb, "#", math.floor(sz*.92), 0, 0, sz, sz, F.black, col, AC, z)
 	end
 
 	loadAssetAsync(CFG.Icons[k], function(res)
@@ -591,8 +591,16 @@ local function showAnnouncement(text, who)
 	task.spawn(function()
 		while #annQueue > 0 do
 			local item = table.remove(annQueue, 1)
-			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -140), s = u2o(520, 0), AutomaticSize = Enum.AutomaticSize.Y, bt = 1, z = 90 }, gui)
-			local box = new("Frame", { s = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
+			local bodyH = 40
+			do
+				local ok, v = pcall(function()
+					return game:GetService("TextService"):GetTextSize(tostring(item.text), 14, Enum.Font.GothamMedium, Vector2.new(420, 4000))
+				end)
+				if ok and v then bodyH = v.Y end
+			end
+			local boxH = math.max(96, bodyH + 74)
+			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(520, boxH), bt = 1, z = 90 }, gui)
+			local box = new("Frame", { s = UDim2.fromScale(1, 1), bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
 			rnd(box, 16) rim(box, 1.2, 0.18)
 			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, B(box, u2s(0, 0), u2s(1, 1), C.w, 0, 16, 91, v2(0, 0))).BackgroundTransparency = 0.3
 
@@ -616,15 +624,13 @@ local function showAnnouncement(text, who)
 			local title = T(box, "OWNER ANNOUNCEMENT", 11, 74, 16, 300, 18, F.black, rgb(198, 198, 210), nil, 94)
 			local sub = T(box, tostring(item.who), 10, 74, 34, 300, 14, F.reg, rgb(126, 126, 140), nil, 94)
 
-			local closeB = new("TextButton", { tx = "✕", f = F.bold, ts = 14, tc = C.sub, ab = false, bg = rgb(22, 22, 29), p = UDim2.new(1, -34, 0, 14), s = u2o(22, 22), z = 96 }, box)
-			rnd(closeB, 11) rim(closeB, 1, 0.5)
+			local closeB = new("TextButton", { tx = "", ab = false, bg = rgb(24, 24, 31), p = UDim2.new(1, -38, 0, 14), s = u2o(24, 24), z = 96 }, box)
+			rnd(closeB, 12) rim(closeB, 1, 0.45)
+			drawCloseX(closeB, 12, C.sub, 97)
 
-			local body = T(box, tostring(item.text), 14, 74, 56, 420, 0, F.med, C.txt, nil, 94)
-			body.Size = UDim2.new(1, -92, 0, 0)
-			body.AutomaticSize = Enum.AutomaticSize.Y
-			body.TextWrapped = true
-			body.LineHeight = 1.15
-			new("UIPadding", { PaddingBottom = UDim.new(0, 14) }, box)
+			local body = T(box, tostring(item.text), 14, 74, 56, 420, bodyH + 4, F.med, C.txt, nil, 94)
+			body.TextYAlignment = Enum.TextYAlignment.Top
+			body.LineHeight = 1.1
 
 			local barTrack = B(box, u2s(0, 1), u2o(520, 2), rgb(32, 32, 40), 0, nil, 96, v2(0, 1))
 			local barFill = B(barTrack, u2s(0, 0), u2s(1, 1), C.pill, 0, 1, 97, v2(0, 0))
@@ -639,7 +645,7 @@ local function showAnnouncement(text, who)
 				if closed then return end
 				closed = true
 				pcall(function()
-					TS:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = UDim2.new(.5, 0, 0, -140) }):Play()
+					TS:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = UDim2.new(.5, 0, 0, -180) }):Play()
 					task.wait(0.32)
 					holder:Destroy()
 				end)
@@ -682,8 +688,9 @@ local function notify(msg, force)
 	local lb = T(box, msg, 12, 56, 24, 200, 22, F.bold, C.txt, nil, 63)
 	lb.TextTruncate = Enum.TextTruncate.AtEnd
 
-	local closeT = new("TextButton", { tx = "✕", f = F.bold, ts = 12, tc = C.sub, ab = false, bg = rgb(24, 24, 31), p = UDim2.new(1, -26, 0, 8), s = u2o(18, 18), z = 65 }, box)
-	rnd(closeT, 9) rim(closeT, 1, 0.55)
+	local closeT = new("TextButton", { tx = "", ab = false, bg = rgb(26, 26, 33), p = UDim2.new(1, -28, 0, 8), s = u2o(19, 19), z = 65 }, box)
+	rnd(closeT, 10) rim(closeT, 1, 0.5)
+	drawCloseX(closeT, 9, C.sub, 66)
 
 	-- Bottom lunar silver countdown progress bar
 	local barTrack = B(box, u2o(0, 55), u2o(292, 3), rgb(28, 28, 36), 0, nil, 63, v2(0,0))
@@ -1341,7 +1348,7 @@ local function picker(title, opts, cur, cb)
 	for _, o in ipairs(opts) do
 		local selected = (o == cur)
 		local ib = new("TextButton", {
-			tx = (selected and "★  " or "    ") .. o,
+			tx = (selected and "*  " or "    ") .. o,
 			f = selected and F.bold or F.med, ts = 13,
 			tc = selected and C.dark or C.txt,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -1470,8 +1477,9 @@ local function addRow(list, ord, sp, reg, refreshFn)
 			if refreshFn then refreshFn() end
 		end)
 	end
-	T(r, sp.t, 14, tx, 10, 410, 18, F.bold, C.txt)
-	T(r, sp.d, 11, tx, 30, 440, 16, F.reg, C.sub)
+	local tLbl = T(r, sp.t, 15, tx, 9, 410, 18, F.bold, C.txt)
+	local dLbl = T(r, sp.d, 12, tx, 29, 440, 17, F.reg, C.sub)
+	pcall(function() tLbl.TextSize = 15 dLbl.TextSize = 12 end)
 
 	if sp.k == "toggle" then
 		moonSwitch(r, sp.def, sp.fn)
@@ -1567,6 +1575,17 @@ buildSectionPage("Automation", "Automation", {
 
 	local function urlEncode(s)
 		return (tostring(s):gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", string.byte(c)) end))
+	end
+
+	local TextService = game:GetService("TextService")
+	local function measure(text, size, width)
+		local ok, v = pcall(function()
+			return TextService:GetTextSize(text, size, Enum.Font.GothamMedium, Vector2.new(width, 4000))
+		end)
+		if ok and v then return v.Y end
+		local lines = 1
+		for _ in text:gmatch("\n") do lines = lines + 1 end
+		return (lines * math.ceil(size * 1.35)) + math.ceil(#text / math.max(8, width / (size * 0.55))) * math.ceil(size * 1.25)
 	end
 
 	local function richEscape(s)
@@ -1738,10 +1757,8 @@ buildSectionPage("Automation", "Automation", {
 	end
 
 	local function addChatSys(text)
-		local lb = T(chatLog, text, 11, 0, 0, 560, 0, F.med, C.sub, nil, 4)
-		lb.Size = UDim2.new(1, -8, 0, 0)
-		lb.AutomaticSize = Enum.AutomaticSize.Y
-		lb.TextWrapped = true
+		local h = measure(text, 12, 640)
+		local lb = T(chatLog, text, 12, 0, 0, 640, h, F.med, C.sub, nil, 4)
 		lb.LayoutOrder = #chatLabels + 1
 		chatLabels[#chatLabels + 1] = lb
 		trimChat() scrollChat()
@@ -1749,16 +1766,16 @@ buildSectionPage("Automation", "Automation", {
 
 	local function addChatMsg(m)
 		if m.owner then
-			local wrap = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, z = 4 }, chatLog)
+			local bh = measure(m.text, 14, 600)
+			local wrapH = math.max(46, bh + 30)
+			local wrap = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, wrapH), z = 4 }, chatLog)
 			wrap.LayoutOrder = #chatLabels + 1
-			local inner = new("Frame", { s = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, bg = C.card, bt = 0.02, bp = 0, z = 5 }, wrap)
+			local inner = new("Frame", { s = UDim2.fromScale(1, 1), bg = C.card, bt = 0.02, bp = 0, z = 5 }, wrap)
 			rnd(inner, 10) rim(inner, 1, 0.3)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, inner)
-			local lb = T(inner, "<b>[OWNER]</b> · " .. richEscape(tostring(m.real or OWNER_NAME)) .. "\n" .. richEscape(m.text), 12, 0, 0, 620, 0, F.med, C.txt, nil, 6)
+			local lb = T(inner, "<b>OWNER</b> · " .. richEscape(tostring(m.real or OWNER_NAME)) .. "\n" .. richEscape(m.text), 13, 0, 0, 600, wrapH - 16, F.med, C.txt, nil, 6)
 			lb.RichText = true
-			lb.Size = UDim2.new(1, 0, 0, 0)
-			lb.AutomaticSize = Enum.AutomaticSize.Y
-			lb.TextWrapped = true
+			lb.TextYAlignment = Enum.TextYAlignment.Top
 			chatLabels[#chatLabels + 1] = wrap
 			trimChat() scrollChat()
 			return
@@ -1768,7 +1785,11 @@ buildSectionPage("Automation", "Automation", {
 		if type(m.ts) == "number" then pcall(function() when = os.date("%H:%M", math.floor(m.ts / 1000)) end) end
 		local disp = chatDisplayName(m)
 		if disp:sub(1, 1) == "@" then disp = disp:sub(2) end
-		local row = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, z = 4 }, chatLog)
+		local msgW = 646
+		local headH = 17
+		local bodyH = measure(m.text, 14, msgW)
+		local rowH = math.max(38, headH + bodyH + 8)
+		local row = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, rowH), z = 4 }, chatLog)
 		row.LayoutOrder = #chatLabels + 1
 
 		local av = new("Frame", { p = u2o(0, 0), s = u2o(34, 34), bg = C.inner, bp = 0, z = 5 }, row)
@@ -1785,10 +1806,11 @@ buildSectionPage("Automation", "Automation", {
 		local tag = (tostring(m.uid) == tostring(OWNER_USERID)) and '<font color="#E8E8F0">OWNER</font> ' or ""
 		local head = string.format('<b>%s%s</b> <font color="#8E8E9C">· %s · %s</font>',
 			tag, richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
-		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, 0, 646, 0, own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
+		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, 0, 640, rowH, own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
 		lb.RichText = true
-		lb.Size = UDim2.new(1, -44, 0, 0)
-		lb.LineHeight = 1.1
+		lb.TextWrapped = true
+		lb.TextYAlignment = Enum.TextYAlignment.Top
+		lb.LineHeight = 1.06
 		lb.AutomaticSize = Enum.AutomaticSize.Y
 		lb.TextWrapped = true
 
@@ -1805,7 +1827,7 @@ buildSectionPage("Automation", "Automation", {
 			local nick = chatDisplayName(u)
 			if #nick > 12 then nick = nick:sub(1, 11) .. "…" end
 			local isOw = (tostring(u.uid) == tostring(OWNER_USERID))
-			local t = T(onlineList, (isOw and "★ " or "") .. nick, 10, 0, 0, 84, 0, (isOw or tostring(u.uid) == chatUid) and C.txt or C.sub, nil, 4)
+			local t = T(onlineList, (isOw and "* " or "") .. nick, 10, 0, 0, 84, 0, (isOw or tostring(u.uid) == chatUid) and C.txt or C.sub, nil, 4)
 			t.Size = UDim2.new(1, -4, 0, 0)
 			t.AutomaticSize = Enum.AutomaticSize.Y
 			t.TextWrapped = true
@@ -1820,15 +1842,20 @@ buildSectionPage("Automation", "Automation", {
 		if os.clock() - lastChatSend < 2 then notify("Не так быстро ♡") return end
 		lastChatSend = os.clock()
 		chatInput.Text = ""
+		addChatMsg({ uid = chatUid, user = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300), ts = os.time() * 1000 })
 		task.spawn(function()
 			local res = httpRequest({
 				Url = CFG.LiveChat.URL .. "/send",
 				Method = "POST",
 				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), real = (IS_OWNER or chatRealName) and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
+				Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
 			})
 			if not (res and res.StatusCode == 200) then
-				notify((res and res.StatusCode == 429) and "Слишком часто — подожди секунду" or "Сообщение не отправлено", true)
+				local code = res and res.StatusCode or 0
+				if code == 429 then notify("Слишком часто — подожди секунду", true)
+				elseif code == 0 then notify("Нет связи с Relay (проверь воркер)", true)
+				elseif code == 403 then notify("Relay отклонил запрос", true)
+				else notify("Сообщение не отправлено (код " .. tostring(code) .. ")", true) end
 			end
 		end)
 	end
@@ -1885,10 +1912,9 @@ buildSectionPage("Automation", "Automation", {
 				for _, l in ipairs(chatLabels) do pcall(function() l:Destroy() end) end
 				chatLabels = {}
 				if chatLog then
-					local lb = T(chatLog, "Чат очищен автоматически (раз в 10 минут)", 11, 0, 0, 560, 0, F.med, C.sub, nil, 4)
-					lb.Size = UDim2.new(1, -8, 0, 0)
-					lb.AutomaticSize = Enum.AutomaticSize.Y
-					lb.TextWrapped = true
+					local note = "Чат очищен автоматически (раз в 10 минут)"
+					local h = measure(note, 12, 640)
+					local lb = T(chatLog, note, 12, 0, 0, 640, h, F.med, C.sub, nil, 4)
 					chatLabels[#chatLabels + 1] = lb
 				end
 			end
@@ -1901,8 +1927,8 @@ buildSectionPage("Automation", "Automation", {
 		rnd(annBtn, 9) rim(annBtn, 1, 0.4)
 		annBtn.Activated:Connect(function()
 			if lcPage:FindFirstChild("AnnModal") then return end
-			local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 60, Name = "AnnModal" }, win)
-			local m = card(ov, 200, 96, 430, 250, 14) m.ZIndex = 61
+			local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.55, z = 60, Name = "AnnModal" }, lcPage)
+			local m = card(ov, 300, 40, 430, 250, 14) m.ZIndex = 61
 			T(m, "Owner Announcement", 15, 16, 12, 300, 22, F.bold, C.txt, nil, 62)
 			T(m, "Сообщение увидят все пользователи HISANNO в чате", 11, 16, 34, 398, 16, F.reg, C.sub, nil, 62)
 			local box = new("TextBox", { tx = "", PlaceholderText = "Текст объявления…", ClearTextOnFocus = false, MultiLine = true, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(16, 58), s = u2o(398, 84), z = 62, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, m)
@@ -1938,7 +1964,14 @@ buildSectionPage("Automation", "Automation", {
 						Headers = { ["Content-Type"] = "application/json" },
 						Body = HttpService:JSONEncode({ uid = chatUid, user = OWNER_NAME, text = txt:sub(1, 200) }),
 					})
-					if not (res and res.StatusCode == 200) then notify("Не удалось отправить", true) end
+					if not (res and res.StatusCode == 200) then
+						local code = res and res.StatusCode or 0
+						local body = (res and res.Body) or ""
+						if code == 403 then notify("Воркер не обновлён: нужен передеплой relay", true)
+						elseif code == 0 then notify("Нет связи с Relay", true)
+						else notify("Ошибка анонса (" .. tostring(code) .. ")", true) end
+						if body ~= "" and #body < 120 then warn("[HISANNO] announce:", body) end
+					end
 				end)
 			end)
 			ov.Activated:Connect(function() ov:Destroy() end)
@@ -2219,15 +2252,25 @@ buildSectionPage("Automation", "Automation", {
 
 			local tag = Instance.new("BillboardGui")
 			tag.Name = "HisannoTag"
-			tag.Size = u2o(180, 34)
-			tag.StudsOffset = Vector3.new(0, 2.3, 0)
-			tag.MaxDistance = 90
+			tag.Size = UDim2.fromOffset(132, 22)
+			tag.StudsOffset = Vector3.new(0, 2.05, 0)
+			tag.MaxDistance = 26
+			tag.AlwaysOnTop = false
 			tag.Adornee = head or root
 			tag.Parent = head or root
-			local tagF = new("Frame", { s = u2s(1, 1), bg = rgb(12, 12, 16), bt = 0.12, bp = 0 }, tag)
-			rnd(tagF, 10) rim(tagF, 1.1, 0.25)
-			drawSparkle(tagF, 12, 11, 12, C.txt, 5)
-			T(tagF, "HISANNO Ai", 13, 32, 0, 140, 34, F.black, C.txt, nil, 5)
+			local tagF = new("Frame", { s = u2s(1, 1), bg = rgb(12, 12, 16), bt = 0.3, bp = 0 }, tag)
+			rnd(tagF, 8) rim(tagF, 1, 0.45)
+			drawSparkle(tagF, 10, 7, 8, C.txt, 5, 0.2)
+			T(tagF, "HISANNO Ai", 10, 24, 0, 100, 22, F.bold, rgb(232, 232, 240), nil, 5)
+			task.spawn(function()
+				while tag.Parent do
+					local cam = WS.CurrentCamera
+					local dist = cam and (cam.CFrame.Position - (root.Position + Vector3.new(0, 2.05, 0))).Magnitude or 999
+					local sc = math.clamp(1 - (dist - 6) / 40, 0.55, 1)
+					pcall(function() tag.Size = UDim2.fromOffset(132 * sc, 22 * sc) end)
+					task.wait(0.25)
+				end
+			end)
 
 			local bb = Instance.new("BillboardGui")
 			bb.Name = "HisannoBubble"
@@ -2250,6 +2293,7 @@ buildSectionPage("Automation", "Automation", {
 				local okA, trk = pcall(function()
 					local a = Instance.new("Animation")
 					a.AnimationId = "rbxassetid://" .. id
+					a.Name = "HISANNO_AI_" .. id
 					local t = animator:LoadAnimation(a)
 					t.Looped = looped
 					t.Priority = prio
@@ -2258,6 +2302,14 @@ buildSectionPage("Automation", "Automation", {
 				if okA then return trk end
 				return nil
 			end
+
+			-- Preload the keyframe sequences so the assets are actually fetched
+			pcall(function()
+				local ksp = game:GetService("KeyframeSequenceProvider")
+				for _, id in ipairs({ AI_LOOK.Idle, AI_LOOK.Walk, AI_LOOK.Run, AI_LOOK.Jump, AI_LOOK.Fall }) do
+					pcall(function() ksp:PreloadAsync({ "rbxassetid://" .. tostring(id) }) end)
+				end
+			end)
 			local anims = {
 				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
 				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
@@ -2281,8 +2333,25 @@ buildSectionPage("Automation", "Automation", {
 					pcall(function() trk:Play(0.0001, 1, 0.0001) trk:AdjustWeight(0.0001, 0) end)
 				end
 			end
-			task.delay(1.5, function()
-				if AI.tracks.idle and AI.model == model then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
+			task.delay(2, function()
+				if AI.model ~= model then return end
+				local report = {}
+				for key, cfg in pairs(anims) do
+					local trk = AI.tracks[key]
+					local len = 0
+					if trk then pcall(function() len = trk.Length end) end
+					report[key] = len
+					if not trk or len <= 0 then
+						local retry = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
+						if retry then
+							AI.tracks[key] = retry
+							pcall(function() retry:Play(0.05, key == "idle" and 1 or 0.0001, 1) end)
+						end
+					end
+				end
+				if AI.tracks.idle then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
+				AI_DEBUG.anims = report
+				if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 			end)
 
 			model.Parent = WS
@@ -2312,7 +2381,7 @@ buildSectionPage("Automation", "Automation", {
 							if tr.idle then tr.idle:Stop(0.15) end
 							if tr.walk then tr.walk:Stop(0.15) end
 							if tr.run then tr.run:Stop(0.15) end
-							if tr.fall and not tr.fall.IsPlaying then tr.fall:Play(0.15) end
+							if tr.fall and not tr.fall.IsPlaying then tr.fall:Play(0.15, 1, 1) end
 						elseif moving then
 							if tr.fall then tr.fall:Stop(0.15) end
 							if tr.idle then tr.idle:Stop(0.15) end
@@ -2322,13 +2391,13 @@ buildSectionPage("Automation", "Automation", {
 							local main = useRun and tr.run or tr.walk
 							local other = useRun and tr.walk or tr.run
 							if other then other:Stop(0.15) end
-							if main and not main.IsPlaying then main:Play(0.15) end
+							if main and not main.IsPlaying then main:Play(0.15, 1, 1) end
 							if main then main:AdjustSpeed(math.clamp(spd / 16, 0.5, 2.5)) end
 						else
 							if tr.walk then tr.walk:Stop(0.2) end
 							if tr.run then tr.run:Stop(0.2) end
 							if tr.fall then tr.fall:Stop(0.2) end
-							if tr.idle and not tr.idle.IsPlaying then tr.idle:Play(0.2) end
+							if tr.idle and not tr.idle.IsPlaying then tr.idle:Play(0.2, 1, 1) end
 						end
 					end)
 				end
