@@ -595,48 +595,61 @@ local function showAnnouncement(text, who)
 			local bodyH = 40
 			do
 				local ok, v = pcall(function()
-					return game:GetService("TextService"):GetTextSize(tostring(item.text), 14, Enum.Font.GothamMedium, Vector2.new(420, 4000))
+					return game:GetService("TextService"):GetTextSize(tostring(item.text), 14, Enum.Font.GothamMedium, Vector2.new(340, 4000))
 				end)
 				if ok and v then bodyH = v.Y end
 			end
 			local boxH = math.max(96, bodyH + 74)
 			local okShow, showErr = pcall(function()
-			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(520, boxH), bt = 1, z = 90 }, gui)
+			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(430, boxH), bt = 1, z = 90 }, gui)
 			local box = new("Frame", { s = UDim2.fromScale(1, 1), bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
 			rnd(box, 16) rim(box, 1.2, 0.18)
 			local annFill = B(box, u2s(0, 0), u2s(1, 1), C.w, 0, 16, 91, v2(0, 0))
 			annFill.BackgroundTransparency = 0.3
 			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, annFill)
 
-			local badge = B(box, u2o(40, 34), u2o(44, 44), rgb(19, 19, 26), 0, 12, 93)
+			local badge = B(box, u2o(18, 24), u2o(40, 40), rgb(19, 19, 26), 0, 12, 93)
 			rim(badge, 1.1, 0.3)
-			local letter = T(badge, "H", 22, 0, 0, 44, 44, F.black, C.txt, AC, 94)
-			loadAssetAsync(annIconSource(), function(res)
-				if not badge.Parent then return end
-				local im = new("ImageLabel", { s = u2s(.78, .78), ap = v2(.5, .5), p = u2s(.5, .5), bt = 1, Image = res, ImageColor3 = C.txt, ScaleType = Enum.ScaleType.Fit, z = 95 }, badge)
-				if im.IsLoaded then letter.Visible = false else
-					task.spawn(function()
-						for _ = 1, 20 do
-							task.wait(0.12)
-							if not im.Parent then return end
-							if im.IsLoaded then letter.Visible = false im.ImageTransparency = 0 return end
-						end
-					end)
-				end
-			end)
+			-- Аккуратное векторное "H" на случай, если кастомная иконка не загрузилась
+			local letter = T(badge, "H", 20, 0, 0, 40, 40, F.black, C.txt, AC, 94)
+			italic(letter)
+			local iconSrc = annIconSource()
+			if iconSrc and iconSrc ~= "" then
+				loadAssetAsync(iconSrc, function(res)
+					if not badge.Parent or not res or res == "" then return end
+					local im = new("ImageLabel", { s = u2s(.78, .78), ap = v2(.5, .5), p = u2s(.5, .5), bt = 1, Image = res, ImageColor3 = C.txt, ScaleType = Enum.ScaleType.Fit, z = 95 }, badge)
+					im.ImageTransparency = 0.06
+					if im.IsLoaded then
+						letter.Visible = false
+					else
+						task.spawn(function()
+							for _ = 1, 25 do
+								task.wait(0.1)
+								if not im.Parent then return end
+								if im.IsLoaded then
+									letter.Visible = false
+									return
+								end
+							end
+							-- не загрузилось -> убираем пустую картинку, оставляем "H"
+							pcall(function() im:Destroy() end)
+						end)
+					end
+				end)
+			end
 
-			local title = T(box, "OWNER ANNOUNCEMENT", 11, 74, 16, 300, 18, F.black, rgb(198, 198, 210), nil, 94)
-			local sub = T(box, tostring(item.who), 10, 74, 34, 300, 14, F.reg, rgb(126, 126, 140), nil, 94)
+			local title = T(box, "OWNER ANNOUNCEMENT", 11, 66, 14, 300, 18, F.black, rgb(198, 198, 210), nil, 94)
+			local sub = T(box, tostring(item.who), 10, 66, 32, 300, 14, F.reg, rgb(126, 126, 140), nil, 94)
 
-			local closeB = new("TextButton", { tx = "", ab = false, bg = rgb(24, 24, 31), p = UDim2.new(1, -38, 0, 14), s = u2o(24, 24), z = 96 }, box)
+			local closeB = new("TextButton", { tx = "", ab = false, bg = rgb(24, 24, 31), p = UDim2.new(1, -34, 0, 12), s = u2o(24, 24), z = 96 }, box)
 			rnd(closeB, 12) rim(closeB, 1, 0.45)
 			drawCloseX(closeB, 12, C.sub, 97)
 
-			local body = T(box, tostring(item.text), 14, 74, 56, 420, bodyH + 4, F.med, C.txt, nil, 94)
+			local body = T(box, tostring(item.text), 14, 66, 54, 340, bodyH + 4, F.med, C.txt, nil, 94)
 			body.TextYAlignment = Enum.TextYAlignment.Top
 			body.LineHeight = 1.1
 
-			local barTrack = B(box, u2s(0, 1), u2o(520, 2), rgb(32, 32, 40), 0, nil, 96, v2(0, 1))
+			local barTrack = B(box, u2s(0, 1), u2o(430, 2), rgb(32, 32, 40), 0, nil, 96, v2(0, 1))
 			local barFill = B(barTrack, u2s(0, 0), u2s(1, 1), C.pill, 0, 1, 97, v2(0, 0))
 
 			local life = math.clamp(ANN_DURATION, 2, 120)
@@ -1655,9 +1668,11 @@ buildSectionPage("Automation", "Automation", {
 	local function chatDisplayName(u)
 		local uid = tostring(u.uid or "")
 		if uid == tostring(OWNER_USERID) then return OWNER_NAME end
+		-- кастомный ник важнее "реального" имени: если он задан — показываем именно его
+		local nick = type(u.nick) == "string" and u.nick or ""
+		if nick ~= "" then return nick end
 		local real = tostring(u.real or "")
 		if real ~= "" then return real end
-		if type(u.nick) == "string" and u.nick ~= "" then return u.nick end
 		return pickAnonNick(uid)
 	end
 
@@ -1734,7 +1749,7 @@ buildSectionPage("Automation", "Automation", {
 	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(696, 224), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, msgCard)
 	local chatLayout = new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, chatLog)
 	chatLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		pcall(function() chatLog.CanvasSize = UDim2.new(0, 0, 0, chatLayout.AbsoluteContentSize.Y + 8) end)
+		pcall(function() chatLog.CanvasSize = UDim2.new(0, 0, 0, chatLayout.AbsoluteContentSize.Y + 10) end)
 	end)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, chatLog)
 
@@ -1783,8 +1798,7 @@ buildSectionPage("Automation", "Automation", {
 
 	local function refreshChatCanvas()
 		pcall(function()
-			local h = chatLayout.AbsoluteContentSize.Y + 12
-			chatLog.CanvasSize = UDim2.new(0, 0, 0, h)
+			chatLog.CanvasSize = UDim2.new(0, 0, 0, chatLayout.AbsoluteContentSize.Y + 10)
 		end)
 	end
 
@@ -1794,8 +1808,8 @@ buildSectionPage("Automation", "Automation", {
 				refreshChatCanvas()
 				task.wait()
 				if force or stickBottom then
-					local h = chatLayout.AbsoluteContentSize.Y
-					chatLog.CanvasPosition = Vector2.new(0, math.max(0, h - chatLog.AbsoluteWindowSize.Y + 12))
+					local h = chatLayout.AbsoluteContentSize.Y + 10
+					chatLog.CanvasPosition = Vector2.new(0, math.max(0, h - chatLog.AbsoluteWindowSize.Y))
 				end
 			end)
 		end)
@@ -1837,10 +1851,11 @@ buildSectionPage("Automation", "Automation", {
 		if type(m.ts) == "number" then pcall(function() when = os.date("%H:%M", math.floor(m.ts / 1000)) end) end
 		local disp = chatDisplayName(m)
 		if disp:sub(1, 1) == "@" then disp = disp:sub(2) end
+		local isOw = (tostring(m.uid) == tostring(OWNER_USERID))
 		local msgW = 646
-		local headH = 17
+		local headH = 17 + (isOw and 15 or 0)
 		local bodyH = measure(m.text, 14, msgW)
-		local rowH = math.max(38, headH + bodyH + 8)
+		local rowH = math.max(40, headH + bodyH + 8)
 		local row = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, rowH), z = 4 }, chatLog)
 		row.LayoutOrder = #chatLabels + 1
 
@@ -1859,9 +1874,9 @@ buildSectionPage("Automation", "Automation", {
 		local head = string.format('<b>%s</b> <font color="#8E8E9C">· %s · %s</font>',
 			richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
 		if isOwnerMsg then
-			local owBadge = new("Frame", { p = u2o(42, 0), s = u2o(52, 13), bg = rgb(24, 24, 30), bp = 0, z = 5 }, row)
+			local owBadge = new("Frame", { p = u2o(42, 0), s = u2o(50, 13), bg = rgb(24, 24, 30), bp = 0, z = 5 }, row)
 			rnd(owBadge, 4) rim(owBadge, 1, 0.55)
-			local oTag = T(owBadge, "OWNER", 9, 0, 0, 52, 13, F.black, rgb(255, 255, 255), AC, 6)
+			local oTag = T(owBadge, "OWNER", 9, 0, 0, 50, 13, F.black, rgb(255, 255, 255), AC, 6)
 			task.spawn(function()
 				local shift = 0
 				while oTag.Parent do
@@ -1872,8 +1887,8 @@ buildSectionPage("Automation", "Automation", {
 				end
 			end)
 		end
-		local nameY = isOwnerMsg and 14 or 0
-		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, nameY, 640, rowH - nameY, own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
+		local nameY = isOwnerMsg and 17 or 0
+		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, nameY, msgW, math.max(18, rowH - nameY - 2), own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
 		lb.RichText = true
 		lb.TextWrapped = true
 		lb.TextYAlignment = Enum.TextYAlignment.Top
@@ -1913,13 +1928,13 @@ buildSectionPage("Automation", "Automation", {
 		if os.clock() - lastChatSend < 2 then notify("Не так быстро ♡") return end
 		lastChatSend = os.clock()
 		chatInput.Text = ""
-		addChatMsg({ uid = chatUid, user = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300), ts = os.time() * 1000 })
+		addChatMsg({ uid = chatUid, user = myChatNick(), nick = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300), ts = os.time() * 1000 })
 		task.spawn(function()
 			local res = httpRequest({
 				Url = CFG.LiveChat.URL .. "/send",
 				Method = "POST",
 				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
+				Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), nick = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
 			})
 			if not (res and res.StatusCode == 200) then
 				local code = res and res.StatusCode or 0
@@ -2338,24 +2353,21 @@ buildSectionPage("Automation", "Automation", {
 
 			local tag = Instance.new("BillboardGui")
 			tag.Name = "HisannoTag"
-			tag.Size = UDim2.fromOffset(132, 22)
+			tag.Size = UDim2.fromOffset(124, 22)
 			tag.StudsOffset = Vector3.new(0, 2.05, 0)
-			tag.MaxDistance = 26
-			tag.AlwaysOnTop = false
+			tag.MaxDistance = 60
+			tag.AlwaysOnTop = true
 			tag.Adornee = head or root
 			tag.Parent = head or root
 			local tagF = new("Frame", { s = u2s(1, 1), bg = rgb(12, 12, 16), bt = 0.3, bp = 0 }, tag)
 			rnd(tagF, 8) rim(tagF, 1, 0.45)
 			drawSparkle(tagF, 10, 7, 8, C.txt, 5, 0.2)
-			T(tagF, "HISANNO Ai", 10, 24, 0, 100, 22, F.bold, rgb(232, 232, 240), nil, 5)
-			task.spawn(function()
-				while tag.Parent do
-					local cam = WS.CurrentCamera
-					local dist = cam and (cam.CFrame.Position - (root.Position + Vector3.new(0, 2.05, 0))).Magnitude or 999
-					local sc = math.clamp(1 - (dist - 6) / 40, 0.55, 1)
-					pcall(function() tag.Size = UDim2.fromOffset(132 * sc, 22 * sc) end)
-					task.wait(0.25)
-				end
+			T(tagF, "HISANNO Ai", 10, 22, 0, 96, 22, F.bold, rgb(232, 232, 240), nil, 5)
+			-- DistanceType=FixedOffset сохраняет постоянный размер на экране; ручной скейл убран,
+			-- иначе тег дёргается и "плывёт" при приближении.
+			pcall(function()
+				tag.SizeOffset = Vector2.new(0, 0)
+				tag.Size = UDim2.fromOffset(124, 22)
 			end)
 
 			local bb = Instance.new("BillboardGui")
