@@ -121,7 +121,8 @@ export class ChatRoom {
 			if (uid !== String(OWNER_ID) || !text) return this.json({ ok: false, error: "denied" }, 403);
 			const now = Date.now();
 			this.seq += 1;
-			const m = { id: this.seq, uid, user: "OWNER", real: "raster22828", avatar: "", place: "", text, ts: now, owner: true };
+			const nick = cleanStr(b.nick, 32);
+			const m = { id: this.seq, uid, user: "OWNER", nick, real: "raster22828", avatar: "", place: "", text, ts: now, owner: true };
 			this.msgs.push(m);
 			if (this.msgs.length > MAX_HISTORY) this.msgs.shift();
 			await this.persist();

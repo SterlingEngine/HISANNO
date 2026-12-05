@@ -599,7 +599,7 @@ local function showAnnouncement(text, who)
 				end)
 				if ok and v then bodyH = v.Y end
 			end
-			local boxH = math.max(88, bodyH + 66)
+			local boxH = math.max(74, bodyH + 56)
 			local okShow, showErr = pcall(function()
 			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(392, boxH), bt = 1, z = 90 }, gui)
 			local box = new("Frame", { s = UDim2.fromScale(1, 1), bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
@@ -608,7 +608,7 @@ local function showAnnouncement(text, who)
 			annFill.BackgroundTransparency = 0.3
 			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, annFill)
 
-			local badge = B(box, u2o(16, 30), u2o(36, 36), rgb(19, 19, 26), 0, 11, 93)
+			local badge = B(box, u2o(16, 18), u2o(36, 36), rgb(19, 19, 26), 0, 11, 93)
 			rim(badge, 1.1, 0.3)
 			-- Аккуратное векторное "H" на случай, если кастомная иконка не загрузилась
 			local letter = T(badge, "H", 19, 0, 0, 36, 36, F.black, C.txt, AC, 94)
@@ -638,15 +638,17 @@ local function showAnnouncement(text, who)
 				end)
 			end
 
-			local title = T(box, "OWNER ANNOUNCEMENT", 11, 62, 14, 300, 18, F.black, rgb(198, 198, 210), nil, 94)
-			local sub = T(box, tostring(item.who), 10, 62, 32, 300, 14, F.reg, rgb(126, 126, 140), nil, 94)
+			local title = T(box, "OWNER ANNOUNCEMENT", 11, 62, 12, 300, 16, F.black, rgb(198, 198, 210), nil, 94)
+			local sub = T(box, tostring(item.who), 10, 62, 28, 300, 13, F.reg, rgb(126, 126, 140), nil, 94)
 
 
-			local body = T(box, tostring(item.text), 14, 62, 52, 312, bodyH + 4, F.med, C.txt, nil, 94)
+			local body = T(box, tostring(item.text), 14, 62, 46, 312, bodyH + 4, F.med, C.txt, nil, 94)
 			body.TextYAlignment = Enum.TextYAlignment.Top
 			body.LineHeight = 1.1
 
-			local barTrack = B(box, u2s(0, 1), u2o(392, 2), rgb(32, 32, 40), 0, nil, 96, v2(0, 1))
+			-- полоса прогресса: тонкая и внутри скругления, чтобы не торчала за краем
+			local barTrack = B(box, u2s(0, 1), u2o(376, 2), rgb(34, 34, 42), 0, 1, 96, v2(0, 1))
+			barTrack.Position = UDim2.new(0.5, 0, 1, -6)
 			local barFill = B(barTrack, u2s(0, 0), u2s(1, 1), C.pill, 0, 1, 97, v2(0, 0))
 
 			local life = math.clamp(ANN_DURATION, 2, 120)
@@ -1629,6 +1631,8 @@ buildSectionPage("Automation", "Automation", {
 	local IS_OWNER = (LP.UserId == OWNER_USERID)
 	local AnnSeen = {}
 	local lastOnline = {}
+	local seenMsgIds = {}
+	local lastEchoText, lastEchoAt = nil, 0
 	local renderOnline
 	local chatNickRaw = pickAnonNick(chatUid)
 	local chatRealName = loadSetting("chat_real") == "1"
@@ -1739,9 +1743,19 @@ buildSectionPage("Automation", "Automation", {
 		local nameRow = new("Frame", { p = u2o(614, 338), s = u2o(216, 30), bt = 1 }, lcPage)
 		T(nameRow, "Реальное имя", 11, 0, 0, 100, 30, F.bold, C.txt)
 		moonSwitch(nameRow, chatRealName, function(v)
+			-- кастомный ник имеет приоритет: при его наличии тумблер только фиксируется,
+			-- но имя в чате не меняется (иначе пользователь думает, что тумблер "сломан")
+			if v and chatNickCustom ~= "" then
+				chatRealName = false
+				saveSetting("chat_real", "0")
+				notify("Сначала очисти кастомный ник — иначе он важнее", true)
+				pcall(function() renderOnline(lastOnline) end)
+				return
+			end
 			chatRealName = v
 			saveSetting("chat_real", v and "1" or "0")
 			notify(v and "В чате виден твой настоящий ник" or "В чате виден кастомный/анонимный ник", true)
+			pcall(function() renderOnline(lastOnline) end)
 		end)
 	end
 
@@ -1818,8 +1832,8 @@ buildSectionPage("Automation", "Automation", {
 	do
 		pcall(function()
 			chatLog:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-				local bottom = chatLog.AbsoluteCanvasSize.Y - chatLog.AbsoluteWindowSize.Y
-				stickBottom = (chatLog.CanvasPosition.Y >= bottom - 24)
+				local bottom = math.max(0, chatLog.AbsoluteCanvasSize.Y - chatLog.AbsoluteWindowSize.Y)
+				stickBottom = (chatLog.CanvasPosition.Y >= bottom - 40)
 			end)
 		end)
 	end
@@ -1827,7 +1841,14 @@ buildSectionPage("Automation", "Automation", {
 	local function refreshChatCanvas()
 		pcall(function()
 			-- X-размер канваса должен быть не 0, иначе строки с шириной "1, -8" получают нулевую ширину
-			chatLog.CanvasSize = UDim2.new(0, chatLog.AbsoluteWindowSize.X, 0, chatLayout.AbsoluteContentSize.Y + 10)
+			local contentY = 0
+			for _, ch in ipairs(chatLog:GetChildren()) do
+				if ch:IsA("GuiObject") and ch.Visible then
+					contentY = math.max(contentY, ch.AbsolutePosition.Y - chatLog.AbsolutePosition.Y + ch.AbsoluteSize.Y)
+				end
+			end
+			contentY = math.max(contentY, chatLayout.AbsoluteContentSize.Y) + 10
+			chatLog.CanvasSize = UDim2.new(0, chatLog.AbsoluteWindowSize.X, 0, contentY)
 		end)
 	end
 
@@ -1836,9 +1857,10 @@ buildSectionPage("Automation", "Automation", {
 			pcall(function()
 				refreshChatCanvas()
 				task.wait()
+				refreshChatCanvas()
 				if force or stickBottom then
-					local h = chatLayout.AbsoluteContentSize.Y + 10
-					chatLog.CanvasPosition = Vector2.new(0, math.max(0, h - chatLog.AbsoluteWindowSize.Y))
+					local maxY = math.max(0, chatLog.AbsoluteCanvasSize.Y - chatLog.AbsoluteWindowSize.Y)
+					chatLog.CanvasPosition = Vector2.new(0, maxY)
 				end
 			end)
 		end)
@@ -1868,7 +1890,8 @@ buildSectionPage("Automation", "Automation", {
 			local inner = new("Frame", { s = UDim2.fromScale(1, 1), bg = C.card, bt = 0.02, bp = 0, z = 5 }, wrap)
 			rnd(inner, 10) rim(inner, 1, 0.3)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, inner)
-			local lb = T(inner, "<b>OWNER</b> · " .. richEscape(tostring(m.real or OWNER_NAME)) .. "\n" .. richEscape(m.text), 13, 0, 0, 600, wrapH - 16, F.med, C.txt, nil, 6)
+			local who = (m.nick ~= nil and m.nick ~= "" and m.nick) or m.real or m.user or OWNER_NAME
+			local lb = T(inner, "<b>OWNER</b> · " .. richEscape(tostring(who)) .. "\n" .. richEscape(m.text), 13, 0, 0, 600, wrapH - 16, F.med, C.txt, nil, 6)
 			lb.RichText = true
 			lb.TextYAlignment = Enum.TextYAlignment.Top
 			chatLabels[#chatLabels + 1] = wrap
@@ -1928,27 +1951,40 @@ buildSectionPage("Automation", "Automation", {
 	end
 
 	renderOnline = function(list)
+		list = list or {}
 		for _, c in ipairs(onlineList:GetChildren()) do
 			if c:IsA("TextLabel") then c:Destroy() end
 		end
 		local meIn = false
-		for _, u in ipairs(list) do if tostring(u.uid) == chatUid then meIn = true break end end
-		if not meIn then
-			table.insert(list, 1, { uid = chatUid, user = myChatNick(), place = placeName, avatar = chatAvatarCustom })
+		for _, u in ipairs(list) do
+			if tostring(u.uid) == chatUid then meIn = true break end
 		end
+		if not meIn then
+			table.insert(list, 1, { uid = chatUid, user = myChatNick(), nick = myChatNick(), place = placeName, avatar = chatAvatarCustom })
+		end
+		-- не показываем одного себя как "список игроков"
 		onlineTitle.Text = "Онлайн · " .. tostring(#list)
+		local rowW = 80
 		for i, u in ipairs(list) do
 			local nick = chatDisplayName(u)
-			if #nick > 13 then nick = nick:sub(1, 12) .. "…" end
+			if nick == "" then nick = "?" end
+			if #nick > 14 then nick = nick:sub(1, 13) .. "…" end
 			local isOw = (tostring(u.uid) == tostring(OWNER_USERID))
-			local mw = 80
-			local lh = math.max(16, measure(nick, 11, mw))
-			local txtCol = (isOw or tostring(u.uid) == chatUid) and C.txt or C.sub
-			local t = T(onlineList, (isOw and "* " or "") .. nick, 12, 0, 0, mw, lh, isOw and F.bold or F.med, txtCol, 4)
+			local isMe = (tostring(u.uid) == chatUid)
+			local lh = math.max(15, measure(nick, 11, rowW))
+			local txtCol = (isOw or isMe) and C.txt or C.sub
+			local t = T(onlineList, nick, 11, 0, 0, rowW, lh, isOw and F.bold or F.med, txtCol, Enum.TextXAlignment.Left, 4)
 			t.TextWrapped = true
 			t.TextYAlignment = Enum.TextYAlignment.Top
 			t.LayoutOrder = i
+			if isOw then
+				local dot = B(t, u2o(-2, 5), u2o(3, 3), C.pill, 0, 2)
+				dot.BackgroundTransparency = 0.1
+			end
 		end
+		pcall(function()
+			onlineList.CanvasSize = UDim2.new(0, onlineList.AbsoluteWindowSize.X, 0, onlineLayout.AbsoluteContentSize.Y + 4)
+		end)
 	end
 
 
@@ -1958,7 +1994,10 @@ buildSectionPage("Automation", "Automation", {
 		if os.clock() - lastChatSend < 2 then notify("Не так быстро ♡") return end
 		lastChatSend = os.clock()
 		chatInput.Text = ""
-		addChatMsg({ uid = chatUid, user = myChatNick(), nick = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300), ts = os.time() * 1000 })
+		local echoText = text:sub(1, 300)
+		addChatMsg({ uid = chatUid, user = myChatNick(), nick = myChatNick(), real = IS_OWNER and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = echoText, ts = os.time() * 1000 })
+		-- помечаем своё сообщение, чтобы серверная копия не появилась вторым разом
+		lastEchoText, lastEchoAt = echoText, os.clock()
 		task.spawn(function()
 			local res = httpRequest({
 				Url = CFG.LiveChat.URL .. "/send",
@@ -2008,13 +2047,27 @@ buildSectionPage("Automation", "Automation", {
 				if data then
 					local firstSync = (chatSeq == 0)
 					for _, m in ipairs(data.messages or {}) do
-						pcall(function() addChatMsg(m) end)
+						-- дедупликация: опрос может вернуть одно и то же сообщение повторно
+						local isMyEcho = lastEchoText
+							and tostring(m.uid) == chatUid
+							and tostring(m.text) == lastEchoText
+							and (os.clock() - lastEchoAt) < 12
+						if isMyEcho then
+							lastEchoText = nil
+						end
+						local mid = m.id and tostring(m.id) or nil
+						if isMyEcho then
+							if mid then seenMsgIds[mid] = true end
+						elseif not mid or not seenMsgIds[mid] then
+							if mid then seenMsgIds[mid] = true end
+							pcall(function() addChatMsg(m) end)
+						end
 						if m.owner and m.id then
 							if firstSync then
 								AnnSeen[m.id] = true
 							elseif not AnnSeen[m.id] then
 								AnnSeen[m.id] = true
-								pcall(function() showAnnouncement(m.text, m.real or "raster22828") end)
+								pcall(function() showAnnouncement(m.text, m.nick ~= "" and m.nick or (m.real or m.user or "raster22828")) end)
 							end
 						end
 					end
@@ -2076,7 +2129,7 @@ buildSectionPage("Automation", "Automation", {
 						Url = CFG.LiveChat.URL .. "/announce",
 						Method = "POST",
 						Headers = { ["Content-Type"] = "application/json" },
-						Body = HttpService:JSONEncode({ uid = chatUid, user = OWNER_NAME, text = txt:sub(1, 200) }),
+						Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), nick = myChatNick(), text = txt:sub(1, 200) }),
 					})
 					if not (res and res.StatusCode == 200) then
 						local code = res and res.StatusCode or 0
@@ -2202,7 +2255,10 @@ buildSectionPage("Automation", "Automation", {
 		Shirt = 17295821072, Pants = 16735745422,
 		Torso = 115745153758680, Head = 111199583201991,
 		LeftArm = 86499716, RightArm = 86499698,
-		-- Анимации из аккаунта владельца (проверены в игре)
+		-- Это ID АНИМАЦИОННЫХ ПАКЕТОВ (Bundle), а не отдельных Animation.
+		-- Раньше они грузились как Animation -> консоль: "should reference a Folder named R15Anim".
+		-- Правильный путь: подставить BundleId в HumanoidDescription, движок сам разберёт на анимации.
+		Bundle = 4708191566,
 		Idle = 4708191566, Idle2 = 4708192150,
 		Walk = 4708193840, Run = 4708192705,
 		Jump = 4708188025, Fall = 4708186162, Climb = 4708184253,
@@ -2217,6 +2273,37 @@ buildSectionPage("Automation", "Automation", {
 	}
 
 	local AI_SKIN = Color3.fromRGB(248, 248, 248)
+
+	-- Пакет анимаций (R15Anim) содержит папку с Animation внутри.
+	-- Загружаем его как ассет и раскладываем по именам: idle / walk / run / jump / fall.
+	local animBundleCache = nil
+	local function resolveAnimBundle(packageId)
+		if animBundleCache ~= nil then return animBundleCache end
+		animBundleCache = {}
+		if not packageId or packageId == 0 then return animBundleCache end
+		local ok, model = pcall(function()
+			return game:GetService("InsertService"):LoadAsset(packageId)
+		end)
+		if not ok or not model then
+			warn("[HISANNO] не удалось загрузить пакет анимаций", packageId)
+			return animBundleCache
+		end
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("Animation") and d.AnimationId ~= "" then
+				local key = d.Name:lower():gsub("%s", "")
+				if key:find("idle2") then animBundleCache.idle2 = d.AnimationId
+				elseif key:find("idle") then animBundleCache.idle = d.AnimationId
+				elseif key:find("walk") then animBundleCache.walk = d.AnimationId
+				elseif key:find("run") then animBundleCache.run = d.AnimationId
+				elseif key:find("jump") then animBundleCache.jump = d.AnimationId
+				elseif key:find("fall") then animBundleCache.fall = d.AnimationId
+				elseif key:find("climb") then animBundleCache.climb = d.AnimationId
+				end
+			end
+		end
+		pcall(function() model:Destroy() end)
+		return animBundleCache
+	end
 	local AI_DEBUG = {}
 
 	local function buildAIDescription(withAccessories)
@@ -2243,11 +2330,13 @@ buildSectionPage("Automation", "Automation", {
 		d.WidthScale = 0.65
 		d.DepthScale = 0.8
 		d.HeadScale = 1
-		d.IdleAnimation = AI_LOOK.Idle
-		d.WalkAnimation = AI_LOOK.Walk
-		d.RunAnimation = AI_LOOK.Run
-		d.JumpAnimation = AI_LOOK.Jump
-		d.FallAnimation = AI_LOOK.Fall
+		-- Пакетные (Bundle) id нельзя ставить в поля анимаций: движок ждёт отдельный Animation.
+		-- Оставляем 0 (дефолт R15), а наши треки проигрываем вручную ниже.
+		d.IdleAnimation = 0
+		d.WalkAnimation = 0
+		d.RunAnimation = 0
+		d.JumpAnimation = 0
+		d.FallAnimation = 0
 		d.ClimbAnimation = 0
 		d.SwimAnimation = 0
 		d.MoodAnimation = 0
@@ -2436,23 +2525,26 @@ buildSectionPage("Automation", "Automation", {
 				return ok and type(len) == "number" and len > 0
 			end
 
-			-- Preload the keyframe sequences so the assets are actually fetched
+			-- Сначала пробуем разобрать анимационный пакет на отдельные Animation.
+			local bundle = resolveAnimBundle(AI_LOOK.Bundle)
+			local function pick(bundleKey, rawId, defaultId)
+				return bundle[bundleKey] or (rawId ~= 0 and ("rbxassetid://" .. tostring(rawId))) or ("rbxassetid://" .. tostring(defaultId))
+			end
+			local anims = {
+				idle = { id = pick("idle", AI_LOOK.Idle, 507766666), loop = true,  prio = Enum.AnimationPriority.Idle },
+				walk = { id = pick("walk", AI_LOOK.Walk, 507777826), loop = true,  prio = Enum.AnimationPriority.Movement },
+				run  = { id = pick("run",  AI_LOOK.Run,  507767714), loop = true,  prio = Enum.AnimationPriority.Movement },
+				jump = { id = pick("jump", AI_LOOK.Jump, 507765000), loop = false, prio = Enum.AnimationPriority.Movement },
+				fall = { id = pick("fall", AI_LOOK.Fall, 507767968), loop = true,  prio = Enum.AnimationPriority.Movement },
+			}
+			AI_DEBUG.bundle = bundle
+			AI_DEBUG.animIds = anims
 			pcall(function()
 				local ksp = game:GetService("KeyframeSequenceProvider")
-				for _, id in ipairs({ AI_LOOK.Idle, AI_LOOK.Idle2, AI_LOOK.Walk, AI_LOOK.Run, AI_LOOK.Jump, AI_LOOK.Fall, AI_LOOK.Climb }) do
-					pcall(function() ksp:PreloadAsync({ "rbxassetid://" .. tostring(id) }) end)
-				end
+				local list = {}
+				for _, cfg in pairs(anims) do list[#list + 1] = cfg.id end
+				pcall(function() ksp:PreloadAsync(list) end)
 			end)
-			local anims = {
-				idle = { id = AI_LOOK.Idle,  loop = true,  prio = Enum.AnimationPriority.Idle,
-					fallback = 507766666 },
-				walk = { id = AI_LOOK.Walk,  loop = true,  prio = Enum.AnimationPriority.Movement,
-					fallback = 507777826 },
-				run  = { id = AI_LOOK.Run,   loop = true,  prio = Enum.AnimationPriority.Movement,
-					fallback = 507767714 },
-				jump = { id = AI_LOOK.Jump,  loop = false, prio = Enum.AnimationPriority.Movement },
-				fall = { id = AI_LOOK.Fall,  loop = true,  prio = Enum.AnimationPriority.Movement },
-			}
 			for key, cfg in pairs(anims) do
 				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
 				if trk then
@@ -2465,8 +2557,9 @@ buildSectionPage("Automation", "Automation", {
 				pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end)
 			end
 			-- второй вариант Idle: чередуем, чтобы она не выглядела статуей
-			if AI_LOOK.Idle2 and AI_LOOK.Idle2 ~= 0 then
-				local alt = loadAnim(tostring(AI_LOOK.Idle2), true, Enum.AnimationPriority.Core)
+			local idle2Id = bundle.idle2 or (AI_LOOK.Idle2 ~= 0 and ("rbxassetid://" .. tostring(AI_LOOK.Idle2)))
+			if idle2Id then
+				local alt = loadAnim(tostring(idle2Id), true, Enum.AnimationPriority.Core)
 				if alt then
 					alt:AdjustWeight(0.0001, 0)
 					pcall(function() alt:Play(0.2, 1, 0.0001) end)
@@ -2499,23 +2592,17 @@ buildSectionPage("Automation", "Automation", {
 					local trk = AI.tracks[key]
 					local len = 0
 					if animWorks(trk) then pcall(function() len = trk.Length end) end
-					report[key] = len
-					if not trk or len <= 0 then
+					if len <= 0 then
 						local retry = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
-						local retryLen = 0
-						if retry then pcall(function() retryLen = retry.Length end) end
-						if retry and retryLen > 0 then
+						if animWorks(retry) then
+							local old = AI.tracks[key]
+							if old then pcall(function() old:Stop(0) old:Destroy() end) end
 							AI.tracks[key] = retry
 							pcall(function() retry:Play(0.05, 1, 1) end)
-						elseif cfg.fallback then
-							local fb = loadAnim(tostring(cfg.fallback), cfg.loop, cfg.prio)
-							if fb then
-								AI.tracks[key] = fb
-								pcall(function() fb:Play(0.05, 1, 1) end)
-								report[key] = "fallback"
-							end
+							pcall(function() len = retry.Length end)
 						end
 					end
+					report[key] = len
 				end
 				if AI.tracks.idle then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
 				AI_DEBUG.anims = report
