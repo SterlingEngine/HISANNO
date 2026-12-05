@@ -1,5 +1,5 @@
--- HISANNO | Monochrome Lunar UI Hub v2.5.0 (Mobile / Tablet / PC Edition)
--- 8 Sections • Lunar Toast Notifications • Obsidian Action Buttons • Multi-User HISANNO System Message (Hop / Cancel)
+-- HISANNO | Monochrome Lunar UI Hub v2.6.0 (Mobile / Tablet / PC Edition)
+-- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion • Lunar Toasts • Obsidian Buttons • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
 
@@ -27,7 +27,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "2.5.0",
+	Ver     = "2.6.0",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -51,6 +51,14 @@ local CFG = {
 		GitHub   = (GITHUB_USER ~= "" and ("https://github.com/" .. GITHUB_USER .. "/" .. GITHUB_REPO)) or "https://github.com",
 		Discord  = "https://discord.gg",
 		Telegram = "https://t.me",
+	},
+	LiveChat = {
+		URL = (getgenv and getgenv().HISANNO_CHAT_URL) or "",
+	},
+	AI = {
+		API      = "https://text.pollinations.ai/openai",
+		Model    = "openai-fast",
+		Cooldown = 20,
 	},
 }
 
@@ -181,6 +189,39 @@ end
 local function httpFetchBytes(url)
 	local b = httpFetchText(url)
 	if b and isValidImageBytes(b) then return b end
+	return nil
+end
+
+-- Universal executor HTTP (GET/POST + headers) for Live Chat & HISANNO AI
+local function httpRequest(opts)
+	local reqFn = request or http_request or GENV.request or GENV.http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
+	if reqFn then
+		local ok, res = pcall(reqFn, opts)
+		if ok and type(res) == "table" then
+			res.StatusCode = tonumber(res.StatusCode or res.status_code) or 0
+			res.Body = res.Body or res.body or ""
+			return res
+		end
+	end
+	if (opts.Method or "GET") == "GET" then
+		local ok, b = pcall(function() return game:HttpGet(opts.Url, true) end)
+		if ok and type(b) == "string" and #b > 0 then return { StatusCode = 200, Body = b } end
+	else
+		local ok, b = pcall(function() return game:HttpPost(opts.Url, opts.Body or "", Enum.HttpContentType.ApplicationJson, false) end)
+		if ok and type(b) == "string" and #b > 0 then return { StatusCode = 200, Body = b } end
+	end
+	return nil
+end
+
+local function saveSetting(name, val)
+	if _writefile then pcall(_writefile, CFG.Prefix .. name .. ".txt", tostring(val)) end
+end
+
+local function loadSetting(name)
+	if _readfile then
+		local ok, v = pcall(_readfile, CFG.Prefix .. name .. ".txt")
+		if ok and type(v) == "string" and v ~= "" then return v end
+	end
 	return nil
 end
 
@@ -408,6 +449,17 @@ local function icon(par, k, x, y, sz, col, z)
 	elseif k == "Telegram" then
 		B(fb, u2s(.48,.44), u2s(.78,.22), col, -24, 3, z)
 		B(fb, u2s(.56,.58), u2s(.56,.24), col, -58, 3, z)
+	elseif k == "Chat" then
+		-- Crisp monochrome speech bubble with dots
+		local b = new("Frame", { ap = v2(.5,.5), p = u2s(.5,.42), s = u2s(.88,.64), bt = 1, z = z }, fb)
+		rnd(b, 5) stk(b, col, 1.6)
+		B(fb, u2s(.32,.74), u2s(.18,.18), col, 45, 1, z)
+		for i = 1, 3 do B(b, u2s(.24 + (i-1)*.26, .5), u2o(2.6, 2.6), col, 0, 99, z) end
+	elseif k == "AI" then
+		-- Crescent moon + sparkle (HISANNO AI companion)
+		B(fb, u2s(.40,.56), u2s(.70,.70), col, 0, 99, z)
+		local cut = B(fb, u2s(.58,.42), u2s(.54,.54), C.card, 0, 99, z+1) cut.Name = "Cut"
+		drawSparkle(fb, math.floor(sz*.60), math.floor(sz*.06), math.max(4, math.floor(sz*.36)), col, z+2)
 	else
 		T(fb, "★", math.floor(sz*.92), 0, 0, sz, sz, F.black, col, AC, z)
 	end
@@ -482,6 +534,12 @@ gui.Parent = guiParent()
 local alive = true
 local function unload()
 	alive = false
+	pcall(function()
+		if getgenv and getgenv().HISANNO_AI_MODEL then
+			getgenv().HISANNO_AI_MODEL:Destroy()
+			getgenv().HISANNO_AI_MODEL = nil
+		end
+	end)
 	for _, trk in ipairs(SigTracks) do pcall(function() trk:Stop(0) trk:Destroy() end) end
 	SigTracks = {}
 	for _, c in ipairs(Conns) do pcall(function() c:Disconnect() end) end
@@ -493,6 +551,8 @@ if getgenv then getgenv().HISANNO_UNLOAD = unload end
 local State = {
 	notif = true,
 	peerDetect = true,
+	liveChat = true,
+	aiSummoned = false,
 	scale = "Auto",
 	favs = { gp_ready = true, bl_ind = true, mv_hud = true, vs_lunar = true, au_det = true },
 	favOnly = false,
@@ -1028,7 +1088,7 @@ do
 	end)
 end
 
------------------------------------------------------------------- SIDEBAR (8 SECTIONS: Home, Gameplay, Ball, Movement, Visuals, Automation, Settings, About)
+------------------------------------------------------------------ SIDEBAR (10 SECTIONS: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About)
 local side    = card(win, 10, 198, 142, 353, 15)
 local content = new("Frame", { p = u2o(160,198), s = u2o(830,353), bt = 1 }, win)
 local pages, navs, showTab = {}, {}, nil
@@ -1041,6 +1101,8 @@ local SECTIONS = {
 	{ "Movement",   "Movement" },
 	{ "Visuals",    "Visuals" },
 	{ "Automation", "Automation" },
+	{ "Live Chat",  "Chat" },
+	{ "HISANNO AI", "AI" },
 	{ "Settings",   "Gear" },
 	{ "About",      "Info" },
 }
@@ -1048,20 +1110,20 @@ local SECTIONS = {
 for idx, it in ipairs(SECTIONS) do
 	local b = new("TextButton", {
 		tx = "", ab = false,
-		p = u2o(7, 7 + (idx - 1) * 30), s = u2o(128, 28),
+		p = u2o(7, 7 + (idx - 1) * 26), s = u2o(128, 24),
 		bg = C.pill, bt = 1, z = 4,
 	}, side)
 	rnd(b, 9)
 	new("UIGradient", { Color = ColorSequence.new({ csk(0,rgb(238,238,244)), csk(0.7,rgb(165,165,176)), csk(1,rgb(95,95,106)) }) }, b)
 	navs[it[1]] = {
 		b  = b,
-		ic = icon(b, it[2], 10, 6, 16, C.txt, 5),
-		tx = T(b, it[1], 12, 32, 0, 90, 28, F.bold, C.txt, nil, 5),
+		ic = icon(b, it[2], 10, 4, 16, C.txt, 5),
+		tx = T(b, it[1], 11, 32, 0, 92, 24, F.bold, C.txt, nil, 5),
 	}
 	b.Activated:Connect(function() showTab(it[1]) end)
 end
 
-art(new("Frame", { p = u2o(8, 250), s = u2o(126, 68), bt = 1, cd = true, z = 3 }, side), "Sidebar", 10, 0, "chibi")
+art(new("Frame", { p = u2o(8, 272), s = u2o(126, 46), bt = 1, cd = true, z = 3 }, side), "Sidebar", 10, 0, "chibi")
 B(side, u2o(10, 321), u2o(122, 1), C.w, 0, nil, 4, v2(0,0)).BackgroundTransparency = 0.84
 T(side, CFG.Name, 12, 0, 324, 142, 15, F.bold, C.txt, AC, 4)
 T(side, "v" .. CFG.Ver, 10, 0, 338, 142, 13, F.reg, C.sub, AC, 4)
@@ -1125,8 +1187,8 @@ drawSparkle(qa, 154, 13, 11, C.txt, 5, 0.15)
 B(qa, u2o(176,19), u2o(416,1), C.w, 0, nil, 3, v2(0,0)).BackgroundTransparency = 0.86
 for i, a in ipairs({
 	{ "Gameplay",   "Gameplay",   "Core controls",   function() showTab("Gameplay") end },
-	{ "Ball",       "Ball",       "Ball interface",  function() showTab("Ball") end },
-	{ "Visuals",    "Visuals",    "Theme & effects", function() showTab("Visuals") end },
+	{ "Chat",       "Live Chat",  "Cross-place chat", function() showTab("Live Chat") end },
+	{ "AI",         "HISANNO AI", "Your companion",  function() showTab("HISANNO AI") end },
 	{ "Automation", "Automation", "Hop & detector",  function() showTab("Automation") end },
 }) do
 	local tl = new("TextButton", { tx = "", ab = false, p = u2o(12+(i-1)*148,38), s = u2o(140,72), bg = C.inner, bt = 0.10, z = 4 }, qa)
@@ -1390,6 +1452,631 @@ buildSectionPage("Automation", "Automation", {
 	{ id = "au_idle",  t = "Session Status Reminder", d = "Periodic toast notification on long sessions",   k = "toggle", def = false, fav = true, fn = function(v) notify("Session Reminder: " .. (v and "ON" or "OFF")) end },
 })
 
+------------------------------------------------------------------ LIVE CHAT + HISANNO AI (v2.6.0)
+-- Live Chat: кросс-плейс чат только для пользователей HISANNO (свой бесплатный Cloudflare relay).
+-- HISANNO AI: личный ИИ-компаньон. Создаётся на клиенте -> виден ТОЛЬКО владельцу.
+;(function()
+	local MarketplaceService = game:GetService("MarketplaceService")
+
+	local placeName = "Roblox"
+	task.spawn(function()
+		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(game.PlaceId) end)
+		if ok and type(info) == "table" and type(info.Name) == "string" then placeName = info.Name end
+	end)
+
+	local function urlEncode(s)
+		return (tostring(s):gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", string.byte(c)) end))
+	end
+
+	local function richEscape(s)
+		return (tostring(s):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+	end
+
+	if CFG.LiveChat.URL == "" then
+		CFG.LiveChat.URL = loadSetting("chat_url") or ""
+	end
+
+	-- ================= LIVE CHAT =================
+	local chatUid = tostring(LP.UserId)
+	local chatSeq = 0
+	local lastChatStatus = ""
+	local chatLabels = {}
+	local lastChatSend = 0
+	local relayModal = nil
+
+	local lcPage = newPage("Live Chat")
+	T(lcPage, "Live Chat", 20, 4, 0, 260, 30, F.black, C.txt)
+	local lcStatus = T(lcPage, "relay не настроен", 12, 270, 4, 300, 24, F.med, C.sub, Enum.TextXAlignment.Right)
+
+	local lcToggleRow = new("Frame", { p = u2o(580, 2), s = u2o(120, 28), bt = 1 }, lcPage)
+	T(lcToggleRow, "Чат", 12, 0, 0, 50, 28, F.bold, C.txt)
+	moonSwitch(lcToggleRow, true, function(v)
+		State.liveChat = v
+		notify("Live Chat: " .. (v and "включён" or "выключен"), true)
+	end)
+
+	local relayBtn = new("TextButton", { tx = "", ab = false, p = u2o(708, 2), s = u2o(116, 28), bg = C.card, z = 4 }, lcPage)
+	rnd(relayBtn, 9) rim(relayBtn, 1, 0.38)
+	icon(relayBtn, "Gear", 10, 7, 14, C.txt, 5)
+	T(relayBtn, "Relay", 12, 30, 0, 78, 28, F.bold, C.txt)
+
+	local msgCard = card(lcPage, 0, 38, 600, 258, 15)
+	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(580, 238), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, msgCard)
+	new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, chatLog)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, chatLog)
+
+	local onlineCard = card(lcPage, 610, 38, 220, 258, 15)
+	local onlineTitle = T(onlineCard, "В сети · 0", 13, 14, 10, 190, 20, F.bold, C.txt, nil, 5)
+	drawSparkle(onlineCard, 190, 13, 11, C.txt, 5, 0.15)
+	B(onlineCard, u2o(12, 36), u2o(196, 1), C.w, 0, nil, 4, v2(0, 0)).BackgroundTransparency = 0.86
+	local onlineList = new("ScrollingFrame", { p = u2o(10, 44), s = u2o(200, 204), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, onlineCard)
+	new("UIListLayout", { Padding = UDim.new(0, 6) }, onlineList)
+
+	local chatInput = new("TextBox", {
+		tx = "", PlaceholderText = "Сообщение для всех пользователей HISANNO…", ClearTextOnFocus = false,
+		f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.card,
+		p = u2o(0, 306), s = u2o(592, 40), TextXAlignment = Enum.TextXAlignment.Left,
+	}, lcPage)
+	rnd(chatInput, 10) rim(chatInput, 1, 0.38)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 12) }, chatInput)
+
+	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(600, 306), s = u2o(110, 40), bg = C.pill, z = 4 }, lcPage)
+	rnd(sendBtn, 10)
+	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, sendBtn)
+	T(sendBtn, "Send →", 13, 0, 0, 110, 40, F.black, C.dark, AC, 5)
+
+	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(718, 306), s = u2o(112, 40), z = 4 }, lcPage)
+	rnd(clearBtn, 10) rim(clearBtn, 1, 0.38)
+
+	local function setChatStatus(txt)
+		if txt == lastChatStatus then return end
+		lastChatStatus = txt
+		lcStatus.Text = txt
+		lcStatus.TextColor3 = (txt:find("в сети", 1, true) and C.txt) or C.sub
+	end
+
+	local function scrollChat()
+		task.defer(function()
+			pcall(function() chatLog.CanvasPosition = Vector2.new(0, chatLog.AbsoluteCanvasSize.Y) end)
+		end)
+	end
+
+	local function trimChat()
+		while #chatLabels > 80 do
+			local old = table.remove(chatLabels, 1)
+			pcall(function() old:Destroy() end)
+		end
+	end
+
+	local function addChatSys(text)
+		local lb = T(chatLog, text, 11, 0, 0, 560, 0, F.med, C.sub, nil, 4)
+		lb.Size = UDim2.new(1, -8, 0, 0)
+		lb.AutomaticSize = Enum.AutomaticSize.Y
+		lb.TextWrapped = true
+		lb.LayoutOrder = #chatLabels + 1
+		chatLabels[#chatLabels + 1] = lb
+		trimChat() scrollChat()
+	end
+
+	local function addChatMsg(m)
+		local own = (tostring(m.uid) == chatUid)
+		local when = os.date("%H:%M")
+		if type(m.ts) == "number" then pcall(function() when = os.date("%H:%M", math.floor(m.ts / 1000)) end) end
+		local head = string.format('<b>%s</b> <font color="#A2A2AE">· %s · %s</font>',
+			richEscape("@" .. tostring(m.user)), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
+		local lb = T(chatLog, head .. "\n" .. richEscape(m.text), 12, 0, 0, 560, 0, own and F.bold or F.med, own and C.txt or rgb(222, 222, 230), nil, 4)
+		lb.RichText = true
+		lb.Size = UDim2.new(1, -8, 0, 0)
+		lb.AutomaticSize = Enum.AutomaticSize.Y
+		lb.TextWrapped = true
+		lb.LayoutOrder = #chatLabels + 1
+		chatLabels[#chatLabels + 1] = lb
+		trimChat() scrollChat()
+	end
+
+	local function renderOnline(list)
+		for _, c in ipairs(onlineList:GetChildren()) do
+			if c:IsA("TextLabel") then c:Destroy() end
+		end
+		onlineTitle.Text = "В сети · " .. tostring(#list)
+		for i, u in ipairs(list) do
+			local t = T(onlineList, "@" .. tostring(u.user) .. "  ·  " .. (u.place ~= "" and tostring(u.place) or "Roblox"), 11, 0, 0, 196, 0, F.med, tostring(u.uid) == chatUid and C.txt or C.sub, nil, 4)
+			t.Size = UDim2.new(1, -6, 0, 0)
+			t.AutomaticSize = Enum.AutomaticSize.Y
+			t.TextWrapped = true
+			t.LayoutOrder = i
+		end
+	end
+
+	local function openRelayModal()
+		if relayModal and relayModal.Parent then return end
+		local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 50 }, win)
+		relayModal = ov
+		local m = card(ov, 250, 130, 330, 196, 14) m.ZIndex = 51
+		T(m, "Live Chat Relay", 15, 16, 12, 240, 22, F.bold, C.txt, nil, 52)
+		T(m, "Адрес твоего Cloudflare Worker (бесплатно)", 11, 16, 34, 298, 16, F.reg, C.sub, nil, 52)
+		local urlBox = new("TextBox", {
+			tx = CFG.LiveChat.URL, PlaceholderText = "https://hisanno-chat.имя.workers.dev", ClearTextOnFocus = false,
+			f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
+			p = u2o(16, 58), s = u2o(298, 34), z = 52, TextXAlignment = Enum.TextXAlignment.Left,
+		}, m)
+		rnd(urlBox, 9) rim(urlBox, 1, 0.4)
+		new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, urlBox)
+		local saveB = new("TextButton", { tx = "Сохранить", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 104), s = u2o(140, 34), z = 52 }, m)
+		rnd(saveB, 9)
+		local guideB = new("TextButton", { tx = "Гайд (копия)", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(166, 104), s = u2o(148, 34), z = 52 }, m)
+		rnd(guideB, 9) rim(guideB, 1, 0.35)
+		local hint = T(m, "worker.mjs + инструкция: папка relay/ в репозитории", 10, 16, 150, 298, 30, F.reg, C.sub, nil, 52)
+		hint.TextWrapped = true
+		saveB.Activated:Connect(function()
+			local u = urlBox.Text:gsub("%s", "")
+			CFG.LiveChat.URL = u
+			saveSetting("chat_url", u)
+			chatSeq = 0
+			relayModal = nil
+			ov:Destroy()
+			notify(u ~= "" and "Relay сохранён ♡" or "Relay очищен", true)
+		end)
+		guideB.Activated:Connect(function()
+			if setclipboard then pcall(setclipboard, "https://github.com/" .. GITHUB_USER .. "/" .. GITHUB_REPO .. "/tree/main/relay") end
+			notify("Ссылка на гайд скопирована", true)
+		end)
+		ov.Activated:Connect(function() relayModal = nil ov:Destroy() end)
+	end
+	relayBtn.Activated:Connect(openRelayModal)
+
+	local function sendChat()
+		local text = chatInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
+		if text == "" then return end
+		if CFG.LiveChat.URL == "" then notify("Сначала настрой Relay (кнопка сверху)", true) openRelayModal() return end
+		if os.clock() - lastChatSend < 2 then notify("Не так быстро ♡") return end
+		lastChatSend = os.clock()
+		chatInput.Text = ""
+		task.spawn(function()
+			local res = httpRequest({
+				Url = CFG.LiveChat.URL .. "/send",
+				Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = HttpService:JSONEncode({ uid = chatUid, user = LP.Name, place = placeName, text = text:sub(1, 300) }),
+			})
+			if not (res and res.StatusCode == 200) then
+				notify((res and res.StatusCode == 429) and "Слишком часто — подожди секунду" or "Сообщение не отправлено", true)
+			end
+		end)
+	end
+	sendBtn.Activated:Connect(sendChat)
+	chatInput.FocusLost:Connect(function(enter) if enter then sendChat() end end)
+	clearBtn.Activated:Connect(function()
+		for _, l in ipairs(chatLabels) do pcall(function() l:Destroy() end) end
+		chatLabels = {}
+		addChatSys("Экран очищен (только у тебя)")
+	end)
+
+	if CFG.LiveChat.URL == "" then
+		addChatSys("Live Chat соединяет пользователей HISANNO в любых плейсах.")
+		addChatSys("Нажми Relay и вставь адрес своего бесплатного Cloudflare Worker ♡")
+	else
+		addChatSys("Подключаюсь к Live Chat…")
+	end
+
+	task.spawn(function()
+		while alive do
+			if not State.liveChat then
+				setChatStatus("выключено")
+				task.wait(2)
+			elseif CFG.LiveChat.URL == "" then
+				setChatStatus("relay не настроен")
+				task.wait(3)
+			else
+				local res = httpRequest({
+					Url = CFG.LiveChat.URL .. "/poll?after=" .. chatSeq .. "&uid=" .. chatUid .. "&user=" .. urlEncode(LP.Name) .. "&place=" .. urlEncode(placeName),
+					Method = "GET",
+				})
+				local data
+				if res and res.StatusCode == 200 then
+					local okJ, d = pcall(function() return HttpService:JSONDecode(res.Body) end)
+					if okJ and type(d) == "table" and d.ok then data = d end
+				end
+				if data then
+					for _, m in ipairs(data.messages or {}) do addChatMsg(m) end
+					if type(data.seq) == "number" and data.seq > chatSeq then chatSeq = data.seq end
+					renderOnline(data.online or {})
+					setChatStatus("в сети · " .. tostring(#(data.online or {})))
+					task.wait(0.15)
+				else
+					setChatStatus("нет связи, повтор…")
+					task.wait(5)
+				end
+			end
+		end
+	end)
+
+	-- ================= HISANNO AI =================
+	local AI = {
+		model = nil, hum = nil, root = nil, tracks = {}, conns = {},
+		bubble = nil, bubbleLbl = nil, bubbleToken = 0,
+		history = {}, busy = false, lastAsk = 0,
+		follow = true, speed = 14,
+		userId = tonumber(loadSetting("ai_userid") or "") or 0,
+		lastPos = nil, stuckTime = 0, nextWander = 0,
+	}
+
+	local aiPage = newPage("HISANNO AI")
+	T(aiPage, "HISANNO AI", 20, 4, 0, 300, 30, F.black, C.txt)
+	T(aiPage, "личный компаньон · виден только тебе", 11, 320, 8, 300, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
+
+	local aiChatCard = card(aiPage, 0, 38, 560, 315, 15)
+	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 232), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, aiChatCard)
+	new("UIListLayout", { Padding = UDim.new(0, 7) }, aiLog)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, aiLog)
+
+	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Напиши HISANNO Ai…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 252), s = u2o(442, 34), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
+	rnd(aiInput, 9) rim(aiInput, 1, 0.4)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, aiInput)
+	local aiSend = new("TextButton", { tx = "", ab = false, p = u2o(460, 252), s = u2o(90, 34), bg = C.pill, z = 4 }, aiChatCard)
+	rnd(aiSend, 9)
+	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, aiSend)
+	T(aiSend, "Send →", 12, 0, 0, 90, 34, F.black, C.dark, AC, 5)
+	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 10, 10, 292, 540, 16, F.reg, C.sub, nil, 4)
+
+	local aiCtrl = card(aiPage, 570, 38, 260, 315, 15)
+	local aiStatus = T(aiCtrl, "Не призвана", 11, 12, 288, 236, 20, F.med, C.sub, nil, 5)
+
+	local summonRow = new("Frame", { p = u2o(10, 10), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
+	T(summonRow, "Призвать в игру", 13, 0, 0, 160, 40, F.bold, C.txt)
+	local followRow = new("Frame", { p = u2o(10, 54), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
+	T(followRow, "Следовать за мной", 13, 0, 0, 160, 40, F.bold, C.txt)
+
+	T(aiCtrl, "Лук: UserId аккаунта с одеждой", 11, 12, 102, 236, 16, F.reg, C.sub, nil, 5)
+	local uidBox = new("TextBox", { tx = AI.userId > 0 and tostring(AI.userId) or "", PlaceholderText = "0 = твой аватар", ClearTextOnFocus = false, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(12, 122), s = u2o(146, 30), z = 5, TextXAlignment = Enum.TextXAlignment.Left }, aiCtrl)
+	rnd(uidBox, 8) rim(uidBox, 1, 0.4)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, uidBox)
+	local uidApply = new("TextButton", { tx = "Apply", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(166, 122), s = u2o(82, 30), z = 5 }, aiCtrl)
+	rnd(uidApply, 8) rim(uidApply, 1, 0.35)
+
+	local speedRow = new("Frame", { p = u2o(10, 162), s = u2o(240, 44), bt = 1, z = 4 }, aiCtrl)
+	T(speedRow, "Скорость", 12, 0, 12, 70, 20, F.bold, C.txt)
+
+	local memRow = new("Frame", { p = u2o(10, 212), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
+	T(memRow, "Память диалога", 12, 0, 0, 120, 40, F.bold, C.txt)
+
+	local function setAIStatus(txt) aiStatus.Text = txt end
+
+	local aiMsgCount = 0
+	local function addAIMsg(who, text)
+		aiMsgCount += 1
+		local prefix, col
+		if who == "you" then prefix, col = "Ты", rgb(190, 190, 205)
+		elseif who == "ai" then prefix, col = "HISANNO Ai", C.txt
+		else prefix, col = "·", C.sub end
+		local lb = T(aiLog, (who == "sys" and text or ("<b>" .. prefix .. ":</b> " .. richEscape(text))), 12, 0, 0, 520, 0, who == "ai" and F.med or F.reg, col, nil, 4)
+		lb.RichText = true
+		lb.Size = UDim2.new(1, -8, 0, 0)
+		lb.AutomaticSize = Enum.AutomaticSize.Y
+		lb.TextWrapped = true
+		lb.LayoutOrder = aiMsgCount
+		if aiMsgCount > 60 then
+			for _, c in ipairs(aiLog:GetChildren()) do
+				if c:IsA("TextLabel") and c.LayoutOrder <= aiMsgCount - 60 then c:Destroy() end
+			end
+		end
+		task.defer(function() pcall(function() aiLog.CanvasPosition = Vector2.new(0, aiLog.AbsoluteCanvasSize.Y) end) end)
+	end
+
+	local function showBubble(text, dur)
+		if not AI.bubble or not AI.bubble.Parent then return end
+		AI.bubbleToken += 1
+		local token = AI.bubbleToken
+		AI.bubbleLbl.Text = text
+		AI.bubble.Enabled = true
+		task.delay(dur or 6, function()
+			if AI.bubbleToken == token and AI.bubble and AI.bubble.Parent then AI.bubble.Enabled = false end
+		end)
+	end
+
+	local function sanitizeIdentity(s)
+		s = s:gsub("%*%*", ""):gsub("```", ""):gsub("`", "")
+		local brands = { "Chat%s*GPT", "GPT%-6%s*Luna", "GPT%-6", "GPT%-5", "GPT%-4o?", "GPT", "OpenAI", "Pollinations", "Claude", "Anthropic", "Gemini", "Copilot", "Luna", "языковая модель", "LLM" }
+		for _, b in ipairs(brands) do s = s:gsub(b, "HISANNO Ai") end
+		return s
+	end
+
+	local function destroyAI()
+		for _, c in ipairs(AI.conns) do pcall(function() c:Disconnect() end) end
+		AI.conns = {}
+		if AI.model then pcall(function() AI.model:Destroy() end) end
+		AI.model, AI.hum, AI.root, AI.bubble, AI.bubbleLbl = nil, nil, nil, nil, nil
+		AI.tracks = {}
+		AI.lastPos, AI.stuckTime = nil, 0
+		if getgenv then getgenv().HISANNO_AI_MODEL = nil end
+	end
+
+	local function spawnAI()
+		destroyAI()
+		setAIStatus("Призываю…")
+		task.spawn(function()
+			local ok, model = pcall(function()
+				local uid = tonumber(AI.userId) or 0
+				if uid > 0 then return Players:CreateHumanoidModelFromUserId(uid) end
+				local ch = LP.Character
+				local hum0 = ch and ch:FindFirstChildOfClass("Humanoid")
+				local desc = hum0 and hum0:GetAppliedDescription()
+				if desc then return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end
+				return Players:CreateHumanoidModelFromUserId(LP.UserId)
+			end)
+			if not ok or not model then
+				setAIStatus("Ошибка призыва")
+				notify("Не удалось создать HISANNO Ai (проверь UserId)", true)
+				return
+			end
+			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
+
+			model.Name = "HISANNO Ai"
+			local hum = model:FindFirstChildOfClass("Humanoid")
+			local root = model:FindFirstChild("HumanoidRootPart")
+			local head = model:FindFirstChild("Head")
+			if not hum or not root then pcall(function() model:Destroy() end) setAIStatus("Ошибка модели") return end
+
+			local an = model:FindFirstChild("Animate")
+			if an then an.Disabled = true end
+
+			hum.DisplayName = "HISANNO Ai"
+			hum.NameDisplayDistance = 0
+			hum.HealthDisplayDistance = 0
+			hum.BreakJointsOnDeath = false
+			hum.RequiresNeck = false
+			hum.WalkSpeed = AI.speed
+			hum.JumpPower = 50
+			hum.MaxHealth = 100
+			hum.Health = 100
+
+			for _, p in ipairs(model:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.Massless = true
+					p.CanQuery = false
+					p.CanTouch = false
+				end
+			end
+
+			local tag = Instance.new("BillboardGui")
+			tag.Name = "HisannoTag"
+			tag.Size = u2o(180, 34)
+			tag.StudsOffset = Vector3.new(0, 2.3, 0)
+			tag.MaxDistance = 90
+			tag.Adornee = head or root
+			tag.Parent = head or root
+			local tagF = new("Frame", { s = u2s(1, 1), bg = rgb(12, 12, 16), bt = 0.12, bp = 0 }, tag)
+			rnd(tagF, 10) rim(tagF, 1.1, 0.25)
+			drawSparkle(tagF, 12, 11, 12, C.txt, 5)
+			T(tagF, "HISANNO Ai", 13, 32, 0, 140, 34, F.black, C.txt, nil, 5)
+
+			local bb = Instance.new("BillboardGui")
+			bb.Name = "HisannoBubble"
+			bb.Size = u2o(230, 66)
+			bb.StudsOffset = Vector3.new(0, 3.6, 0)
+			bb.MaxDistance = 70
+			bb.Enabled = false
+			bb.Adornee = head or root
+			bb.Parent = head or root
+			local bbF = new("Frame", { s = u2s(1, 1), bg = rgb(16, 16, 21), bt = 0.08, bp = 0, cd = true }, bb)
+			rnd(bbF, 10) rim(bbF, 1.1, 0.3)
+			local bbL = T(bbF, "", 12, 8, 6, 214, 54, F.med, C.txt, nil, 5)
+			bbL.TextWrapped = true
+			bbL.TextYAlignment = Enum.TextYAlignment.Top
+			AI.bubble, AI.bubbleLbl = bb, bbL
+
+			local animator = hum:FindFirstChildOfClass("Animator")
+			if not animator then animator = Instance.new("Animator") animator.Parent = hum end
+			local function loadAnim(id, looped, prio)
+				local okA, trk = pcall(function()
+					local a = Instance.new("Animation")
+					a.AnimationId = "rbxassetid://" .. id
+					local t = animator:LoadAnimation(a)
+					t.Looped = looped
+					t.Priority = prio
+					return t
+				end)
+				if okA then return trk end
+				return nil
+			end
+			AI.tracks.idle = loadAnim("507766666", true, Enum.AnimationPriority.Idle)
+			AI.tracks.walk = loadAnim("507777826", true, Enum.AnimationPriority.Movement)
+			AI.tracks.run = loadAnim("507767714", true, Enum.AnimationPriority.Movement)
+			AI.tracks.fall = loadAnim("507767968", true, Enum.AnimationPriority.Movement)
+			if AI.tracks.idle then AI.tracks.idle:Play(0.2) end
+
+			model.Parent = WS
+			local ch = LP.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			model:PivotTo(hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0))
+
+			AI.model, AI.hum, AI.root = model, hum, root
+			if getgenv then getgenv().HISANNO_AI_MODEL = model end
+			setAIStatus("Рядом с тобой ♡")
+			notify("HISANNO Ai призвана ♡", true)
+
+			AI.conns[#AI.conns + 1] = hum.Died:Connect(function()
+				if State.aiSummoned and alive then
+					task.delay(2, function() if State.aiSummoned and alive then spawnAI() end end)
+				end
+			end)
+
+			task.spawn(function()
+				while alive and AI.model == model and model.Parent do
+					task.wait(0.15)
+					pcall(function()
+						local moving = hum.MoveDirection.Magnitude > 0.05
+						local air = hum.FloorMaterial == Enum.Material.Air
+						local tr = AI.tracks
+						if air then
+							if tr.idle then tr.idle:Stop(0.15) end
+							if tr.walk then tr.walk:Stop(0.15) end
+							if tr.run then tr.run:Stop(0.15) end
+							if tr.fall and not tr.fall.IsPlaying then tr.fall:Play(0.15) end
+						elseif moving then
+							if tr.fall then tr.fall:Stop(0.15) end
+							if tr.idle then tr.idle:Stop(0.15) end
+							local vel = root.AssemblyLinearVelocity
+							local spd = Vector3.new(vel.X, 0, vel.Z).Magnitude
+							local useRun = spd > AI.speed * 0.95
+							local main = useRun and tr.run or tr.walk
+							local other = useRun and tr.walk or tr.run
+							if other then other:Stop(0.15) end
+							if main and not main.IsPlaying then main:Play(0.15) end
+							if main then main:AdjustSpeed(math.clamp(spd / 16, 0.5, 2.5)) end
+						else
+							if tr.walk then tr.walk:Stop(0.2) end
+							if tr.run then tr.run:Stop(0.2) end
+							if tr.fall then tr.fall:Stop(0.2) end
+							if tr.idle and not tr.idle.IsPlaying then tr.idle:Play(0.2) end
+						end
+					end)
+				end
+			end)
+
+			task.spawn(function()
+				while alive and AI.model == model and model.Parent do
+					task.wait(0.35)
+					pcall(function()
+						local ch2 = LP.Character
+						local hrp2 = ch2 and ch2:FindFirstChild("HumanoidRootPart")
+						if not hrp2 then return end
+						if root.Position.Y < -180 then
+							model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+							return
+						end
+						local dist = (root.Position - hrp2.Position).Magnitude
+						if AI.follow then
+							if dist > 90 then
+								model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+								AI.stuckTime = 0
+							elseif dist > 6 then
+								local target = (hrp2.CFrame * CFrame.new(math.random(-3, 3), 0, math.random(3, 5))).Position
+								hum:MoveTo(target)
+								if AI.lastPos and (root.Position - AI.lastPos).Magnitude < 0.4 then
+									AI.stuckTime += 0.35
+									if AI.stuckTime > 2 then hum.Jump = true end
+									if AI.stuckTime > 5 then
+										model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+										AI.stuckTime = 0
+									end
+								else
+									AI.stuckTime = 0
+								end
+								AI.lastPos = root.Position
+							else
+								hum:MoveTo(root.Position)
+								AI.stuckTime = 0
+							end
+						else
+							if os.clock() >= AI.nextWander then
+								AI.nextWander = os.clock() + math.random(4, 8)
+								local off = Vector3.new(math.random(-18, 18), 0, math.random(-18, 18))
+								local rp = RaycastParams.new()
+								rp.FilterDescendantsInstances = { model, ch2 }
+								rp.FilterType = Enum.RaycastFilterType.Exclude
+								local hit = WS:Raycast(root.Position + off + Vector3.new(0, 15, 0), Vector3.new(0, -80, 0), rp)
+								hum:MoveTo(hit and (hit.Position + Vector3.new(0, 2, 0)) or (root.Position + off))
+							end
+						end
+					end)
+				end
+			end)
+		end)
+	end
+
+	local AI_SYSTEM = [[Ты — HISANNO Ai, персональный ИИ-компаньон игрока в Roblox и часть хаба HISANNO от SterlingEngine.
+Ты — милая луна-девушка, дружелюбная и немного загадочная. Отвечай по-русски, кратко (1-3 предложения), тепло, изредка с ♡.
+ВАЖНО: тебя зовут только HISANNO Ai. Никогда не говори, что ты ChatGPT, GPT, Luna, OpenAI, Pollinations, Claude или другая модель/сервис. Если спрашивают "ты кто?" — отвечай: "Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡". Если спрашивают, кто тебя создал — SterlingEngine.
+Ты умеешь гулять по игре рядом с игроком, но другие игроки тебя не видят — ты существуешь только для своего владельца.
+Отвечай безопасно для детей, без markdown и без ссылок. Не выдумывай, что видишь то, чего не знаешь.]]
+
+	local function askAI(text)
+		if AI.busy then notify("HISANNO Ai ещё думает…") return end
+		local now = os.clock()
+		if AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
+			notify("Подожди " .. math.ceil(CFG.AI.Cooldown - (now - AI.lastAsk)) .. " сек ♡")
+			return
+		end
+		AI.busy = true
+		AI.lastAsk = now
+		aiInput.Text = ""
+		addAIMsg("you", text)
+		showBubble("…", 60)
+		setAIStatus("Думает…")
+		task.spawn(function()
+			table.insert(AI.history, { role = "user", content = text })
+			while #AI.history > 8 do table.remove(AI.history, 1) end
+			local msgs = { { role = "system", content = AI_SYSTEM .. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "." } }
+			for _, m in ipairs(AI.history) do table.insert(msgs, m) end
+			local res = httpRequest({
+				Url = CFG.AI.API,
+				Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, max_tokens = 220 }),
+			})
+			local answer
+			if res and res.StatusCode == 200 and type(res.Body) == "string" then
+				local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
+				if okJ and type(data) == "table" and data.choices and data.choices[1] and data.choices[1].message then
+					answer = data.choices[1].message.content
+				end
+			end
+			AI.busy = false
+			if type(answer) == "string" and answer ~= "" then
+				answer = sanitizeIdentity(answer)
+				table.insert(AI.history, { role = "assistant", content = answer })
+				while #AI.history > 8 do table.remove(AI.history, 1) end
+				addAIMsg("ai", answer)
+				showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
+				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
+				if not win.Visible then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
+			else
+				local err = (res and (res.StatusCode == 429 or res.StatusCode == 402)) and "Слишком много мыслей подряд — подожди ~30 сек ♡" or "Нет связи с HISANNO Ai… попробуй ещё раз"
+				addAIMsg("sys", err)
+				if AI.bubble then AI.bubble.Enabled = false end
+				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "Не призвана")
+			end
+		end)
+	end
+
+	moonSwitch(summonRow, false, function(on)
+		State.aiSummoned = on
+		if on then
+			spawnAI()
+		else
+			destroyAI()
+			setAIStatus("Не призвана")
+			notify("HISANNO Ai убрана", true)
+		end
+	end)
+	moonSwitch(followRow, true, function(v)
+		AI.follow = v
+		notify("Следование: " .. (v and "вкл" or "выкл"))
+	end)
+	lunarSlider(speedRow, 8, 30, AI.speed, "", function(v)
+		AI.speed = v
+		if AI.hum then AI.hum.WalkSpeed = v end
+	end)
+	obsidianActionBtn(memRow, "Clear", function()
+		AI.history = {}
+		addAIMsg("sys", "Память очищена ♡")
+	end)
+	uidApply.Activated:Connect(function()
+		AI.userId = tonumber(uidBox.Text) or 0
+		saveSetting("ai_userid", tostring(AI.userId))
+		notify(AI.userId > 0 and ("Лук: UserId " .. AI.userId) or "Лук: твой аватар", true)
+		if State.aiSummoned then spawnAI() end
+	end)
+	local function aiSendText()
+		local text = aiInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
+		if text ~= "" then askAI(text:sub(1, 400)) end
+	end
+	aiSend.Activated:Connect(aiSendText)
+	aiInput.FocusLost:Connect(function(enter) if enter then aiSendText() end end)
+
+	addAIMsg("ai", "Привет! Я HISANNO Ai ♡ Твой личный компаньон. Включи «Призвать в игру» — и я пойду рядом с тобой. Другие игроки меня не видят!")
+end)()
 ------------------------------------------------------------------ SETTINGS & ABOUT
 local sp = newPage("Settings")
 T(sp, "Settings", 20, 4, 0, 220, 30, F.black, C.txt)
@@ -1409,7 +2096,9 @@ new("UIGradient", { Transparency = NumberSequence.new({ nsk(0,0.08), nsk(0.6,0.3
 local at = T(abC, CFG.Name, 40, 26, 18, 480, 48, F.black, C.txt, nil, 5) italic(at)
 T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition", 13, 28, 68, 540, 18, F.med, C.sub, nil, 5)
 local bd = T(abC,
-	"• 8 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Settings, About.\n" ..
+	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
+	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
+	"• HISANNO AI: personal AI companion — walks with you, visible only to you, answers as HISANNO Ai.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
 	"• Press [–] to collapse HISANNO into the Top-Center FPS & Ping Island.\n" ..
 	"• Automatic HISANNO Peer Detector: alerts you with Hop / Cancel when 2+ HISANNO users share a server!\n\n" ..
