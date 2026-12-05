@@ -26,6 +26,32 @@ end
 local OWNER_USERID = 8605387982
 local OWNER_NAME   = "raster22828"
 
+-- ================= ТЕГИ УЧАСТНИКОВ =================
+-- Структура расширяемая: добавляй сюда новые роли (MOD, VIP, DEV ...) с двумя цветами пульсации.
+-- colorA -> colorB плавно переливается, поэтому OWNER идёт "серебро -> белый",
+-- а ADMIN "красный -> серый".
+local ROLE_TAGS = {
+	[8605387982] = { label = "OWNER", colorA = Color3.fromRGB(150, 150, 165), colorB = Color3.fromRGB(255, 255, 255) },
+	-- сюда можно вписать ID администраторов:
+	-- [123456789] = { label = "ADMIN", colorA = Color3.fromRGB(232, 72, 78), colorB = Color3.fromRGB(150, 150, 165) },
+}
+local ROLE_TAGS_BY_NAME = {
+	["raster22828"] = "OWNER",
+}
+
+local function roleTagFor(uid, name)
+	local t = ROLE_TAGS[tonumber(uid) or 0]
+	if t then return t, true end
+	local label = ROLE_TAGS_BY_NAME[tostring(name or ""):lower()]
+	if label == "ADMIN" then
+		return { label = "ADMIN", colorA = Color3.fromRGB(232, 72, 78), colorB = Color3.fromRGB(150, 150, 165) }, false
+	end
+	if label == "OWNER" then
+		return ROLE_TAGS[8605387982], true
+	end
+	return nil, false
+end
+
 local STEALTH_NICKS = {
 	"Moonlit", "Nova", "Echo", "Void", "Lunar", "Orbit", "Pixel", "Nyx", "Astra", "Cipher",
 	"Ghost", "Onyx", "Solar", "Rune", "Halo", "Zen", "Mirage", "Kite", "Fable", "Aurora",
@@ -151,6 +177,35 @@ local function drawCloseX(par, sz, col, z)
 	local b1 = B(h, u2s(.5,.5), u2o(sz, 2), col, 45, 2, z)
 	local b2 = B(h, u2s(.5,.5), u2o(sz, 2), col, -45, 2, z)
 	return h, b1, b2
+end
+
+-- ================= ПУЛЬСИРУЮЩИЙ БЕЙДЖ РОЛИ =================
+-- parent: куда положить, tag: {label, colorA, colorB}, w/h: размер, off: смещение
+local function makeRoleBadge(parent, tag, w, h, offX, offY, z)
+	if not tag then return nil end
+	local holder = new("Frame", {
+		p = u2o(offX or 0, offY or 0),
+		s = u2o(w or 50, h or 13),
+		bg = rgb(24, 24, 30), bp = 0, z = z or 6,
+	}, parent)
+	rnd(holder, 4)
+	local stroke = stk(holder, tag.colorA, 1, 0.45)
+	local lbl = T(holder, tag.label, 9, 0, 0, w or 50, h or 13, F.black, tag.colorB, AC, (z or 6) + 1)
+	-- плавная пульсация между двумя цветами роли
+	task.spawn(function()
+		local phase = 0
+		while lbl.Parent and holder.Parent do
+			phase = (phase + 0.035) % 1
+			local k = 0.5 + 0.5 * math.sin(phase * math.pi * 2)
+			local col = tag.colorA:Lerp(tag.colorB, k)
+			pcall(function()
+				lbl.TextColor3 = col
+				stroke.Color = tag.colorB:Lerp(tag.colorA, k)
+			end)
+			task.wait(0.05)
+		end
+	end)
+	return holder
 end
 
 local function drawChevron(par, x, y, sz, col, z)
@@ -583,9 +638,9 @@ local function annIconSource()
 	return custom ~= "" and custom or CFG.Images.Logo
 end
 
-local function showAnnouncement(text, who)
+local function showAnnouncement(text, who, uid)
 	if not text or text == "" then return end
-	annQueue[#annQueue + 1] = { text = text, who = who or "HISANNO" }
+	annQueue[#annQueue + 1] = { text = text, who = who or "HISANNO", uid = uid }
 	if annBusy then return end
 	annBusy = true
 	task.spawn(function()
@@ -595,29 +650,38 @@ local function showAnnouncement(text, who)
 			local bodyH = 40
 			do
 				local ok, v = pcall(function()
-					return game:GetService("TextService"):GetTextSize(tostring(item.text), 14, Enum.Font.GothamMedium, Vector2.new(312, 4000))
+					return game:GetService("TextService"):GetTextSize(tostring(item.text), 13, Enum.Font.GothamMedium, Vector2.new(254, 4000))
 				end)
 				if ok and v then bodyH = v.Y end
 			end
-			local boxH = math.max(74, bodyH + 56)
+			local boxH = math.max(70, bodyH + 50)
 			local okShow, showErr = pcall(function()
-			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(392, boxH), bt = 1, z = 90 }, gui)
+			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(330, boxH), bt = 1, z = 90 }, gui)
 			local box = new("Frame", { s = UDim2.fromScale(1, 1), bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
 			rnd(box, 16) rim(box, 1.2, 0.18)
 			local annFill = B(box, u2s(0, 0), u2s(1, 1), C.w, 0, 16, 91, v2(0, 0))
 			annFill.BackgroundTransparency = 0.3
 			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, annFill)
 
-			local badge = B(box, u2o(16, 18), u2o(36, 36), rgb(19, 19, 26), 0, 11, 93)
-			rim(badge, 1.1, 0.3)
+			-- квадратная иконка: скругление 10 и рамка через rnd, иначе UIStroke "срезается" и логотип выглядит кривым
+			local badge = B(box, u2s(0, .5), u2o(36, 36), rgb(15, 15, 19), 0, 9, 93, v2(0, .5))
+			badge.Position = UDim2.new(0, 14, .5, 0)
+			rnd(badge, 9)
+			stk(badge, rgb(118, 118, 134), 1, 0.6)
 			-- Аккуратное векторное "H" на случай, если кастомная иконка не загрузилась
-			local letter = T(badge, "H", 19, 0, 0, 36, 36, F.black, C.txt, AC, 94)
+			local letter = T(badge, "H", 17, 0, 0, 36, 36, F.black, C.txt, AC, 94)
 			italic(letter)
 			local iconSrc = annIconSource()
 			if iconSrc and iconSrc ~= "" then
 				loadAssetAsync(iconSrc, function(res)
 					if not badge.Parent or not res or res == "" then return end
-					local im = new("ImageLabel", { s = u2s(.78, .78), ap = v2(.5, .5), p = u2s(.5, .5), bt = 1, Image = res, ImageColor3 = C.txt, ScaleType = Enum.ScaleType.Fit, z = 95 }, badge)
+					local im = new("ImageLabel", {
+						s = UDim2.fromOffset(24, 24),
+						ap = v2(.5, .5), p = u2s(.5, .5), bt = 1,
+						Image = res, ImageColor3 = C.txt,
+						ScaleType = Enum.ScaleType.Fit,
+						z = 95,
+					}, badge)
 					im.ImageTransparency = 0.06
 					if im.IsLoaded then
 						letter.Visible = false
@@ -638,17 +702,24 @@ local function showAnnouncement(text, who)
 				end)
 			end
 
-			local title = T(box, "OWNER ANNOUNCEMENT", 11, 62, 12, 300, 16, F.black, rgb(198, 198, 210), nil, 94)
-			local sub = T(box, tostring(item.who), 10, 62, 28, 300, 13, F.reg, rgb(126, 126, 140), nil, 94)
+			local annTagEarly = roleTagFor(item.uid or OWNER_USERID, item.who)
+			local titleText = (annTagEarly and annTagEarly.label == "ADMIN") and "ADMIN ANNOUNCEMENT" or "OWNER ANNOUNCEMENT"
+			local title = T(box, titleText, 10, 58, 11, 250, 15, F.black, rgb(198, 198, 210), nil, 94)
+			local sub = T(box, tostring(item.who), 9, 58, 25, 160, 12, F.reg, rgb(126, 126, 140), nil, 94)
+			-- титул роли: OWNER (серебро->белый) или ADMIN (красный->серый)
+			local annTag = roleTagFor(item.uid or OWNER_USERID, item.who)
+			if annTag then
+				makeRoleBadge(box, annTag, 46, 12, 58 + math.min(140, (#tostring(item.who) * 5) + 6), 25, 94)
+			end
 
 
-			local body = T(box, tostring(item.text), 14, 62, 46, 312, bodyH + 4, F.med, C.txt, nil, 94)
+			local body = T(box, tostring(item.text), 13, 58, 42, 254, bodyH + 4, F.med, C.txt, nil, 94)
 			body.TextYAlignment = Enum.TextYAlignment.Top
 			body.LineHeight = 1.1
 
 			-- полоса прогресса: тонкая и внутри скругления, чтобы не торчала за краем
-			local barTrack = B(box, u2s(0, 1), u2o(376, 2), rgb(34, 34, 42), 0, 1, 96, v2(0, 1))
-			barTrack.Position = UDim2.new(0.5, 0, 1, -6)
+			local barTrack = B(box, u2s(0, 1), u2o(314, 2), rgb(34, 34, 42), 0, 1, 96, v2(0, 1))
+			barTrack.Position = UDim2.new(0.5, 0, 1, -5)
 			local barFill = B(barTrack, u2s(0, 0), u2s(1, 1), C.pill, 0, 1, 97, v2(0, 0))
 
 			local life = math.clamp(ANN_DURATION, 2, 120)
@@ -1890,8 +1961,10 @@ buildSectionPage("Automation", "Automation", {
 			local inner = new("Frame", { s = UDim2.fromScale(1, 1), bg = C.card, bt = 0.02, bp = 0, z = 5 }, wrap)
 			rnd(inner, 10) rim(inner, 1, 0.3)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, inner)
-			local who = (m.nick ~= nil and m.nick ~= "" and m.nick) or m.real or m.user or OWNER_NAME
-			local lb = T(inner, "<b>OWNER</b> · " .. richEscape(tostring(who)) .. "\n" .. richEscape(m.text), 13, 0, 0, 600, wrapH - 16, F.med, C.txt, nil, 6)
+			local who = (m.nick ~= nil and m.nick ~= "") and m.nick or (m.real or m.user or OWNER_NAME)
+			local rT = roleTagFor(m.uid, who)
+			local roleLabel = (m.role == "ADMIN" and "ADMIN") or (rT and rT.label) or "OWNER"
+			local lb = T(inner, "<b>" .. roleLabel .. "</b> · " .. richEscape(tostring(who)) .. "\n" .. richEscape(m.text), 13, 0, 0, 600, wrapH - 16, F.med, C.txt, nil, 6)
 			lb.RichText = true
 			lb.TextYAlignment = Enum.TextYAlignment.Top
 			chatLabels[#chatLabels + 1] = wrap
@@ -1922,24 +1995,13 @@ buildSectionPage("Automation", "Automation", {
 			im.ImageTransparency = 0.06
 		end
 
-		local isOwnerMsg = (tostring(m.uid) == tostring(OWNER_USERID))
 		local head = string.format('<b>%s</b> <font color="#8E8E9C">· %s · %s</font>',
 			richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
-		if isOwnerMsg then
-			local owBadge = new("Frame", { p = u2o(42, 0), s = u2o(50, 13), bg = rgb(24, 24, 30), bp = 0, z = 5 }, row)
-			rnd(owBadge, 4) rim(owBadge, 1, 0.55)
-			local oTag = T(owBadge, "OWNER", 9, 0, 0, 50, 13, F.black, rgb(255, 255, 255), AC, 6)
-			task.spawn(function()
-				local shift = 0
-				while oTag.Parent do
-					shift = (shift + 0.03) % 1
-					local lvl = 0.5 + 0.5 * math.sin(shift * math.pi * 2)
-					pcall(function() oTag.TextColor3 = Color3.new(0.55 + 0.45 * lvl, 0.55 + 0.45 * lvl, 0.60 + 0.40 * lvl) end)
-					task.wait(0.06)
-				end
-			end)
+		local roleTag = roleTagFor(m.uid, disp)
+		if roleTag then
+			makeRoleBadge(row, roleTag, 50, 13, 42, 0, 5)
 		end
-		local nameY = isOwnerMsg and 17 or 0
+		local nameY = roleTag and 17 or 0
 		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, nameY, msgW, math.max(18, rowH - nameY - 2), own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
 		lb.RichText = true
 		lb.TextWrapped = true
@@ -1968,17 +2030,17 @@ buildSectionPage("Automation", "Automation", {
 		for i, u in ipairs(list) do
 			local nick = chatDisplayName(u)
 			if nick == "" then nick = "?" end
-			if #nick > 14 then nick = nick:sub(1, 13) .. "…" end
-			local isOw = (tostring(u.uid) == tostring(OWNER_USERID))
+			if #nick > 12 then nick = nick:sub(1, 11) .. "…" end
+			local roleT = roleTagFor(u.uid, nick)
 			local isMe = (tostring(u.uid) == chatUid)
 			local lh = math.max(15, measure(nick, 11, rowW))
-			local txtCol = (isOw or isMe) and C.txt or C.sub
-			local t = T(onlineList, nick, 11, 0, 0, rowW, lh, isOw and F.bold or F.med, txtCol, Enum.TextXAlignment.Left, 4)
+			local txtCol = (roleT or isMe) and C.txt or C.sub
+			local t = T(onlineList, nick, 11, 0, 0, rowW, lh, roleT and F.bold or F.med, txtCol, Enum.TextXAlignment.Left, 4)
 			t.TextWrapped = true
 			t.TextYAlignment = Enum.TextYAlignment.Top
 			t.LayoutOrder = i
-			if isOw then
-				local dot = B(t, u2o(-2, 5), u2o(3, 3), C.pill, 0, 2)
+			if roleT then
+				local dot = B(t, u2o(-2, 5), u2o(3, 3), roleT.colorA, 0, 2)
 				dot.BackgroundTransparency = 0.1
 			end
 		end
@@ -2067,7 +2129,13 @@ buildSectionPage("Automation", "Automation", {
 								AnnSeen[m.id] = true
 							elseif not AnnSeen[m.id] then
 								AnnSeen[m.id] = true
-								pcall(function() showAnnouncement(m.text, m.nick ~= "" and m.nick or (m.real or m.user or "raster22828")) end)
+								pcall(function()
+								showAnnouncement(
+									m.text,
+									(m.nick ~= nil and m.nick ~= "") and m.nick or (m.real or m.user or "raster22828"),
+									m.uid
+								)
+							end)
 							end
 						end
 					end
@@ -2123,13 +2191,13 @@ buildSectionPage("Automation", "Automation", {
 				ov:Destroy()
 				saveSetting("ann_icon", iconBox.Text:gsub("%s", ""))
 				notify("Объявление отправлено ♡", true)
-				showAnnouncement(txt, OWNER_NAME)
+				showAnnouncement(txt, myChatNick(), chatUid)
 				task.spawn(function()
 					local res = httpRequest({
 						Url = CFG.LiveChat.URL .. "/announce",
 						Method = "POST",
 						Headers = { ["Content-Type"] = "application/json" },
-						Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), nick = myChatNick(), text = txt:sub(1, 200) }),
+						Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), nick = myChatNick(), role = "OWNER", text = txt:sub(1, 200) }),
 					})
 					if not (res and res.StatusCode == 200) then
 						local code = res and res.StatusCode or 0
