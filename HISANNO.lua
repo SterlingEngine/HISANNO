@@ -2193,8 +2193,12 @@ buildSectionPage("Automation", "Automation", {
 							pcall(function() addChatMsg(m) end)
 						end
 						if m.owner and m.id then
-							if firstSync then
+							local isMyAnn = lastAnnText
+								and tostring(m.text) == lastAnnText
+								and (os.clock() - lastAnnAt) < 25
+							if firstSync or isMyAnn then
 								AnnSeen[m.id] = true
+								if isMyAnn then lastAnnText = nil end
 							elseif not AnnSeen[m.id] then
 								AnnSeen[m.id] = true
 								pcall(function()
@@ -2260,6 +2264,8 @@ buildSectionPage("Automation", "Automation", {
 				saveSetting("ann_icon", iconBox.Text:gsub("%s", ""))
 				notify("Объявление отправлено ♡", true)
 				showAnnouncement(txt, myChatNick(), chatUid)
+				-- помечаем свой анонс: сервер вернёт его же в /poll, и без этого он показывался дважды
+				lastAnnText, lastAnnAt = txt, os.clock()
 				task.spawn(function()
 					local res = httpRequest({
 						Url = CFG.LiveChat.URL .. "/announce",
@@ -2597,8 +2603,9 @@ buildSectionPage("Automation", "Automation", {
 			local p = Instance.new("Part")
 			p.Name = name
 			p.Size = sizes[name] or Vector3.new(1, 1, 1)
-			p.Position = Vector3.new(0, 3, 0) + pos
-			p.Anchored = false
+			p.CFrame = CFrame.new(Vector3.new(0, 3, 0) + pos)
+			-- на время сборки anchored=true: иначе части падают, пока не добавлены сварки
+			p.Anchored = true
 			p.CanCollide = false
 			p.Massless = true
 			p.Color = AI_SKIN
@@ -2629,6 +2636,10 @@ buildSectionPage("Automation", "Automation", {
 		weld(parts["Left LowerLeg"], parts["Left UpperLeg"])
 		weld(parts["Right LowerLeg"], parts["Right UpperLeg"])
 		pcall(function() m.PrimaryPart = root end)
+		-- сварки готовы -> отпускаем физику
+		for _, p in pairs(parts) do
+			pcall(function() p.Anchored = false end)
+		end
 		return m
 	end
 
@@ -2902,7 +2913,21 @@ buildSectionPage("Automation", "Automation", {
 			end
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-			model:PivotTo(hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0))
+			local dest = hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0)
+			-- PivotTo требует PrimaryPart: у риг-модели он есть, у описания может отсутствовать
+			if not model.PrimaryPart then
+				pcall(function() model.PrimaryPart = root end)
+			end
+			local moved = pcall(function() model:PivotTo(dest) end)
+			if not moved then
+				pcall(function() root.CFrame = dest end)
+			end
+			-- если позиция всё ещё далеко (0,0,0), двигаем корень напрямую
+			pcall(function()
+				if (root.Position - dest.Position).Magnitude > 60 then
+					root.CFrame = dest
+				end
+			end)
 
 			AI.model, AI.hum, AI.root = model, hum, root
 			if getgenv then getgenv().HISANNO_AI_MODEL = model end
@@ -2926,6 +2951,8 @@ buildSectionPage("Automation", "Automation", {
 			if parts == 0 then
 				warn("[HISANNO] модель создана, но в ней нет ни одной части")
 				setAIStatus("Модель пустая")
+			else
+				setAIStatus("Рядом с тобой ♡ (" .. tostring(parts) .. " частей)")
 			end
 
 			AI.conns[#AI.conns + 1] = hum.Died:Connect(function()
