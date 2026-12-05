@@ -2339,12 +2339,13 @@ buildSectionPage("Automation", "Automation", {
 	local aiCtrl = card(aiPage, 570, 38, 260, 315, 15)
 	local aiStatus = T(aiCtrl, "Не призвана", 12, 12, 288, 236, 20, F.med, C.sub, nil, 5)
 
-	local summonRow = new("Frame", { p = u2o(10, 10), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
-	T(summonRow, "Призвать в игру", 13, 0, 0, 160, 40, F.bold, C.txt)
-	local followRow = new("Frame", { p = u2o(10, 54), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
-	T(followRow, "Следовать за мной", 13, 0, 0, 160, 40, F.bold, C.txt)
+	-- ширина 176, чтобы не перекрывать переключатель справа (он на 192..244)
+	local summonRow = new("Frame", { p = u2o(10, 10), s = u2o(176, 40), bt = 1, z = 4 }, aiCtrl)
+	T(summonRow, "Призвать в игру", 13, 0, 0, 176, 40, F.bold, C.txt)
+	local followRow = new("Frame", { p = u2o(10, 54), s = u2o(176, 40), bt = 1, z = 4 }, aiCtrl)
+	T(followRow, "Следовать за мной", 13, 0, 0, 176, 40, F.bold, C.txt)
 
-	local lookRow = new("Frame", { p = u2o(10, 102), s = u2o(240, 50), bt = 1, z = 4 }, aiCtrl)
+	local lookRow = new("Frame", { p = u2o(10, 102), s = u2o(240, 50), bt = 1, z = 3 }, aiCtrl)
 	T(lookRow, "Образ HISANNO Ai", 14, 0, 6, 236, 18, F.bold, C.txt)
 	T(lookRow, "фирменный · закреплён", 11, 0, 26, 236, 16, F.reg, C.sub)
 
@@ -3114,7 +3115,7 @@ buildSectionPage("Automation", "Automation", {
 		end)
 	end
 
-	moonSwitch(summonRow, false, function(on)
+	local function setSummoned(on)
 		State.aiSummoned = on
 		if on then
 			spawnAI()
@@ -3123,7 +3124,14 @@ buildSectionPage("Automation", "Automation", {
 			setAIStatus("Не призвана")
 			notify("HISANNO Ai убрана", true)
 		end
-	end)
+	end
+	moonSwitch(summonRow, false, setSummoned)
+
+	-- функции на случай, если переключатель не нажимается
+	if getgenv then
+		getgenv().HISANNO_SUMMON_AI = function() setSummoned(true) end
+		getgenv().HISANNO_DISMISS_AI = function() setSummoned(false) end
+	end
 	moonSwitch(followRow, true, function(v)
 		AI.follow = v
 		notify("Следование: " .. (v and "вкл" or "выкл"))
