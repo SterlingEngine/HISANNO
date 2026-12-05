@@ -1,9 +1,3 @@
-// ============================================================
-// HISANNO Live Chat Relay — Cloudflare Worker + Durable Object
-// Бесплатный тариф Cloudflare: 100k запросов/день, без карты.
-// Деплой: wrangler deploy (см. README.md в этой папке)
-// ============================================================
-
 const CORS = {
 	"Access-Control-Allow-Origin": "*",
 	"Access-Control-Allow-Methods": "GET,POST,OPTIONS",
@@ -19,11 +13,11 @@ export default {
 	},
 };
 
-const MAX_HISTORY = 100;      // сколько последних сообщений хранится
-const MAX_TEXT = 300;         // макс. длина сообщения
-const SEND_GAP_MS = 1500;     // анти-спам: пауза между сообщениями одного игрока
-const ONLINE_TTL_MS = 45000;  // игрок "в сети", если опрашивал сервер < 45 сек назад
-const POLL_HOLD_MS = 20000;   // long-poll: держим запрос до 20 сек, пока нет новых сообщений
+const MAX_HISTORY = 100;
+const MAX_TEXT = 300;
+const SEND_GAP_MS = 1500;
+const ONLINE_TTL_MS = 45000;
+const POLL_HOLD_MS = 20000;
 
 function cleanStr(v, max) {
 	return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
@@ -49,14 +43,14 @@ export class ChatRoom {
 				this.msgs = Array.isArray(data.msgs) ? data.msgs : [];
 				this.seq = Number(data.seq) || 0;
 			}
-		} catch (e) { /* пустая комната */ }
+		} catch (e) {}
 		this.loaded = true;
 	}
 
 	async persist() {
 		try {
 			await this.state.storage.put("room", { msgs: this.msgs.slice(-MAX_HISTORY), seq: this.seq });
-		} catch (e) { /* не критично */ }
+		} catch (e) {}
 	}
 
 	json(obj, status = 200) {
