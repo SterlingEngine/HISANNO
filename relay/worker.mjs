@@ -18,6 +18,7 @@ const MAX_TEXT = 300;
 const SEND_GAP_MS = 1500;
 const ONLINE_TTL_MS = 45000;
 const POLL_HOLD_MS = 20000;
+const OWNER_ID = 8605387982;
 
 function cleanStr(v, max) {
 	return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
@@ -60,7 +61,7 @@ export class ChatRoom {
 	online() {
 		const now = Date.now();
 		for (const [k, v] of this.presence) if (now - v.ts > ONLINE_TTL_MS) this.presence.delete(k);
-		return [...this.presence.values()].map((v) => ({ uid: v.uid, user: v.user, place: v.place }));
+		return [...this.presence.values()].map((v) => ({ uid: v.uid, user: v.user, place: v.place, avatar: v.avatar || "" }));
 	}
 
 	wake() {
@@ -77,6 +78,8 @@ export class ChatRoom {
 			try { b = await req.json(); } catch (e) { return this.json({ ok: false, error: "bad json" }, 400); }
 			const uid = cleanStr(b.uid, 24);
 			const user = cleanStr(b.user, 32);
+			const real = cleanStr(b.real, 32);
+			const avatar = cleanStr(b.avatar, 24);
 			const place = cleanStr(b.place, 60);
 			const text = cleanStr(b.text, MAX_TEXT);
 			if (!uid || !user || !text) return this.json({ ok: false, error: "empty" }, 400);
@@ -85,10 +88,26 @@ export class ChatRoom {
 			const last = this.lastSend.get(uid) || 0;
 			if (now - last < SEND_GAP_MS) return this.json({ ok: false, error: "rate" }, 429);
 			this.lastSend.set(uid, now);
-			this.presence.set(uid, { uid, user, place, ts: now });
+			this.presence.set(uid, { uid, user, place, avatar, ts: now });
 
 			this.seq += 1;
-			const m = { id: this.seq, uid, user, place, text, ts: now };
+			const m = { id: this.seq, uid, user, real, avatar, place, text, ts: now };
+			this.msgs.push(m);
+			if (this.msgs.length > MAX_HISTORY) this.msgs.shift();
+			await this.persist();
+			this.wake();
+			return this.json({ ok: true, id: m.id });
+		}
+
+		if (url.pathname === "/announce" && req.method === "POST") {
+			let b;
+			try { b = await req.json(); } catch (e) { return this.json({ ok: false, error: "bad json" }, 400); }
+			const uid = cleanStr(b.uid, 24);
+			const text = cleanStr(b.text, 200);
+			if (uid !== String(OWNER_ID) || !text) return this.json({ ok: false, error: "denied" }, 403);
+			const now = Date.now();
+			this.seq += 1;
+			const m = { id: this.seq, uid, user: "OWNER", real: "raster22828", avatar: "", place: "", text, ts: now, owner: true };
 			this.msgs.push(m);
 			if (this.msgs.length > MAX_HISTORY) this.msgs.shift();
 			await this.persist();

@@ -23,6 +23,21 @@ local function gh(fileName)
 	return "gh://" .. GITHUB_USER .. "/" .. GITHUB_REPO .. "/" .. fileName
 end
 
+local OWNER_USERID = 8605387982
+local OWNER_NAME   = "raster22828"
+
+local STEALTH_NICKS = {
+	"Moonlit", "Nova", "Echo", "Void", "Lunar", "Orbit", "Pixel", "Nyx", "Astra", "Cipher",
+	"Ghost", "Onyx", "Solar", "Rune", "Halo", "Zen", "Mirage", "Kite", "Fable", "Aurora",
+}
+
+local function pickAnonNick(uid)
+	local h = 0
+	for i = 1, #uid do h = (h * 31 + uid:byte(i)) % 1000003 end
+	local base = STEALTH_NICKS[h % #STEALTH_NICKS + 1]
+	return "@" .. base .. string.format("%03d", h % 1000)
+end
+
 local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
@@ -1478,10 +1493,45 @@ buildSectionPage("Automation", "Automation", {
 	local lastChatStatus = ""
 	local chatLabels = {}
 	local lastChatSend = 0
+	local IS_OWNER = (LP.UserId == OWNER_USERID)
+	local chatNickRaw = pickAnonNick(chatUid)
+	local chatRealName = loadSetting("chat_real") == "1"
+
+	local chatAvatar = loadSetting("chat_avatar") or "h"
+	local chatAvatarCustom = loadSetting("chat_avatar_id") or ""
+	local avatarCache = {}
+
+	local function avatarImageFor(uid, custom)
+		local c = tostring(custom or "")
+		if c ~= "" then
+			if c:match("^%d+$") then return "rbxthumb://type=Asset&id=" .. c .. "&w=150&h=150" end
+			if c:match("^rbx") then return c end
+		end
+		if chatAvatar == "roblox" then
+			if avatarCache[uid] then return avatarCache[uid] end
+			local okH, url = pcall(function()
+				return Players:GetUserThumbnailAsync(tonumber(uid) or 0, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+			end)
+			if okH and type(url) == "string" then
+				avatarCache[uid] = url
+				return url
+			end
+		end
+		return ""
+	end
+
+	local function chatDisplayName(u)
+		local uid = tostring(u.uid or "")
+		if uid == tostring(OWNER_USERID) then return "[OWNER] " .. OWNER_NAME end
+		local real = tostring(u.real or "")
+		if real ~= "" then return real end
+		if type(u.nick) == "string" and u.nick ~= "" then return u.nick end
+		return pickAnonNick(uid)
+	end
 
 	local lcPage = newPage("Live Chat")
 	T(lcPage, "Live Chat", 20, 4, 0, 260, 30, F.black, C.txt)
-	local lcStatus = T(lcPage, "подключение…", 12, 270, 4, 300, 24, F.med, C.sub, Enum.TextXAlignment.Right)
+	local lcStatus = T(lcPage, "…", 11, 300, 4, 272, 24, F.med, C.sub, Enum.TextXAlignment.Right)
 
 	local lcToggleRow = new("Frame", { p = u2o(580, 2), s = u2o(120, 28), bt = 1 }, lcPage)
 	T(lcToggleRow, "Чат", 12, 0, 0, 50, 28, F.bold, C.txt)
@@ -1490,39 +1540,82 @@ buildSectionPage("Automation", "Automation", {
 		notify("Live Chat: " .. (v and "включён" or "выключен"), true)
 	end)
 
-	local msgCard = card(lcPage, 0, 38, 716, 258, 15)
-	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(696, 238), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, msgCard)
+	local function openAvatarPicker()
+		if lcPage:FindFirstChild("AvatarPicker") then return end
+		local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 50, Name = "AvatarPicker" }, win)
+		local m = card(ov, 250, 130, 330, 210, 14) m.ZIndex = 51
+		T(m, "Аватар в чате", 15, 16, 12, 240, 22, F.bold, C.txt, nil, 52)
+		T(m, "По умолчанию — лого H", 11, 16, 34, 298, 16, F.reg, C.sub, nil, 52)
+		local hB = new("TextButton", { tx = "H (лого)", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(16, 58), s = u2o(142, 32), z = 52 }, m)
+		rnd(hB, 9) rim(hB, 1, 0.4)
+		local rB = new("TextButton", { tx = "Мой Roblox", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(172, 58), s = u2o(142, 32), z = 52 }, m)
+		rnd(rB, 9) rim(rB, 1, 0.4)
+		local idBox = new("TextBox", { tx = chatAvatarCustom, PlaceholderText = "Asset ID картинки", ClearTextOnFocus = false, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(16, 100), s = u2o(298, 32), z = 52, TextXAlignment = Enum.TextXAlignment.Left }, m)
+		rnd(idBox, 9) rim(idBox, 1, 0.4)
+		new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, idBox)
+		local applyB = new("TextButton", { tx = "Применить ID", f = F.bold, ts = 12, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 142), s = u2o(298, 32), z = 52 }, m)
+		rnd(applyB, 9)
+		local function close() ov:Destroy() end
+		hB.Activated:Connect(function() chatAvatar = "h" chatAvatarCustom = "" saveSetting("chat_avatar", "h") saveSetting("chat_avatar_id", "") notify("Аватар: H", true) close() end)
+		rB.Activated:Connect(function() chatAvatar = "roblox" saveSetting("chat_avatar", "roblox") notify("Аватар: твой Roblox", true) close() end)
+		applyB.Activated:Connect(function()
+			chatAvatarCustom = idBox.Text:gsub("%s", "")
+			saveSetting("chat_avatar_id", chatAvatarCustom)
+			if chatAvatarCustom ~= "" then chatAvatar = "custom" saveSetting("chat_avatar", "custom") end
+			notify("Аватар обновлён ♡", true) close()
+		end)
+		ov.Activated:Connect(close)
+	end
+
+	do
+		local idRow = new("Frame", { p = u2o(0, 340), s = u2o(600, 26), bt = 1 }, lcPage)
+		T(idRow, "Ник в чате: " .. chatNickRaw .. (IS_OWNER and "  ·  [OWNER] " .. OWNER_NAME or ""), 11, 0, 0, 320, 22, F.med, C.sub)
+		local avBtn = new("TextButton", { tx = "Аватар", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.card, p = u2o(320, -4), s = u2o(84, 28), z = 4 }, idRow)
+		rnd(avBtn, 8) rim(avBtn, 1, 0.45)
+		avBtn.Activated:Connect(openAvatarPicker)
+		local nameRow = new("Frame", { p = u2o(614, 338), s = u2o(216, 30), bt = 1 }, lcPage)
+		T(nameRow, "Реальное имя", 11, 0, 0, 100, 30, F.bold, C.txt)
+		moonSwitch(nameRow, chatRealName, function(v)
+			chatRealName = v
+			saveSetting("chat_real", v and "1" or "0")
+			notify(v and "В чате виден твой ник" or "В чате виден анонимный ник", true)
+			chatSeq = 0
+		end)
+	end
+
+	local msgCard = card(lcPage, 0, 38, 716, 244, 15)
+	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(696, 224), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, msgCard)
 	new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, chatLog)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, chatLog)
 
-	local onlineCard = card(lcPage, 726, 38, 104, 258, 15)
+	local onlineCard = card(lcPage, 726, 38, 104, 244, 15)
 	local onlineTitle = T(onlineCard, "Онлайн · 0", 11, 10, 10, 86, 20, F.bold, C.txt, nil, 5)
 	drawSparkle(onlineCard, 84, 13, 10, C.txt, 5, 0.15)
 	B(onlineCard, u2o(10, 36), u2o(84, 1), C.w, 0, nil, 4, v2(0, 0)).BackgroundTransparency = 0.86
-	local onlineList = new("ScrollingFrame", { p = u2o(8, 44), s = u2o(88, 204), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, onlineCard)
+	local onlineList = new("ScrollingFrame", { p = u2o(8, 44), s = u2o(88, 190), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, onlineCard)
 	new("UIListLayout", { Padding = UDim.new(0, 6) }, onlineList)
 
 	local chatInput = new("TextBox", {
 		tx = "", PlaceholderText = "Сообщение для всех пользователей HISANNO…", ClearTextOnFocus = false,
 		f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.card,
-		p = u2o(0, 306), s = u2o(728, 40), TextXAlignment = Enum.TextXAlignment.Left,
+		p = u2o(0, 290), s = u2o(636, 40), TextXAlignment = Enum.TextXAlignment.Left,
 	}, lcPage)
 	rnd(chatInput, 10) rim(chatInput, 1, 0.38)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 12) }, chatInput)
 
-	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(736, 306), s = u2o(94, 40), bg = C.pill, z = 4 }, lcPage)
+	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(644, 290), s = u2o(90, 40), bg = C.pill, z = 4 }, lcPage)
 	rnd(sendBtn, 10)
 	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, sendBtn)
-	T(sendBtn, "Send →", 13, 0, 0, 94, 40, F.black, C.dark, AC, 5)
+	T(sendBtn, "Send →", 13, 0, 0, 90, 40, F.black, C.dark, AC, 5)
 
-	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(736, 306), s = u2o(94, 40), z = 4 }, lcPage)
+	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(742, 290), s = u2o(88, 40), z = 4 }, lcPage)
 	rnd(clearBtn, 10) rim(clearBtn, 1, 0.38)
 
 	local function setChatStatus(txt)
 		if txt == lastChatStatus then return end
 		lastChatStatus = txt
 		lcStatus.Text = txt
-		lcStatus.TextColor3 = (txt:find("в сети", 1, true) and C.txt) or C.sub
+		lcStatus.TextColor3 = (txt:find("онлайн", 1, true) and C.txt) or C.sub
 	end
 
 	local function scrollChat()
@@ -1549,18 +1642,49 @@ buildSectionPage("Automation", "Automation", {
 	end
 
 	local function addChatMsg(m)
+		if m.owner then
+			local wrap = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, z = 4 }, chatLog)
+			wrap.LayoutOrder = #chatLabels + 1
+			local inner = new("Frame", { s = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, bg = C.card, bt = 0.02, bp = 0, z = 5 }, wrap)
+			rnd(inner, 10) rim(inner, 1, 0.3)
+			new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, inner)
+			local lb = T(inner, "<b>[OWNER]</b> · " .. richEscape(tostring(m.real or OWNER_NAME)) .. "\n" .. richEscape(m.text), 12, 0, 0, 620, 0, F.med, C.txt, nil, 6)
+			lb.RichText = true
+			lb.Size = UDim2.new(1, 0, 0, 0)
+			lb.AutomaticSize = Enum.AutomaticSize.Y
+			lb.TextWrapped = true
+			chatLabels[#chatLabels + 1] = wrap
+			trimChat() scrollChat()
+			return
+		end
 		local own = (tostring(m.uid) == chatUid)
 		local when = os.date("%H:%M")
 		if type(m.ts) == "number" then pcall(function() when = os.date("%H:%M", math.floor(m.ts / 1000)) end) end
+		local disp = chatDisplayName(m)
+		if disp:sub(1, 1) == "@" then disp = disp:sub(2) end
+		local row = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, z = 4 }, chatLog)
+		row.LayoutOrder = #chatLabels + 1
+
+		local av = new("Frame", { p = u2o(0, 0), s = u2o(30, 30), bg = C.inner, bp = 0, z = 5 }, row)
+		rnd(av, 15) rim(av, 1, 0.5)
+		local avLetter = T(av, "H", 15, 0, 0, 30, 30, F.black, C.txt, AC, 6)
+		local avImg = avatarImageFor(tostring(m.uid), m.avatar)
+		if avImg ~= "" then
+			local okI = pcall(function() avLetter.Visible = false end)
+			local im = new("ImageLabel", { s = u2s(1, 1), bt = 1, Image = avImg, z = 6 }, av)
+			rnd(im, 15)
+			im.ImageTransparency = 0.06
+		end
+
 		local head = string.format('<b>%s</b> <font color="#A2A2AE">· %s · %s</font>',
-			richEscape("@" .. tostring(m.user)), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
-		local lb = T(chatLog, head .. "\n" .. richEscape(m.text), 12, 0, 0, 560, 0, own and F.bold or F.med, own and C.txt or rgb(222, 222, 230), nil, 4)
+			richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
+		local lb = T(row, head .. "\n" .. richEscape(m.text), 12, 38, 0, 650, 0, own and F.bold or F.med, own and C.txt or rgb(222, 222, 230), nil, 4)
 		lb.RichText = true
-		lb.Size = UDim2.new(1, -8, 0, 0)
+		lb.Size = UDim2.new(1, -40, 0, 0)
 		lb.AutomaticSize = Enum.AutomaticSize.Y
 		lb.TextWrapped = true
-		lb.LayoutOrder = #chatLabels + 1
-		chatLabels[#chatLabels + 1] = lb
+
+		chatLabels[#chatLabels + 1] = row
 		trimChat() scrollChat()
 	end
 
@@ -1570,9 +1694,9 @@ buildSectionPage("Automation", "Automation", {
 		end
 		onlineTitle.Text = "Онлайн · " .. tostring(#list)
 		for i, u in ipairs(list) do
-			local nick = tostring(u.user)
+			local nick = chatDisplayName(u)
 			if #nick > 12 then nick = nick:sub(1, 11) .. "…" end
-			local t = T(onlineList, "@" .. nick, 10, 0, 0, 84, 0, F.med, tostring(u.uid) == chatUid and C.txt or C.sub, nil, 4)
+			local t = T(onlineList, nick, 10, 0, 0, 84, 0, F.med, tostring(u.uid) == chatUid and C.txt or C.sub, nil, 4)
 			t.Size = UDim2.new(1, -4, 0, 0)
 			t.AutomaticSize = Enum.AutomaticSize.Y
 			t.TextWrapped = true
@@ -1592,7 +1716,7 @@ buildSectionPage("Automation", "Automation", {
 				Url = CFG.LiveChat.URL .. "/send",
 				Method = "POST",
 				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ uid = chatUid, user = LP.Name, place = placeName, text = text:sub(1, 300) }),
+				Body = HttpService:JSONEncode({ uid = chatUid, user = chatNickRaw or LP.Name, real = (IS_OWNER or chatRealName) and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
 			})
 			if not (res and res.StatusCode == 200) then
 				notify((res and res.StatusCode == 429) and "Слишком часто — подожди секунду" or "Сообщение не отправлено", true)
@@ -1629,7 +1753,7 @@ buildSectionPage("Automation", "Automation", {
 					for _, m in ipairs(data.messages or {}) do addChatMsg(m) end
 					if type(data.seq) == "number" and data.seq > chatSeq then chatSeq = data.seq end
 					renderOnline(data.online or {})
-					setChatStatus("в сети · " .. tostring(#(data.online or {})))
+					setChatStatus("онлайн · " .. tostring(#(data.online or {})))
 					task.wait(0.15)
 				else
 					setChatStatus("нет связи, повтор…")
@@ -1638,6 +1762,40 @@ buildSectionPage("Automation", "Automation", {
 			end
 		end
 	end)
+
+	-- ================= OWNER ANNOUNCEMENT =================
+	if IS_OWNER then
+		local annBtn = new("TextButton", { tx = "!", f = F.black, ts = 16, tc = C.txt, ab = false, bg = C.card, p = u2o(488, 0), s = u2o(30, 30), z = 4 }, lcPage)
+		rnd(annBtn, 9) rim(annBtn, 1, 0.4)
+		annBtn.Activated:Connect(function()
+			if lcPage:FindFirstChild("AnnModal") then return end
+			local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 60, Name = "AnnModal" }, win)
+			local m = card(ov, 200, 110, 430, 220, 14) m.ZIndex = 61
+			T(m, "Owner Announcement", 15, 16, 12, 300, 22, F.bold, C.txt, nil, 62)
+			T(m, "Сообщение увидят все пользователи HISANNO в чате", 11, 16, 34, 398, 16, F.reg, C.sub, nil, 62)
+			local box = new("TextBox", { tx = "", PlaceholderText = "Текст объявления…", ClearTextOnFocus = false, MultiLine = true, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(16, 58), s = u2o(398, 90), z = 62, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, m)
+			rnd(box, 9) rim(box, 1, 0.4)
+			new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingTop = UDim.new(0, 6) }, box)
+			local sendB = new("TextButton", { tx = "Отправить всем", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 160), s = u2o(398, 36), z = 62 }, m)
+			rnd(sendB, 9)
+			sendB.Activated:Connect(function()
+				local txt = box.Text:gsub("^%s+", ""):gsub("%s+$", "")
+				if txt == "" then notify("Введи текст", true) return end
+				ov:Destroy()
+				notify("Объявление отправлено ♡", true)
+				task.spawn(function()
+					local res = httpRequest({
+						Url = CFG.LiveChat.URL .. "/announce",
+						Method = "POST",
+						Headers = { ["Content-Type"] = "application/json" },
+						Body = HttpService:JSONEncode({ uid = chatUid, user = OWNER_NAME, text = txt:sub(1, 200) }),
+					})
+					if not (res and res.StatusCode == 200) then notify("Не удалось отправить", true) end
+				end)
+			end)
+			ov.Activated:Connect(function() ov:Destroy() end)
+		end)
+	end
 
 	-- ================= HISANNO AI =================
 	local AI = {
@@ -1752,7 +1910,7 @@ buildSectionPage("Automation", "Automation", {
 	}
 
 	local function applyAIOutfit(model, hum)
-		if hum.RigType ~= Enum.HumanoidRigType.R15 then return end
+		if not hum or hum.RigType ~= Enum.HumanoidRigType.R15 then return false end
 		local ok, desc = pcall(function()
 			local d = hum:GetAppliedDescription()
 			d.Shirt = AI_LOOK.Shirt
@@ -1789,7 +1947,11 @@ buildSectionPage("Automation", "Automation", {
 			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
 			return d
 		end)
-		if ok and desc then pcall(function() hum:ApplyDescription(desc) end) end
+		if ok and desc then
+			local okA = pcall(function() hum:ApplyDescription(desc) end)
+			if okA then return true end
+		end
+		return false
 	end
 
 	local function spawnAI()
@@ -1805,6 +1967,21 @@ buildSectionPage("Automation", "Automation", {
 				return
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
+
+			do
+				local h0 = model:FindFirstChildOfClass("Humanoid")
+				if h0 and h0.RigType ~= Enum.HumanoidRigType.R15 then
+					local ch0 = LP.Character
+					local hum0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
+					local d0 = hum0 and hum0:GetAppliedDescription()
+					local rebuilt
+					if d0 then rebuilt = Players:CreateHumanoidModelFromDescription(d0, Enum.HumanoidRigType.R15) end
+					if rebuilt then
+						pcall(function() model:Destroy() end)
+						model = rebuilt
+					end
+				end
+			end
 
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
@@ -1825,7 +2002,8 @@ buildSectionPage("Automation", "Automation", {
 			hum.MaxHealth = 100
 			hum.Health = 100
 
-			applyAIOutfit(model, hum)
+			local lookOK = applyAIOutfit(model, hum)
+			AI.lookOK = lookOK
 
 			for _, p in ipairs(model:GetDescendants()) do
 				if p:IsA("BasePart") then
