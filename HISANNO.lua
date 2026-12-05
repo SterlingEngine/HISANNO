@@ -1373,6 +1373,7 @@ function showTab(id)
 end
 
 ------------------------------------------------------------------ HOME PAGE
+warn("[HISANNO] A:home")
 local home = newPage("Home")
 
 local wel = card(home, 0, 0, 608, 154, 15)
@@ -2302,7 +2303,8 @@ buildSectionPage("Automation", "Automation", {
 		lastPos = nil, stuckTime = 0, nextWander = 0,
 	}
 
-	local aiPage = newPage("HISANNO AI")
+	warn("[HISANNO] B:aipage")
+local aiPage = newPage("HISANNO AI")
 	T(aiPage, "HISANNO AI", 20, 4, 0, 300, 30, F.black, C.txt)
 	T(aiPage, "личный компаньон · виден только тебе", 12, 320, 8, 300, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
 
@@ -2889,8 +2891,33 @@ buildSectionPage("Automation", "Automation", {
 
 	-- функции на случай, если переключатель не нажимается
 	if getgenv then
-		getgenv().HISANNO_SUMMON_AI = function() setSummoned(true) end
+		getgenv().HISANNO_SUMMON_AI = function()
+			warn("[HISANNO] SUM2")
+			setSummoned(true)
+		end
 		getgenv().HISANNO_DISMISS_AI = function() setSummoned(false) end
+		-- маркер: если он есть, секция AI точно выполнилась до этого места
+		warn("[HISANNO] C:ready")
+getgenv().HISANNO_AI_READY = true
+	end
+	if getgenv then
+		getgenv().HISANNO_AI_DIAG = function()
+			local parts = 0
+			local m = getgenv().HISANNO_AI_MODEL
+			if m and m.Parent then
+				for _, d in ipairs(m:GetDescendants()) do
+					if d:IsA("BasePart") then parts = parts + 1 end
+				end
+			end
+			print("--- HISANNO AI ---")
+			print("ready       :", getgenv().HISANNO_AI_READY)
+			print("summoned    :", State.aiSummoned)
+			print("step        :", getgenv().HISANNO_AI_STEP)
+			print("model exists:", m ~= nil)
+			print("model parent:", m and tostring(m.Parent and m.Parent.Name))
+			print("parts       :", parts)
+			print("status text :", aiStatus.Text)
+		end
 	end
 	moonSwitch(followRow, true, function(v)
 		AI.follow = v
@@ -2943,5 +2970,6 @@ local bd = T(abC,
 	14, 28, 104, 740, 220, F.reg, C.txt, nil, 5)
 bd.TextWrapped, bd.TextYAlignment, bd.LineHeight = true, Enum.TextYAlignment.Top, 1.35
 
+warn("[HISANNO] D:showtab")
 showTab("Home")
 notify(CFG.Name .. " v" .. CFG.Ver .. " ready ♡", true)
