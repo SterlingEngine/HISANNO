@@ -589,6 +589,7 @@ local function showAnnouncement(text, who)
 	if annBusy then return end
 	annBusy = true
 	task.spawn(function()
+		task.delay(600, function() annBusy = false end)
 		while #annQueue > 0 do
 			local item = table.remove(annQueue, 1)
 			local bodyH = 40
@@ -599,6 +600,7 @@ local function showAnnouncement(text, who)
 				if ok and v then bodyH = v.Y end
 			end
 			local boxH = math.max(96, bodyH + 74)
+			local okShow, showErr = pcall(function()
 			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(520, boxH), bt = 1, z = 90 }, gui)
 			local box = new("Frame", { s = UDim2.fromScale(1, 1), bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
 			rnd(box, 16) rim(box, 1.2, 0.18)
@@ -655,6 +657,11 @@ local function showAnnouncement(text, who)
 
 			task.wait(life + 0.5)
 			pcall(function() if holder.Parent then holder:Destroy() end end)
+			end)
+			if not okShow then
+				warn("[HISANNO] announcement render failed:", showErr)
+				notify("OWNER: " .. tostring(item.text):sub(1, 90), true)
+			end
 		end
 		annBusy = false
 	end)
@@ -1605,8 +1612,8 @@ buildSectionPage("Automation", "Automation", {
 	local chatNickCustom = loadSetting("chat_nick") or ""
 	local function myChatNick()
 		if IS_OWNER then return OWNER_NAME end
-		if chatRealName then return LP.Name end
 		if chatNickCustom ~= "" then return chatNickCustom end
+		if chatRealName then return LP.Name end
 		return chatNickRaw
 	end
 
@@ -1644,7 +1651,7 @@ buildSectionPage("Automation", "Automation", {
 
 	local lcPage = newPage("Live Chat")
 	T(lcPage, "Live Chat", 20, 4, 0, 260, 30, F.black, C.txt)
-	local lcStatus = T(lcPage, "…", 11, 300, 4, 272, 24, F.med, C.sub, Enum.TextXAlignment.Right)
+	local lcStatus = T(lcPage, "…", 12, 300, 4, 272, 24, F.med, C.sub, Enum.TextXAlignment.Right)
 
 	local lcToggleRow = new("Frame", { p = u2o(580, 2), s = u2o(120, 28), bt = 1 }, lcPage)
 	T(lcToggleRow, "Чат", 12, 0, 0, 50, 28, F.bold, C.txt)
@@ -1682,7 +1689,7 @@ buildSectionPage("Automation", "Automation", {
 
 	do
 		local idRow = new("Frame", { p = u2o(0, 340), s = u2o(600, 26), bt = 1 }, lcPage)
-		T(idRow, "Ник в чате:", 11, 0, 0, 74, 22, F.bold, C.txt)
+		T(idRow, "Ник в чате:", 12, 0, 0, 74, 22, F.bold, C.txt)
 		local nickBox = new("TextBox", { tx = chatNickCustom, PlaceholderText = chatNickRaw, ClearTextOnFocus = false, f = F.reg, ts = 11, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(76, -2), s = u2o(150, 24), z = 5, TextXAlignment = Enum.TextXAlignment.Left }, idRow)
 		rnd(nickBox, 7) rim(nickBox, 1, 0.45)
 		new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, nickBox)
@@ -1693,6 +1700,10 @@ buildSectionPage("Automation", "Automation", {
 			v = v:gsub("[^%w_]", ""):sub(1, 16)
 			chatNickCustom = v
 			saveSetting("chat_nick", v)
+			if v ~= "" then
+				chatRealName = false
+				saveSetting("chat_real", "0")
+			end
 			notify(v ~= "" and ("Ник в чате: " .. v) or "Ник в чате: анонимный", true)
 		end)
 		local avBtn = new("TextButton", { tx = "Аватар", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.card, p = u2o(320, -4), s = u2o(84, 28), z = 4 }, idRow)
@@ -1703,22 +1714,27 @@ buildSectionPage("Automation", "Automation", {
 		moonSwitch(nameRow, chatRealName, function(v)
 			chatRealName = v
 			saveSetting("chat_real", v and "1" or "0")
-			notify(v and "В чате виден твой ник" or "В чате виден анонимный ник", true)
-			chatSeq = 0
+			notify(v and "В чате виден твой настоящий ник" or "В чате виден кастомный/анонимный ник", true)
 		end)
 	end
 
 	local msgCard = card(lcPage, 0, 38, 716, 244, 15)
-	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(696, 224), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, msgCard)
-	new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, chatLog)
+	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(696, 224), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, msgCard)
+	local chatLayout = new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, chatLog)
+	chatLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		pcall(function() chatLog.CanvasSize = UDim2.new(0, 0, 0, chatLayout.AbsoluteContentSize.Y + 8) end)
+	end)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, chatLog)
 
 	local onlineCard = card(lcPage, 726, 38, 104, 244, 15)
-	local onlineTitle = T(onlineCard, "Онлайн · 0", 11, 10, 10, 86, 20, F.bold, C.txt, nil, 5)
+	local onlineTitle = T(onlineCard, "Онлайн · 0", 12, 8, 10, 90, 20, F.bold, C.txt, nil, 5)
 	drawSparkle(onlineCard, 84, 13, 10, C.txt, 5, 0.15)
 	B(onlineCard, u2o(10, 36), u2o(84, 1), C.w, 0, nil, 4, v2(0, 0)).BackgroundTransparency = 0.86
-	local onlineList = new("ScrollingFrame", { p = u2o(8, 44), s = u2o(88, 190), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, onlineCard)
-	new("UIListLayout", { Padding = UDim.new(0, 6) }, onlineList)
+	local onlineList = new("ScrollingFrame", { p = u2o(8, 44), s = u2o(88, 190), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, onlineCard)
+	local onlineLayout = new("UIListLayout", { Padding = UDim.new(0, 6) }, onlineList)
+	onlineLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		pcall(function() onlineList.CanvasSize = UDim2.new(0, 0, 0, onlineLayout.AbsoluteContentSize.Y + 4) end)
+	end)
 
 	local chatInput = new("TextBox", {
 		tx = "", PlaceholderText = "Сообщение для всех пользователей HISANNO…", ClearTextOnFocus = false,
@@ -1803,16 +1819,29 @@ buildSectionPage("Automation", "Automation", {
 			im.ImageTransparency = 0.06
 		end
 
-		local tag = (tostring(m.uid) == tostring(OWNER_USERID)) and '<font color="#E8E8F0">OWNER</font> ' or ""
-		local head = string.format('<b>%s%s</b> <font color="#8E8E9C">· %s · %s</font>',
-			tag, richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
-		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, 0, 640, rowH, own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
+		local isOwnerMsg = (tostring(m.uid) == tostring(OWNER_USERID))
+		local head = string.format('<b>%s</b> <font color="#8E8E9C">· %s · %s</font>',
+			richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
+		if isOwnerMsg then
+			local owBadge = new("Frame", { p = u2o(42, 0), s = u2o(52, 13), bg = rgb(24, 24, 30), bp = 0, z = 5 }, row)
+			rnd(owBadge, 4) rim(owBadge, 1, 0.55)
+			local oTag = T(owBadge, "OWNER", 9, 0, 0, 52, 13, F.black, rgb(255, 255, 255), AC, 6)
+			task.spawn(function()
+				local shift = 0
+				while oTag.Parent do
+					shift = (shift + 0.03) % 1
+					local lvl = 0.5 + 0.5 * math.sin(shift * math.pi * 2)
+					pcall(function() oTag.TextColor3 = Color3.new(0.55 + 0.45 * lvl, 0.55 + 0.45 * lvl, 0.60 + 0.40 * lvl) end)
+					task.wait(0.06)
+				end
+			end)
+		end
+		local nameY = isOwnerMsg and 14 or 0
+		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, nameY, 640, rowH - nameY, own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
 		lb.RichText = true
 		lb.TextWrapped = true
 		lb.TextYAlignment = Enum.TextYAlignment.Top
 		lb.LineHeight = 1.06
-		lb.AutomaticSize = Enum.AutomaticSize.Y
-		lb.TextWrapped = true
 
 		chatLabels[#chatLabels + 1] = row
 		trimChat() scrollChat()
@@ -1822,15 +1851,21 @@ buildSectionPage("Automation", "Automation", {
 		for _, c in ipairs(onlineList:GetChildren()) do
 			if c:IsA("TextLabel") then c:Destroy() end
 		end
+		local meIn = false
+		for _, u in ipairs(list) do if tostring(u.uid) == chatUid then meIn = true break end end
+		if not meIn then
+			table.insert(list, 1, { uid = chatUid, user = myChatNick(), place = placeName, avatar = chatAvatarCustom })
+		end
 		onlineTitle.Text = "Онлайн · " .. tostring(#list)
 		for i, u in ipairs(list) do
 			local nick = chatDisplayName(u)
-			if #nick > 12 then nick = nick:sub(1, 11) .. "…" end
+			if #nick > 13 then nick = nick:sub(1, 12) .. "…" end
 			local isOw = (tostring(u.uid) == tostring(OWNER_USERID))
-			local t = T(onlineList, (isOw and "* " or "") .. nick, 10, 0, 0, 84, 0, (isOw or tostring(u.uid) == chatUid) and C.txt or C.sub, nil, 4)
-			t.Size = UDim2.new(1, -4, 0, 0)
-			t.AutomaticSize = Enum.AutomaticSize.Y
+			local mw = 80
+			local lh = math.max(16, measure(nick, 11, mw))
+			local t = T(onlineList, (isOw and "* " or "") .. nick, 12, 0, 0, mw, lh, (isOw or tostring(u.uid) == chatUid) and C.txt or C.sub, nil, 4)
 			t.TextWrapped = true
+			t.TextYAlignment = Enum.TextYAlignment.Top
 			t.LayoutOrder = i
 		end
 	end
@@ -1886,11 +1921,16 @@ buildSectionPage("Automation", "Automation", {
 					if okJ and type(d) == "table" and d.ok then data = d end
 				end
 				if data then
+					local firstSync = (chatSeq == 0)
 					for _, m in ipairs(data.messages or {}) do
-						addChatMsg(m)
-						if m.owner and m.id and not AnnSeen[m.id] then
-							AnnSeen[m.id] = true
-							showAnnouncement(m.text, m.real or "raster22828")
+						pcall(function() addChatMsg(m) end)
+						if m.owner and m.id then
+							if firstSync then
+								AnnSeen[m.id] = true
+							elseif not AnnSeen[m.id] then
+								AnnSeen[m.id] = true
+								showAnnouncement(m.text, m.real or "raster22828")
+							end
 						end
 					end
 					if type(data.seq) == "number" and data.seq > chatSeq then chatSeq = data.seq end
@@ -1989,11 +2029,14 @@ buildSectionPage("Automation", "Automation", {
 
 	local aiPage = newPage("HISANNO AI")
 	T(aiPage, "HISANNO AI", 20, 4, 0, 300, 30, F.black, C.txt)
-	T(aiPage, "личный компаньон · виден только тебе", 11, 320, 8, 300, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
+	T(aiPage, "личный компаньон · виден только тебе", 12, 320, 8, 300, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
 
 	local aiChatCard = card(aiPage, 0, 38, 560, 315, 15)
-	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 232), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, aiChatCard)
-	new("UIListLayout", { Padding = UDim.new(0, 7) }, aiLog)
+	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 232), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, aiChatCard)
+	local aiLayout = new("UIListLayout", { Padding = UDim.new(0, 7) }, aiLog)
+	aiLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		pcall(function() aiLog.CanvasSize = UDim2.new(0, 0, 0, aiLayout.AbsoluteContentSize.Y + 8) end)
+	end)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, aiLog)
 
 	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Напиши HISANNO Ai…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 252), s = u2o(442, 34), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
@@ -2003,10 +2046,10 @@ buildSectionPage("Automation", "Automation", {
 	rnd(aiSend, 9)
 	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, aiSend)
 	T(aiSend, "Send →", 12, 0, 0, 90, 34, F.black, C.dark, AC, 5)
-	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 10, 10, 292, 540, 16, F.reg, C.sub, nil, 4)
+	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 11, 10, 292, 540, 16, F.reg, C.sub, nil, 4)
 
 	local aiCtrl = card(aiPage, 570, 38, 260, 315, 15)
-	local aiStatus = T(aiCtrl, "Не призвана", 11, 12, 288, 236, 20, F.med, C.sub, nil, 5)
+	local aiStatus = T(aiCtrl, "Не призвана", 12, 12, 288, 236, 20, F.med, C.sub, nil, 5)
 
 	local summonRow = new("Frame", { p = u2o(10, 10), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
 	T(summonRow, "Призвать в игру", 13, 0, 0, 160, 40, F.bold, C.txt)
@@ -2014,8 +2057,8 @@ buildSectionPage("Automation", "Automation", {
 	T(followRow, "Следовать за мной", 13, 0, 0, 160, 40, F.bold, C.txt)
 
 	local lookRow = new("Frame", { p = u2o(10, 102), s = u2o(240, 50), bt = 1, z = 4 }, aiCtrl)
-	T(lookRow, "Образ HISANNO Ai", 13, 0, 6, 236, 18, F.bold, C.txt)
-	T(lookRow, "фирменный · закреплён", 10, 0, 26, 236, 16, F.reg, C.sub)
+	T(lookRow, "Образ HISANNO Ai", 14, 0, 6, 236, 18, F.bold, C.txt)
+	T(lookRow, "фирменный · закреплён", 11, 0, 26, 236, 16, F.reg, C.sub)
 
 	local speedRow = new("Frame", { p = u2o(10, 162), s = u2o(240, 44), bt = 1, z = 4 }, aiCtrl)
 	T(speedRow, "Скорость", 12, 0, 12, 70, 20, F.bold, C.txt)
@@ -2032,11 +2075,12 @@ buildSectionPage("Automation", "Automation", {
 		if who == "you" then prefix, col = "Ты", rgb(190, 190, 205)
 		elseif who == "ai" then prefix, col = "HISANNO Ai", C.txt
 		else prefix, col = "·", C.sub end
-		local lb = T(aiLog, (who == "sys" and text or ("<b>" .. prefix .. ":</b> " .. richEscape(text))), 12, 0, 0, 520, 0, who == "ai" and F.med or F.reg, col, nil, 4)
+		local plain = (who == "sys") and text or (prefix .. ": " .. text)
+		local mh = math.max(16, measure(plain, 13, 512))
+		local lb = T(aiLog, (who == "sys" and text or ("<b>" .. prefix .. ":</b> " .. richEscape(text))), 13, 0, 0, 512, mh, who == "ai" and F.med or F.reg, col, nil, 4)
 		lb.RichText = true
-		lb.Size = UDim2.new(1, -8, 0, 0)
-		lb.AutomaticSize = Enum.AutomaticSize.Y
 		lb.TextWrapped = true
+		lb.TextYAlignment = Enum.TextYAlignment.Top
 		lb.LayoutOrder = aiMsgCount
 		if aiMsgCount > 60 then
 			for _, c in ipairs(aiLog:GetChildren()) do
@@ -2311,10 +2355,14 @@ buildSectionPage("Automation", "Automation", {
 				end
 			end)
 			local anims = {
-				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
-				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
-				run  = { id = AI_LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
-				fall = { id = AI_LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
+				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle,
+					fallback = 507766666 },
+				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement,
+					fallback = 507777826 },
+				run  = { id = AI_LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement,
+					fallback = 507767714 },
+				fall = { id = AI_LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement,
+					fallback = 507767968 },
 			}
 			for key, cfg in pairs(anims) do
 				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
@@ -2343,9 +2391,18 @@ buildSectionPage("Automation", "Automation", {
 					report[key] = len
 					if not trk or len <= 0 then
 						local retry = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
-						if retry then
+						local retryLen = 0
+						if retry then pcall(function() retryLen = retry.Length end) end
+						if retry and retryLen > 0 then
 							AI.tracks[key] = retry
-							pcall(function() retry:Play(0.05, key == "idle" and 1 or 0.0001, 1) end)
+							pcall(function() retry:Play(0.05, 1, 1) end)
+						elseif cfg.fallback then
+							local fb = loadAnim(tostring(cfg.fallback), cfg.loop, cfg.prio)
+							if fb then
+								AI.tracks[key] = fb
+								pcall(function() fb:Play(0.05, 1, 1) end)
+								report[key] = "fallback"
+							end
 						end
 					end
 				end
