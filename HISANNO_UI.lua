@@ -2430,104 +2430,11 @@ buildSectionPage("Automation", "Automation", {
 
 	local AI_SKIN = Color3.fromRGB(248, 248, 248)
 
-	-- Пакет анимаций (R15Anim) содержит папку с Animation внутри.
-	-- ВАЖНО: InsertService:LoadAsset синхронный и подгружает посторонние объекты в игру —
-	-- на мобильных это роняло клиент. Берём только GetAssetIdsForPackage (эффект: без вставки),
-	-- а сами треки подтягиваем как Animation (невалидные просто не заиграют).
-	local animBundleCache = nil
-	local function resolveAnimPackage(packageId)
-		if animBundleCache ~= nil then return animBundleCache end
-		animBundleCache = {}
-		if not packageId or packageId == 0 then return animBundleCache end
-		-- GetAssetIdsForPackage - сетевой вызов; он не должен блокировать призыв.
-		-- Запускаем в отдельном потоке с таймаутом: не ответил - просто идём на дефолтные анимации.
-		local ids, done = nil, false
-		task.spawn(function()
-			local ok, res = pcall(function()
-				return game:GetService("AssetService"):GetAssetIdsForPackage(packageId)
-			end)
-			if ok and type(res) == "table" then ids = res end
-			done = true
-		end)
-		local waited = 0
-		while not done and waited < 40 do
-			task.wait(0.1)
-			waited += 1
-		end
-		if type(ids) ~= "table" then
-			warn("[HISANNO] пакет анимаций недоступен:", tostring(packageId))
-			return animBundleCache
-		end
-		-- порядок в паках R15 обычно: idle, walk, run, jump, fall, climb, swim, ...
-		local order = { "idle", "walk", "run", "jump", "fall", "climb" }
-		for i, id in ipairs(ids) do
-			local key = order[i]
-			if key then
-				animBundleCache[key] = "rbxassetid://" .. tostring(id)
-			end
-		end
-		return animBundleCache
-	end
-
-	-- ВАЖНО: кастомные ID частей тела включаются только флагом.
-	-- По умолчанию берём стандартный R15 и красим его в белый + надеваем одежду:
-	-- это безопасно на любом устройстве и выглядит так же.
-	local USE_CUSTOM_PARTS = false
-	-- Аварийный режим: если призыв всё равно роняет клиент, пользователь может выключить
-	-- тяжёлую 3D-модель одной строкой в консоли: getgenv().HISANNO_AI_SAFE = true
-	local function aiSafeMode()
-		return getgenv and getgenv().HISANNO_AI_SAFE == true
-	end
-
-	local function buildAIDescription(withAccessories)
-		local d = Instance.new("HumanoidDescription")
-		if USE_CUSTOM_PARTS then
-			d.Head = AI_LOOK.Head
-			d.Torso = AI_LOOK.Torso
-			d.LeftArm = AI_LOOK.LeftArm
-			d.RightArm = AI_LOOK.RightArm
-		else
-			d.Head = 0
-			d.Torso = 0
-			d.LeftArm = 0
-			d.RightArm = 0
-		end
-		d.LeftLeg = 0
-		d.RightLeg = 0
-		d.Shirt = AI_LOOK.Shirt
-		d.Pants = AI_LOOK.Pants
-		d.GraphicTShirt = 0
-		d.Face = 0
-		d.HeadColor = AI_SKIN
-		d.TorsoColor = AI_SKIN
-		d.LeftArmColor = AI_SKIN
-		d.RightArmColor = AI_SKIN
-		d.LeftLegColor = AI_SKIN
-		d.RightLegColor = AI_SKIN
-		d.BodyTypeScale = 0.15
-		d.ProportionScale = 0.95
-		d.HeightScale = 1
-		d.WidthScale = 0.65
-		d.DepthScale = 0.8
-		d.HeadScale = 1
-		-- Пакетные id нельзя ставить в поля анимаций: движок ждёт отдельный Animation.
-		d.IdleAnimation = 0
-		d.WalkAnimation = 0
-		d.RunAnimation = 0
-		d.JumpAnimation = 0
-		d.FallAnimation = 0
-		d.ClimbAnimation = 0
-		d.SwimAnimation = 0
-		d.MoodAnimation = 0
-		-- Аксессуары НЕ применяем по умолчанию: SetAccessories с непроверенными AssetId
-		-- это известная причина жёсткого краша мобильного клиента.
-		if withAccessories and USE_CUSTOM_PARTS then
-			for _, acc in ipairs(AI_LOOK.Accessories) do
-				pcall(function() d:SetAccessories({ acc }, true) end)
-			end
-		end
-		return d
-	end
+	-- ВАЖНО: раньше здесь был resolveAnimPackage с GetAssetIdsForPackage.
+	-- Это сетевой вызов, который крутился ВНУТРИ потока призыва с ожиданием до 4 секунд.
+	-- На мобильном клиенте такая блокировка главного потока во время создания модели
+	-- приводила к вылету. Теперь анимации берутся из фиксированного списка ниже,
+	-- без единого сетевого запроса при призыве.
 
 	local SKIN_PARTS = {
 		Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
@@ -2589,12 +2496,29 @@ buildSectionPage("Automation", "Automation", {
 		end
 		AI_DEBUG.desc = okFull
 		paintSkin(model)
-		dressClothes(model)
+		-- Одежда ставится фоном: Shirt/Pants тянут текстуры с CDN,
+		-- и если делать это синхронно в момент призыва - возможен фриз/краш.
+		task.spawn(function()
+			task.wait(0.4)
+			if model.Parent then pcall(dressClothes, model) end
+		end)
 		if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 		return okFull
 	end
 
+	local function makeMinimalModel()
+		-- Модель без единого внешнего ассета: только части R15 и гуманоид.
+		local m = Instance.new("Model")
+		local hum = Instance.new("Humanoid")
+		hum.RigType = Enum.HumanoidRigType.R15
+		hum.Parent = m
+		return m
+	end
+
 	local function makeAIModel()
+		if getgenv and getgenv().HISANNO_AI_MINIMAL == true then
+			return makeMinimalModel()
+		end
 		-- Три уровня: с аксессуарами -> без них -> стандартная модель игрока.
 		-- Всё внутри pcall, чтобы призыв не мог уронить клиент.
 		local ok1, model1 = pcall(function()
@@ -2609,8 +2533,20 @@ buildSectionPage("Automation", "Automation", {
 		return nil
 	end
 
+	local function trace(step)
+		AI_DEBUG.step = step
+		if getgenv then getgenv().HISANNO_AI_STEP = step end
+		pcall(function()
+			if writefile then
+				writefile("hisanno_ai_step.txt", tostring(step))
+			end
+		end)
+	end
+
 	local function spawnAI()
+		trace("1:destroyAI")
 		destroyAI()
+		trace("2:afterDestroy")
 		if aiSafeMode() then
 			setAIStatus("Безопасный режим")
 			notify("3D-модель отключена. Выключи HISANNO_AI_SAFE для возврата", true)
@@ -2621,8 +2557,10 @@ buildSectionPage("Automation", "Automation", {
 			-- даём кадру отрисоваться: создание модели синхронное и тяжёлое,
 			-- на мобильных это может ощущаться как зависание
 			task.wait(0.15)
+			trace("3:building")
 			local okStep, stepErr = pcall(function()
 			local ok, model = pcall(makeAIModel)
+			trace("4:modelCreated")
 			if (not ok or not model) then
 				ok, model = pcall(function()
 					return Players:CreateHumanoidModelFromUserId(LP.UserId)
@@ -2635,6 +2573,7 @@ buildSectionPage("Automation", "Automation", {
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
 
+			trace("5:naming")
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
 			local root = model:FindFirstChild("HumanoidRootPart")
@@ -2664,6 +2603,7 @@ buildSectionPage("Automation", "Automation", {
 			hum.UseJumpPower = true
 			hum.HipHeight = 2
 
+			trace("6:outfit")
 			local lookOK = applyAIOutfit(model, hum)
 			AI.lookOK = lookOK
 
@@ -2735,26 +2675,18 @@ buildSectionPage("Automation", "Automation", {
 				return ok and type(len) == "number" and len > 0
 			end
 
-			-- Сначала пробуем разобрать анимационный пакет на отдельные Animation.
-			local bundle = resolveAnimPackage(AI_LOOK.Bundle)
-			local function pick(bundleKey, rawId, defaultId)
-				return bundle[bundleKey] or (rawId ~= 0 and ("rbxassetid://" .. tostring(rawId))) or ("rbxassetid://" .. tostring(defaultId))
-			end
+			-- Публичные R15-анимации Roblox: гарантированно доступны, без сетевых запросов.
 			local anims = {
-				idle = { id = pick("idle", AI_LOOK.Idle, 507766666), loop = true,  prio = Enum.AnimationPriority.Idle },
-				walk = { id = pick("walk", AI_LOOK.Walk, 507777826), loop = true,  prio = Enum.AnimationPriority.Movement },
-				run  = { id = pick("run",  AI_LOOK.Run,  507767714), loop = true,  prio = Enum.AnimationPriority.Movement },
-				jump = { id = pick("jump", AI_LOOK.Jump, 507765000), loop = false, prio = Enum.AnimationPriority.Movement },
-				fall = { id = pick("fall", AI_LOOK.Fall, 507767968), loop = true,  prio = Enum.AnimationPriority.Movement },
+				idle = { id = "rbxassetid://507766666", loop = true,  prio = Enum.AnimationPriority.Idle },
+				walk = { id = "rbxassetid://507777826", loop = true,  prio = Enum.AnimationPriority.Movement },
+				run  = { id = "rbxassetid://507767714", loop = true,  prio = Enum.AnimationPriority.Movement },
+				jump = { id = "rbxassetid://507765000", loop = false, prio = Enum.AnimationPriority.Movement },
+				fall = { id = "rbxassetid://507767968", loop = true,  prio = Enum.AnimationPriority.Movement },
 			}
-			AI_DEBUG.bundle = bundle
 			AI_DEBUG.animIds = anims
-			pcall(function()
-				local ksp = game:GetService("KeyframeSequenceProvider")
-				local list = {}
-				for _, cfg in pairs(anims) do list[#list + 1] = cfg.id end
-				pcall(function() ksp:PreloadAsync(list) end)
-			end)
+			-- PreloadAsync здесь НЕ вызываем: он блокирующий и тянет ассеты по сети
+			-- ровно в момент создания модели - на мобильных это причина зависаний и крашей.
+			-- Треки сами догрузятся при первом Play().
 			for key, cfg in pairs(anims) do
 				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
 				if trk then
@@ -2819,6 +2751,7 @@ buildSectionPage("Automation", "Automation", {
 				if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 			end)
 
+			trace("7:parenting")
 			-- сначала парентим в Workspace, потом вешаем биллборды: иначе некоторые executors падают
 			model.Parent = WS
 			task.wait()
