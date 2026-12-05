@@ -73,7 +73,7 @@ export class ChatRoom {
 	online() {
 		const now = Date.now();
 		for (const [k, v] of this.presence) if (now - v.ts > ONLINE_TTL_MS) this.presence.delete(k);
-		return [...this.presence.values()].map((v) => ({ uid: v.uid, user: v.user, place: v.place, avatar: v.avatar || "" }));
+		return [...this.presence.values()].map((v) => ({ uid: v.uid, user: v.user, nick: v.nick || "", place: v.place, avatar: v.avatar || "" }));
 	}
 
 	wake() {
@@ -92,6 +92,7 @@ export class ChatRoom {
 			const uid = cleanStr(b.uid, 24);
 			const user = cleanStr(b.user, 32);
 			const real = cleanStr(b.real, 32);
+			const nick = cleanStr(b.nick, 32);
 			const avatar = cleanStr(b.avatar, 24);
 			const place = cleanStr(b.place, 60);
 			const text = cleanStr(b.text, MAX_TEXT);
@@ -101,10 +102,10 @@ export class ChatRoom {
 			const last = this.lastSend.get(uid) || 0;
 			if (now - last < SEND_GAP_MS) return this.json({ ok: false, error: "rate" }, 429);
 			this.lastSend.set(uid, now);
-			this.presence.set(uid, { uid, user, place, avatar, ts: now });
+			this.presence.set(uid, { uid, user, nick, place, avatar, ts: now });
 
 			this.seq += 1;
-			const m = { id: this.seq, uid, user, real, avatar, place, text, ts: now };
+			const m = { id: this.seq, uid, user, nick, real, avatar, place, text, ts: now };
 			this.msgs.push(m);
 			if (this.msgs.length > MAX_HISTORY) this.msgs.shift();
 			await this.persist();
