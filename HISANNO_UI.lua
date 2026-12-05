@@ -610,21 +610,33 @@ local function showAnnouncement(text, who)
 
 			local badge = B(box, u2o(18, 24), u2o(40, 40), rgb(19, 19, 26), 0, 12, 93)
 			rim(badge, 1.1, 0.3)
+			-- Аккуратное векторное "H" на случай, если кастомная иконка не загрузилась
 			local letter = T(badge, "H", 20, 0, 0, 40, 40, F.black, C.txt, AC, 94)
 			italic(letter)
-			loadAssetAsync(annIconSource(), function(res)
-				if not badge.Parent then return end
-				local im = new("ImageLabel", { s = u2s(.78, .78), ap = v2(.5, .5), p = u2s(.5, .5), bt = 1, Image = res, ImageColor3 = C.txt, ScaleType = Enum.ScaleType.Fit, z = 95 }, badge)
-				if im.IsLoaded then letter.Visible = false else
-					task.spawn(function()
-						for _ = 1, 20 do
-							task.wait(0.12)
-							if not im.Parent then return end
-							if im.IsLoaded then letter.Visible = false im.ImageTransparency = 0 return end
-						end
-					end)
-				end
-			end)
+			local iconSrc = annIconSource()
+			if iconSrc and iconSrc ~= "" then
+				loadAssetAsync(iconSrc, function(res)
+					if not badge.Parent or not res or res == "" then return end
+					local im = new("ImageLabel", { s = u2s(.78, .78), ap = v2(.5, .5), p = u2s(.5, .5), bt = 1, Image = res, ImageColor3 = C.txt, ScaleType = Enum.ScaleType.Fit, z = 95 }, badge)
+					im.ImageTransparency = 0.06
+					if im.IsLoaded then
+						letter.Visible = false
+					else
+						task.spawn(function()
+							for _ = 1, 25 do
+								task.wait(0.1)
+								if not im.Parent then return end
+								if im.IsLoaded then
+									letter.Visible = false
+									return
+								end
+							end
+							-- не загрузилось -> убираем пустую картинку, оставляем "H"
+							pcall(function() im:Destroy() end)
+						end)
+					end
+				end)
+			end
 
 			local title = T(box, "OWNER ANNOUNCEMENT", 11, 66, 14, 300, 18, F.black, rgb(198, 198, 210), nil, 94)
 			local sub = T(box, tostring(item.who), 10, 66, 32, 300, 14, F.reg, rgb(126, 126, 140), nil, 94)
