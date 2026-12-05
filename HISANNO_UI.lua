@@ -1339,8 +1339,15 @@ B(side, u2o(10, 321), u2o(122, 1), C.w, 0, nil, 4, v2(0,0)).BackgroundTransparen
 T(side, CFG.Name, 12, 0, 324, 142, 15, F.bold, C.txt, AC, 4)
 T(side, "v" .. CFG.Ver, 10, 0, 338, 142, 13, F.reg, C.sub, AC, 4)
 
+-- Хуки, которые вызываются при показе страницы. Раньше скроллы не пересчитывались:
+-- пока страница невидима, AbsoluteWindowSize = 0, и CanvasSize навсегда оставался нулевым.
+local pageShowHooks = {}
+
 function showTab(id)
 	for k, p in pairs(pages) do p.Visible = (k == id) end
+	if pageShowHooks[id] then
+		task.defer(function() pcall(pageShowHooks[id]) end)
+	end
 	for k, v in pairs(navs) do
 		local on = (k == id)
 		TS:Create(v.b, TweenInfo.new(.16), { BackgroundTransparency = on and 0.04 or 1 }):Play()
@@ -1959,6 +1966,8 @@ buildSectionPage("Automation", "Automation", {
 	local function refreshChatCanvas()
 		pcall(function()
 			-- X-размер канваса должен быть не 0, иначе строки с шириной "1, -8" получают нулевую ширину
+			local w = chatLog.AbsoluteWindowSize.X
+			if w <= 1 then w = 696 end
 			local contentY = 0
 			for _, ch in ipairs(chatLog:GetChildren()) do
 				if ch:IsA("GuiObject") and ch.Visible then
@@ -1966,7 +1975,7 @@ buildSectionPage("Automation", "Automation", {
 				end
 			end
 			contentY = math.max(contentY, chatLayout.AbsoluteContentSize.Y) + 10
-			chatLog.CanvasSize = UDim2.new(0, chatLog.AbsoluteWindowSize.X, 0, contentY)
+			chatLog.CanvasSize = UDim2.new(0, w, 0, contentY)
 		end)
 	end
 
@@ -1982,6 +1991,18 @@ buildSectionPage("Automation", "Automation", {
 				end
 			end)
 		end)
+	end
+
+	-- при открытии Live Chat пересчитываем канвас и прыгаем вниз (без этого список "замирал")
+	pageShowHooks["Live Chat"] = function()
+		refreshChatCanvas()
+		task.wait()
+		refreshChatCanvas()
+		task.wait()
+		refreshChatCanvas()
+		local maxY = math.max(0, chatLog.AbsoluteCanvasSize.Y - chatLog.AbsoluteWindowSize.Y)
+		chatLog.CanvasPosition = Vector2.new(0, maxY)
+		stickBottom = true
 	end
 
 	local function trimChat()
@@ -2282,9 +2303,22 @@ buildSectionPage("Automation", "Automation", {
 		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 		VerticalAlignment = Enum.VerticalAlignment.Top,
 	}, aiLog)
-	aiLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		pcall(function() aiLog.CanvasSize = UDim2.new(0, aiLog.AbsoluteWindowSize.X, 0, aiLayout.AbsoluteContentSize.Y + 8) end)
-	end)
+	local function refreshAICanvas()
+		pcall(function()
+			local w = aiLog.AbsoluteWindowSize.X
+			if w <= 1 then w = 540 end
+			aiLog.CanvasSize = UDim2.new(0, w, 0, aiLayout.AbsoluteContentSize.Y + 12)
+		end)
+	end
+	aiLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(refreshAICanvas)
+	pageShowHooks["HISANNO AI"] = function()
+		refreshAICanvas()
+		task.wait()
+		refreshAICanvas()
+		pcall(function()
+			aiLog.CanvasPosition = Vector2.new(0, math.max(0, aiLog.AbsoluteCanvasSize.Y - aiLog.AbsoluteWindowSize.Y))
+		end)
+	end
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, aiLog)
 
 	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Напиши HISANNO Ai…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 252), s = u2o(442, 34), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
@@ -2335,7 +2369,14 @@ buildSectionPage("Automation", "Automation", {
 				if c:IsA("TextLabel") and c.LayoutOrder <= aiMsgCount - 60 then c:Destroy() end
 			end
 		end
-		task.defer(function() pcall(function() aiLog.CanvasPosition = Vector2.new(0, aiLog.AbsoluteCanvasSize.Y) end) end)
+		task.defer(function()
+			pcall(function()
+				refreshAICanvas()
+				task.wait()
+				refreshAICanvas()
+				aiLog.CanvasPosition = Vector2.new(0, math.max(0, aiLog.AbsoluteCanvasSize.Y - aiLog.AbsoluteWindowSize.Y))
+			end)
+		end)
 	end
 
 	local function showBubble(text, dur)
@@ -2428,12 +2469,29 @@ buildSectionPage("Automation", "Automation", {
 		return animBundleCache
 	end
 
+	-- ВАЖНО: кастомные ID частей тела включаются только флагом.
+	-- По умолчанию берём стандартный R15 и красим его в белый + надеваем одежду:
+	-- это безопасно на любом устройстве и выглядит так же.
+	local USE_CUSTOM_PARTS = false
+	-- Аварийный режим: если призыв всё равно роняет клиент, пользователь может выключить
+	-- тяжёлую 3D-модель одной строкой в консоли: getgenv().HISANNO_AI_SAFE = true
+	local function aiSafeMode()
+		return getgenv and getgenv().HISANNO_AI_SAFE == true
+	end
+
 	local function buildAIDescription(withAccessories)
 		local d = Instance.new("HumanoidDescription")
-		d.Head = AI_LOOK.Head
-		d.Torso = AI_LOOK.Torso
-		d.LeftArm = AI_LOOK.LeftArm
-		d.RightArm = AI_LOOK.RightArm
+		if USE_CUSTOM_PARTS then
+			d.Head = AI_LOOK.Head
+			d.Torso = AI_LOOK.Torso
+			d.LeftArm = AI_LOOK.LeftArm
+			d.RightArm = AI_LOOK.RightArm
+		else
+			d.Head = 0
+			d.Torso = 0
+			d.LeftArm = 0
+			d.RightArm = 0
+		end
 		d.LeftLeg = 0
 		d.RightLeg = 0
 		d.Shirt = AI_LOOK.Shirt
@@ -2461,8 +2519,9 @@ buildSectionPage("Automation", "Automation", {
 		d.ClimbAnimation = 0
 		d.SwimAnimation = 0
 		d.MoodAnimation = 0
-		if withAccessories then
-			-- по одному, в отдельном pcall: битый/приватный ассет не должен ронять клиент
+		-- Аксессуары НЕ применяем по умолчанию: SetAccessories с непроверенными AssetId
+		-- это известная причина жёсткого краша мобильного клиента.
+		if withAccessories and USE_CUSTOM_PARTS then
 			for _, acc in ipairs(AI_LOOK.Accessories) do
 				pcall(function() d:SetAccessories({ acc }, true) end)
 			end
@@ -2552,6 +2611,11 @@ buildSectionPage("Automation", "Automation", {
 
 	local function spawnAI()
 		destroyAI()
+		if aiSafeMode() then
+			setAIStatus("Безопасный режим")
+			notify("3D-модель отключена. Выключи HISANNO_AI_SAFE для возврата", true)
+			return
+		end
 		setAIStatus("Призываю…")
 		task.spawn(function()
 			-- даём кадру отрисоваться: создание модели синхронное и тяжёлое,
@@ -2579,6 +2643,12 @@ buildSectionPage("Automation", "Automation", {
 
 			local an = model:FindFirstChild("Animate")
 			if an then an.Disabled = true end
+			-- вычищаем все скрипты из модели: они не нужны и могут выполнять код при появлении в Workspace
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("Script") or d:IsA("LocalScript") then
+					pcall(function() d:Destroy() end)
+				end
+			end
 
 			hum.DisplayName = "HISANNO Ai"
 			hum.NameDisplayDistance = 0
@@ -2749,7 +2819,9 @@ buildSectionPage("Automation", "Automation", {
 				if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 			end)
 
+			-- сначала парентим в Workspace, потом вешаем биллборды: иначе некоторые executors падают
 			model.Parent = WS
+			task.wait()
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 			model:PivotTo(hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0))
