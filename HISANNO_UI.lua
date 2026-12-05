@@ -2506,6 +2506,132 @@ buildSectionPage("Automation", "Automation", {
 		return okFull
 	end
 
+	-- Кастомные ID частей тела и аксессуары. Отключаем по умолчанию:
+	-- именно они раньше были главным подозреваемым. Модель строится из стандартного R15,
+	-- который красится в белый и получает одежду — выглядит так же, но не тянет риски.
+	local USE_CUSTOM_PARTS = false
+
+	local function buildAIDescription(withAccessories)
+		local d = Instance.new("HumanoidDescription")
+		if USE_CUSTOM_PARTS then
+			d.Head = AI_LOOK.Head
+			d.Torso = AI_LOOK.Torso
+			d.LeftArm = AI_LOOK.LeftArm
+			d.RightArm = AI_LOOK.RightArm
+		else
+			d.Head = 0
+			d.Torso = 0
+			d.LeftArm = 0
+			d.RightArm = 0
+		end
+		d.LeftLeg = 0
+		d.RightLeg = 0
+		d.Shirt = AI_LOOK.Shirt
+		d.Pants = AI_LOOK.Pants
+		d.GraphicTShirt = 0
+		d.Face = 0
+		d.HeadColor = AI_SKIN
+		d.TorsoColor = AI_SKIN
+		d.LeftArmColor = AI_SKIN
+		d.RightArmColor = AI_SKIN
+		d.LeftLegColor = AI_SKIN
+		d.RightLegColor = AI_SKIN
+		d.BodyTypeScale = 0.15
+		d.ProportionScale = 0.95
+		d.HeightScale = 1
+		d.WidthScale = 0.65
+		d.DepthScale = 0.8
+		d.HeadScale = 1
+		d.IdleAnimation = 0
+		d.WalkAnimation = 0
+		d.RunAnimation = 0
+		d.JumpAnimation = 0
+		d.FallAnimation = 0
+		d.ClimbAnimation = 0
+		d.SwimAnimation = 0
+		d.MoodAnimation = 0
+		if withAccessories and USE_CUSTOM_PARTS then
+			for _, acc in ipairs(AI_LOOK.Accessories) do
+				pcall(function() d:SetAccessories({ acc }, true) end)
+			end
+		end
+		return d
+	end
+
+	-- Собирает видимую R15-модель из обычных частей: работает даже если
+	-- CreateHumanoidModelFromDescription вернул пустую модель или nil.
+	local function makeFallbackRig()
+		local m = Instance.new("Model")
+		m.Name = "HISANNO Ai"
+		local sizes = {
+			HumanoidRootPart = Vector3.new(2, 2, 1),
+			Head = Vector3.new(2, 1, 1),
+			UpperTorso = Vector3.new(2, 2, 1),
+			LowerTorso = Vector3.new(2, 1, 1),
+			["Left UpperArm"] = Vector3.new(1, 1.2, 1),
+			["Right UpperArm"] = Vector3.new(1, 1.2, 1),
+			["Left LowerArm"] = Vector3.new(1, 1.2, 1),
+			["Right LowerArm"] = Vector3.new(1, 1.2, 1),
+			["Left UpperLeg"] = Vector3.new(1, 1.6, 1),
+			["Right UpperLeg"] = Vector3.new(1, 1.6, 1),
+			["Left LowerLeg"] = Vector3.new(1, 1.6, 1),
+			["Right LowerLeg"] = Vector3.new(1, 1.6, 1),
+		}
+		local order = {
+			{"HumanoidRootPart", Vector3.new(0, 0, 0)},
+			{"LowerTorso", Vector3.new(0, 0, 0)},
+			{"UpperTorso", Vector3.new(0, 1.5, 0)},
+			{"Head", Vector3.new(0, 1.5, 0)},
+			{"Left UpperArm", Vector3.new(-1.5, 1.5, 0)},
+			{"Right UpperArm", Vector3.new(1.5, 1.5, 0)},
+			{"Left LowerArm", Vector3.new(-1.5, 0.3, 0)},
+			{"Right LowerArm", Vector3.new(1.5, 0.3, 0)},
+			{"Left UpperLeg", Vector3.new(-0.5, -1.3, 0)},
+			{"Right UpperLeg", Vector3.new(0.5, -1.3, 0)},
+			{"Left LowerLeg", Vector3.new(-0.5, -2.9, 0)},
+			{"Right LowerLeg", Vector3.new(0.5, -2.9, 0)},
+		}
+		local parts = {}
+		for _, item in ipairs(order) do
+			local name, pos = item[1], item[2]
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = sizes[name] or Vector3.new(1, 1, 1)
+			p.Position = Vector3.new(0, 3, 0) + pos
+			p.Anchored = false
+			p.CanCollide = false
+			p.Massless = true
+			p.Color = AI_SKIN
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.Parent = m
+			parts[name] = p
+		end
+		local hum = Instance.new("Humanoid")
+		hum.Parent = m
+		local root = parts["HumanoidRootPart"]
+		root.Transparency = 1
+		-- связываем части суставами
+		local function weld(a, b)
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = a, b
+			w.Parent = a
+		end
+		weld(parts["LowerTorso"], root)
+		weld(parts["UpperTorso"], parts["LowerTorso"])
+		weld(parts["Head"], parts["UpperTorso"])
+		weld(parts["Left UpperArm"], parts["UpperTorso"])
+		weld(parts["Right UpperArm"], parts["UpperTorso"])
+		weld(parts["Left LowerArm"], parts["Left UpperArm"])
+		weld(parts["Right LowerArm"], parts["Right UpperArm"])
+		weld(parts["Left UpperLeg"], parts["LowerTorso"])
+		weld(parts["Right UpperLeg"], parts["LowerTorso"])
+		weld(parts["Left LowerLeg"], parts["Left UpperLeg"])
+		weld(parts["Right LowerLeg"], parts["Right UpperLeg"])
+		pcall(function() m.PrimaryPart = root end)
+		return m
+	end
+
 	local function makeMinimalModel()
 		-- Модель без единого внешнего ассета: только части R15 и гуманоид.
 		local m = Instance.new("Model")
@@ -2530,7 +2656,7 @@ buildSectionPage("Automation", "Automation", {
 		end)
 		if ok2 and model2 then return model2 end
 		warn("[HISANNO] AI model build failed:", tostring(model2))
-		return nil
+		return makeFallbackRig()
 	end
 
 	local function trace(step)
@@ -2574,11 +2700,25 @@ buildSectionPage("Automation", "Automation", {
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
 
 			trace("5:naming")
+			-- пустая модель (0 частей) = невидимый AI, поэтому подменяем на собранный риг
+			local baseParts = 0
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("BasePart") then baseParts += 1 end
+			end
+			if baseParts == 0 then
+				pcall(function() model:Destroy() end)
+				model = makeFallbackRig()
+			end
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
 			local root = model:FindFirstChild("HumanoidRootPart")
 			local head = model:FindFirstChild("Head")
-			if not hum or not root then pcall(function() model:Destroy() end) setAIStatus("Ошибка модели") return end
+			if not hum or not root then
+				pcall(function() model:Destroy() end)
+				setAIStatus("Ошибка модели")
+				warn("[HISANNO] no humanoid/root; parts:", tostring(#model:GetDescendants()))
+				return
+			end
 
 			local an = model:FindFirstChild("Animate")
 			if an then an.Disabled = true end
@@ -2755,6 +2895,11 @@ buildSectionPage("Automation", "Automation", {
 			-- сначала парентим в Workspace, потом вешаем биллборды: иначе некоторые executors падают
 			model.Parent = WS
 			task.wait()
+			if not model.Parent then
+				setAIStatus("Модель не добавилась")
+				warn("[HISANNO] model refused to parent")
+				return
+			end
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 			model:PivotTo(hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0))
@@ -2770,6 +2915,18 @@ buildSectionPage("Automation", "Automation", {
 			end
 			setAIStatus("Рядом с тобой ♡")
 			notify("HISANNO Ai призвана ♡", true)
+			trace("8:ready")
+			-- самопроверка: модель должна существовать и иметь части
+			local parts = 0
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("BasePart") then parts += 1 end
+			end
+			AI_DEBUG.parts = parts
+			if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
+			if parts == 0 then
+				warn("[HISANNO] модель создана, но в ней нет ни одной части")
+				setAIStatus("Модель пустая")
+			end
 
 			AI.conns[#AI.conns + 1] = hum.Died:Connect(function()
 				if State.aiSummoned and alive then
