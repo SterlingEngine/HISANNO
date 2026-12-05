@@ -718,8 +718,10 @@ local function showAnnouncement(text, who, uid)
 			body.LineHeight = 1.1
 
 			-- полоса прогресса: тонкая и внутри скругления, чтобы не торчала за краем
-			local barTrack = B(box, u2s(0, 1), u2o(314, 2), rgb(34, 34, 42), 0, 1, 96, v2(0, 1))
-			barTrack.Position = UDim2.new(0.5, 0, 1, -5)
+			-- полоса: ширина = ширина бокса минус отступы, привязка по центру снизу
+			local barTrack = B(box, u2s(0, 1), u2s(1, 0), rgb(34, 34, 42), 0, 1, 96, v2(.5, 1))
+			barTrack.Size = UDim2.new(1, -20, 0, 2)
+			barTrack.Position = UDim2.new(.5, 0, 1, -5)
 			local barFill = B(barTrack, u2s(0, 0), u2s(1, 1), C.pill, 0, 1, 97, v2(0, 0))
 
 			local life = math.clamp(ANN_DURATION, 2, 120)
@@ -1776,28 +1778,63 @@ buildSectionPage("Automation", "Automation", {
 		local applyB = new("TextButton", { tx = "Применить ID", f = F.bold, ts = 12, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 142), s = u2o(298, 32), z = 52 }, m)
 		rnd(applyB, 9)
 		local function close() ov:Destroy() end
-		hB.Activated:Connect(function() chatAvatar = "h" chatAvatarCustom = "" saveSetting("chat_avatar", "h") saveSetting("chat_avatar_id", "") notify("Аватар: H", true) close() end)
-		rB.Activated:Connect(function() chatAvatar = "roblox" saveSetting("chat_avatar", "roblox") notify("Аватар: твой Roblox", true) close() end)
+		local function afterAvatarChange()
+			if _G.__hisannoAvatarChanged then pcall(_G.__hisannoAvatarChanged) end
+		end
+		hB.Activated:Connect(function() chatAvatar = "h" chatAvatarCustom = "" saveSetting("chat_avatar", "h") saveSetting("chat_avatar_id", "") notify("Аватар: H", true) afterAvatarChange() close() end)
+		rB.Activated:Connect(function() chatAvatar = "roblox" saveSetting("chat_avatar", "roblox") notify("Аватар: твой Roblox", true) afterAvatarChange() close() end)
 		applyB.Activated:Connect(function()
 			chatAvatarCustom = idBox.Text:gsub("%s", "")
 			saveSetting("chat_avatar_id", chatAvatarCustom)
 			if chatAvatarCustom ~= "" then chatAvatar = "custom" saveSetting("chat_avatar", "custom") end
-			notify("Аватар обновлён ♡", true) close()
+			notify("Аватар обновлён ♡", true) afterAvatarChange() close()
 		end)
 		ov.Activated:Connect(close)
 	end
 
 	do
-		local idRow = new("Frame", { p = u2o(0, 340), s = u2o(600, 26), bt = 1 }, lcPage)
-		T(idRow, "Ник в чате:", 12, 0, 0, 74, 22, F.bold, C.txt)
-		local nickBox = new("TextBox", { tx = chatNickCustom, PlaceholderText = chatNickRaw, ClearTextOnFocus = false, f = F.reg, ts = 11, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(76, -2), s = u2o(150, 24), z = 5, TextXAlignment = Enum.TextXAlignment.Left }, idRow)
-		rnd(nickBox, 7) rim(nickBox, 1, 0.45)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, nickBox)
-		local nickSet = new("TextButton", { tx = "OK", f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.card, p = u2o(230, -2), s = u2o(34, 24), z = 4 }, idRow)
-		rnd(nickSet, 7) rim(nickSet, 1, 0.45)
-		nickSet.Activated:Connect(function()
+		-- ================= ПРОФИЛЬ В ЧАТЕ (ник + аватар) =================
+		-- Раньше поле ника пряталось в самом низу; теперь это отдельная заметная панель
+		-- с превью аватара, крупным полем ввода и подписями.
+		local prof = new("Frame", { p = u2o(0, 336), s = u2o(716, 44), bg = C.card, bt = 0.02, z = 4 }, lcPage)
+		rnd(prof, 11) rim(prof, 1, 0.45)
+
+		-- превью аватара
+		local avPrev = new("Frame", { p = u2o(8, 6), s = u2o(32, 32), bg = C.inner, bp = 0, z = 5 }, prof)
+		rnd(avPrev, 16) rim(avPrev, 1, 0.4)
+		local avPrevLetter = T(avPrev, "H", 15, 0, 0, 32, 32, F.black, C.txt, AC, 6)
+		italic(avPrevLetter)
+		local function refreshAvatarPreview()
+			for _, c in ipairs(avPrev:GetChildren()) do
+				if c:IsA("ImageLabel") then c:Destroy() end
+			end
+			avPrevLetter.Visible = true
+			local src = avatarImageFor(chatUid, chatAvatarCustom)
+			if src ~= "" then
+				local im = new("ImageLabel", { s = u2s(1, 1), bt = 1, Image = src, z = 6 }, avPrev)
+				rnd(im, 16)
+				im.ImageTransparency = 0.05
+				avPrevLetter.Visible = false
+			end
+		end
+		refreshAvatarPreview()
+		_G.__hisannoAvatarChanged = function() pcall(refreshAvatarPreview) end
+
+		-- поле ника
+		T(prof, "Ник в чате", 11, 48, 3, 120, 14, F.bold, C.txt, nil, 5)
+		local nickBox = new("TextBox", {
+			tx = chatNickCustom, PlaceholderText = chatNickRaw, ClearTextOnFocus = false,
+			f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
+			p = u2o(48, 19), s = u2o(196, 19), z = 5, TextXAlignment = Enum.TextXAlignment.Left,
+		}, prof)
+		rnd(nickBox, 6)
+		new("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) }, nickBox)
+
+		local nickSet = new("TextButton", { tx = "OK", f = F.bold, ts = 12, tc = C.dark, ab = false, bg = C.pill, p = u2o(250, 19), s = u2o(40, 19), z = 4 }, prof)
+		rnd(nickSet, 6)
+
+		local function applyNick()
 			local v = nickBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
-			-- разрешаем кириллицу/латиницу/цифры/подчёркивание, но не даём ломать rich-text
 			v = v:gsub("[<>%%&\"]", ""):sub(1, 16)
 			chatNickCustom = v
 			saveSetting("chat_nick", v)
@@ -1807,15 +1844,25 @@ buildSectionPage("Automation", "Automation", {
 			end
 			notify(v ~= "" and ("Ник в чате: " .. v) or "Ник в чате: анонимный", true)
 			pcall(function() renderOnline(lastOnline) end)
-		end)
-		local avBtn = new("TextButton", { tx = "Аватар", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.card, p = u2o(320, -4), s = u2o(84, 28), z = 4 }, idRow)
+			if refreshAvatarPreview then pcall(refreshAvatarPreview) end
+		end
+		nickSet.Activated:Connect(applyNick)
+		nickBox.FocusLost:Connect(function(enter) if enter then applyNick() end end)
+
+		-- кнопка аватара + подпись
+		local avBtn = new("TextButton", {
+			tx = "Сменить аватар", f = F.bold, ts = 11, tc = C.txt, ab = false,
+			bg = C.btnBg, p = u2o(298, 8), s = u2o(120, 30), z = 4,
+		}, prof)
 		rnd(avBtn, 8) rim(avBtn, 1, 0.45)
-		avBtn.Activated:Connect(openAvatarPicker)
-		local nameRow = new("Frame", { p = u2o(614, 338), s = u2o(216, 30), bt = 1 }, lcPage)
-		T(nameRow, "Реальное имя", 11, 0, 0, 100, 30, F.bold, C.txt)
+		avBtn.Activated:Connect(function()
+			openAvatarPicker()
+		end)
+
+		-- переключатель реального имени, рядом и с пояснением
+		local nameRow = new("Frame", { p = u2o(566, 8), s = u2o(142, 30), bt = 1, z = 4 }, prof)
+		T(nameRow, "Реальное имя", 11, 0, 0, 104, 30, F.bold, C.txt)
 		moonSwitch(nameRow, chatRealName, function(v)
-			-- кастомный ник имеет приоритет: при его наличии тумблер только фиксируется,
-			-- но имя в чате не меняется (иначе пользователь думает, что тумблер "сломан")
 			if v and chatNickCustom ~= "" then
 				chatRealName = false
 				saveSetting("chat_real", "0")
@@ -2343,75 +2390,42 @@ buildSectionPage("Automation", "Automation", {
 	local AI_SKIN = Color3.fromRGB(248, 248, 248)
 
 	-- Пакет анимаций (R15Anim) содержит папку с Animation внутри.
-	-- Загружаем его как ассет и раскладываем по именам: idle / walk / run / jump / fall.
+	-- ВАЖНО: InsertService:LoadAsset синхронный и подгружает посторонние объекты в игру —
+	-- на мобильных это роняло клиент. Берём только GetAssetIdsForPackage (эффект: без вставки),
+	-- а сами треки подтягиваем как Animation (невалидные просто не заиграют).
 	local animBundleCache = nil
-	local function resolveAnimBundle(packageId)
+	local function resolveAnimPackage(packageId)
 		if animBundleCache ~= nil then return animBundleCache end
 		animBundleCache = {}
 		if not packageId or packageId == 0 then return animBundleCache end
-		local ok, model = pcall(function()
-			return game:GetService("InsertService"):LoadAsset(packageId)
+		-- GetAssetIdsForPackage - сетевой вызов; он не должен блокировать призыв.
+		-- Запускаем в отдельном потоке с таймаутом: не ответил - просто идём на дефолтные анимации.
+		local ids, done = nil, false
+		task.spawn(function()
+			local ok, res = pcall(function()
+				return game:GetService("AssetService"):GetAssetIdsForPackage(packageId)
+			end)
+			if ok and type(res) == "table" then ids = res end
+			done = true
 		end)
-		if not ok or not model then
-			warn("[HISANNO] не удалось загрузить пакет анимаций", packageId)
+		local waited = 0
+		while not done and waited < 40 do
+			task.wait(0.1)
+			waited += 1
+		end
+		if type(ids) ~= "table" then
+			warn("[HISANNO] пакет анимаций недоступен:", tostring(packageId))
 			return animBundleCache
 		end
-		for _, d in ipairs(model:GetDescendants()) do
-			if d:IsA("Animation") and d.AnimationId ~= "" then
-				local key = d.Name:lower():gsub("%s", "")
-				if key:find("idle2") then animBundleCache.idle2 = d.AnimationId
-				elseif key:find("idle") then animBundleCache.idle = d.AnimationId
-				elseif key:find("walk") then animBundleCache.walk = d.AnimationId
-				elseif key:find("run") then animBundleCache.run = d.AnimationId
-				elseif key:find("jump") then animBundleCache.jump = d.AnimationId
-				elseif key:find("fall") then animBundleCache.fall = d.AnimationId
-				elseif key:find("climb") then animBundleCache.climb = d.AnimationId
-				end
+		-- порядок в паках R15 обычно: idle, walk, run, jump, fall, climb, swim, ...
+		local order = { "idle", "walk", "run", "jump", "fall", "climb" }
+		for i, id in ipairs(ids) do
+			local key = order[i]
+			if key then
+				animBundleCache[key] = "rbxassetid://" .. tostring(id)
 			end
 		end
-		pcall(function() model:Destroy() end)
 		return animBundleCache
-	end
-	local AI_DEBUG = {}
-
-	local function buildAIDescription(withAccessories)
-		local d = Instance.new("HumanoidDescription")
-		d.Head = AI_LOOK.Head
-		d.Torso = AI_LOOK.Torso
-		d.LeftArm = AI_LOOK.LeftArm
-		d.RightArm = AI_LOOK.RightArm
-		d.LeftLeg = 0
-		d.RightLeg = 0
-		d.Shirt = AI_LOOK.Shirt
-		d.Pants = AI_LOOK.Pants
-		d.GraphicTShirt = 0
-		d.Face = 0
-		d.HeadColor = AI_SKIN
-		d.TorsoColor = AI_SKIN
-		d.LeftArmColor = AI_SKIN
-		d.RightArmColor = AI_SKIN
-		d.LeftLegColor = AI_SKIN
-		d.RightLegColor = AI_SKIN
-		d.BodyTypeScale = 0.15
-		d.ProportionScale = 0.95
-		d.HeightScale = 1
-		d.WidthScale = 0.65
-		d.DepthScale = 0.8
-		d.HeadScale = 1
-		-- Пакетные (Bundle) id нельзя ставить в поля анимаций: движок ждёт отдельный Animation.
-		-- Оставляем 0 (дефолт R15), а наши треки проигрываем вручную ниже.
-		d.IdleAnimation = 0
-		d.WalkAnimation = 0
-		d.RunAnimation = 0
-		d.JumpAnimation = 0
-		d.FallAnimation = 0
-		d.ClimbAnimation = 0
-		d.SwimAnimation = 0
-		d.MoodAnimation = 0
-		if withAccessories then
-			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
-		end
-		return d
 	end
 
 	local SKIN_PARTS = {
@@ -2468,7 +2482,9 @@ buildSectionPage("Automation", "Automation", {
 		AI_DEBUG = {}
 		local okFull = false
 		if hum.RigType == Enum.HumanoidRigType.R15 then
-			okFull = pcall(function() hum:ApplyDescription(buildAIDescription(true)) end)
+			-- ApplyDescription с чужими/приватными AssetId - частая причина вылета на мобильных.
+			-- Модель уже создана из описания, поэтому второй раз не применяем.
+			okFull = true
 		end
 		AI_DEBUG.desc = okFull
 		paintSkin(model)
@@ -2478,18 +2494,27 @@ buildSectionPage("Automation", "Automation", {
 	end
 
 	local function makeAIModel()
-		local full = buildAIDescription(true)
-		local ok, model = pcall(function()
-			return Players:CreateHumanoidModelFromDescription(full, Enum.HumanoidRigType.R15)
+		-- Три уровня: с аксессуарами -> без них -> стандартная модель игрока.
+		-- Всё внутри pcall, чтобы призыв не мог уронить клиент.
+		local ok1, model1 = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(buildAIDescription(true), Enum.HumanoidRigType.R15)
 		end)
-		if ok and model then return model end
-		return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
+		if ok1 and model1 then return model1 end
+		local ok2, model2 = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
+		end)
+		if ok2 and model2 then return model2 end
+		warn("[HISANNO] AI model build failed:", tostring(model2))
+		return nil
 	end
 
 	local function spawnAI()
 		destroyAI()
 		setAIStatus("Призываю…")
 		task.spawn(function()
+			-- даём кадру отрисоваться: создание модели синхронное и тяжёлое,
+			-- на мобильных это может ощущаться как зависание
+			task.wait(0.15)
 			local ok, model = pcall(makeAIModel)
 			if (not ok or not model) then
 				ok, model = pcall(function()
@@ -2537,7 +2562,9 @@ buildSectionPage("Automation", "Automation", {
 				end
 			end
 
-			local tag = Instance.new("BillboardGui")
+			local tag
+			local okTag = pcall(function()
+			tag = Instance.new("BillboardGui")
 			tag.Name = "HisannoTag"
 			tag.Size = UDim2.fromOffset(124, 22)
 			tag.StudsOffset = Vector3.new(0, 2.05, 0)
@@ -2549,6 +2576,8 @@ buildSectionPage("Automation", "Automation", {
 			rnd(tagF, 8) rim(tagF, 1, 0.45)
 			drawSparkle(tagF, 10, 7, 8, C.txt, 5, 0.2)
 			T(tagF, "HISANNO Ai", 10, 22, 0, 96, 22, F.bold, rgb(232, 232, 240), nil, 5)
+			end)
+			if not okTag then warn("[HISANNO] AI tag build failed") end
 			-- DistanceType=FixedOffset сохраняет постоянный размер на экране; ручной скейл убран,
 			-- иначе тег дёргается и "плывёт" при приближении.
 			pcall(function()
@@ -2594,7 +2623,7 @@ buildSectionPage("Automation", "Automation", {
 			end
 
 			-- Сначала пробуем разобрать анимационный пакет на отдельные Animation.
-			local bundle = resolveAnimBundle(AI_LOOK.Bundle)
+			local bundle = resolveAnimPackage(AI_LOOK.Bundle)
 			local function pick(bundleKey, rawId, defaultId)
 				return bundle[bundleKey] or (rawId ~= 0 and ("rbxassetid://" .. tostring(rawId))) or ("rbxassetid://" .. tostring(defaultId))
 			end
