@@ -162,7 +162,9 @@ end
 ------------------------------------------------------------------ VECTOR SHAPES (ZERO [] GLYPHS ON ANDROID!)
 local function drawSparkle(par, x, y, sz, col, z, tr)
 	col, z, tr = col or C.txt, z or 5, tr or 0
-	local h = new("Frame", { p = u2o(x,y), s = u2o(sz,sz), bt = 1, z = z }, par)
+	local h = new("Frame", { p = u2o(x,y), s = u2o(sz,sz), bt = 1, z = z, Active = false }, par)
+	-- декоративная графика не должна перехватывать нажатия
+	pcall(function() h.Active = false end)
 	local thick = math.max(2, math.floor(sz * 0.22))
 	local vBar = B(h, u2s(.5,.5), u2o(thick, sz), col, 0, 9, z) vBar.BackgroundTransparency = tr
 	local hBar = B(h, u2s(.5,.5), u2o(sz, thick), col, 0, 9, z) hBar.BackgroundTransparency = tr
@@ -561,6 +563,10 @@ local function moonSwitch(par, defOn, cb)
 	local mh = new("Frame", { ap = v2(0,.5), p = UDim2.new(0, st and 29 or 4, .5, 0), s = u2o(19,19), rot = st and -18 or 12, bt = 1, z = 6 }, tr)
 	local mOut = B(mh, u2s(0,0), u2s(1,1), st and C.mOn or C.mOff, 0, 99, 6, v2(0,0))
 	local mCut = B(mh, u2o(6,-3), u2o(16,16), st and C.trOn or C.trOff, 0, 99, 7, v2(0,0))
+	-- всё это декор: тапы должны доходить до самого переключателя
+	for _, d in ipairs({ mh, mOut, mCut }) do
+		pcall(function() d.Active = false end)
+	end
 
 	local mIm
 	loadAssetAsync(CFG.Icons.Moon, function(resMoon)
@@ -3117,6 +3123,7 @@ buildSectionPage("Automation", "Automation", {
 
 	local function setSummoned(on)
 		State.aiSummoned = on
+		setAIStatus(on and "Призываю…" or "Не призвана")
 		if on then
 			spawnAI()
 		else
