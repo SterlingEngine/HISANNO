@@ -1796,7 +1796,7 @@ buildSectionPage("Automation", "Automation", {
 		-- ================= ПРОФИЛЬ В ЧАТЕ (ник + аватар) =================
 		-- Раньше поле ника пряталось в самом низу; теперь это отдельная заметная панель
 		-- с превью аватара, крупным полем ввода и подписями.
-		local prof = new("Frame", { p = u2o(0, 336), s = u2o(716, 44), bg = C.card, bt = 0.02, z = 4 }, lcPage)
+		local prof = new("Frame", { p = u2o(0, 252), s = u2o(716, 42), bg = C.card, bt = 0.02, z = 4 }, lcPage)
 		rnd(prof, 11) rim(prof, 1, 0.45)
 
 		-- превью аватара
@@ -1877,9 +1877,9 @@ buildSectionPage("Automation", "Automation", {
 		end)
 	end
 
-	local msgCard = card(lcPage, 0, 38, 716, 244, 15)
+	local msgCard = card(lcPage, 0, 38, 716, 208, 15)
 	local chatLog = new("ScrollingFrame", {
-		p = u2o(10, 10), s = u2o(696, 224), bt = 1, bp = 0,
+		p = u2o(10, 10), s = u2o(696, 188), bt = 1, bp = 0,
 		ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub,
 		CanvasSize = UDim2.new(0, 0, 0, 0), z = 4,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -1926,17 +1926,17 @@ buildSectionPage("Automation", "Automation", {
 	local chatInput = new("TextBox", {
 		tx = "", PlaceholderText = "Сообщение для всех пользователей HISANNO…", ClearTextOnFocus = false,
 		f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.card,
-		p = u2o(0, 290), s = u2o(636, 40), TextXAlignment = Enum.TextXAlignment.Left,
+		p = u2o(0, 302), s = u2o(636, 40), TextXAlignment = Enum.TextXAlignment.Left,
 	}, lcPage)
 	rnd(chatInput, 10) rim(chatInput, 1, 0.38)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 12) }, chatInput)
 
-	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(644, 290), s = u2o(90, 40), bg = C.pill, z = 4 }, lcPage)
+	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(644, 302), s = u2o(90, 40), bg = C.pill, z = 4 }, lcPage)
 	rnd(sendBtn, 10)
 	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, sendBtn)
 	T(sendBtn, "Send →", 13, 0, 0, 90, 40, F.black, C.dark, AC, 5)
 
-	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(742, 290), s = u2o(88, 40), z = 4 }, lcPage)
+	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(742, 302), s = u2o(88, 40), z = 4 }, lcPage)
 	rnd(clearBtn, 10) rim(clearBtn, 1, 0.38)
 
 	local function setChatStatus(txt)
@@ -2428,6 +2428,48 @@ buildSectionPage("Automation", "Automation", {
 		return animBundleCache
 	end
 
+	local function buildAIDescription(withAccessories)
+		local d = Instance.new("HumanoidDescription")
+		d.Head = AI_LOOK.Head
+		d.Torso = AI_LOOK.Torso
+		d.LeftArm = AI_LOOK.LeftArm
+		d.RightArm = AI_LOOK.RightArm
+		d.LeftLeg = 0
+		d.RightLeg = 0
+		d.Shirt = AI_LOOK.Shirt
+		d.Pants = AI_LOOK.Pants
+		d.GraphicTShirt = 0
+		d.Face = 0
+		d.HeadColor = AI_SKIN
+		d.TorsoColor = AI_SKIN
+		d.LeftArmColor = AI_SKIN
+		d.RightArmColor = AI_SKIN
+		d.LeftLegColor = AI_SKIN
+		d.RightLegColor = AI_SKIN
+		d.BodyTypeScale = 0.15
+		d.ProportionScale = 0.95
+		d.HeightScale = 1
+		d.WidthScale = 0.65
+		d.DepthScale = 0.8
+		d.HeadScale = 1
+		-- Пакетные id нельзя ставить в поля анимаций: движок ждёт отдельный Animation.
+		d.IdleAnimation = 0
+		d.WalkAnimation = 0
+		d.RunAnimation = 0
+		d.JumpAnimation = 0
+		d.FallAnimation = 0
+		d.ClimbAnimation = 0
+		d.SwimAnimation = 0
+		d.MoodAnimation = 0
+		if withAccessories then
+			-- по одному, в отдельном pcall: битый/приватный ассет не должен ронять клиент
+			for _, acc in ipairs(AI_LOOK.Accessories) do
+				pcall(function() d:SetAccessories({ acc }, true) end)
+			end
+		end
+		return d
+	end
+
 	local SKIN_PARTS = {
 		Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
 		LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
@@ -2515,6 +2557,7 @@ buildSectionPage("Automation", "Automation", {
 			-- даём кадру отрисоваться: создание модели синхронное и тяжёлое,
 			-- на мобильных это может ощущаться как зависание
 			task.wait(0.15)
+			local okStep, stepErr = pcall(function()
 			local ok, model = pcall(makeAIModel)
 			if (not ok or not model) then
 				ok, model = pcall(function()
@@ -2713,6 +2756,13 @@ buildSectionPage("Automation", "Automation", {
 
 			AI.model, AI.hum, AI.root = model, hum, root
 			if getgenv then getgenv().HISANNO_AI_MODEL = model end
+			end)
+			if not okStep then
+				warn("[HISANNO] summon failed:", tostring(stepErr))
+				setAIStatus("Ошибка призыва")
+				notify("Призыв не удался — подробности в консоли", true)
+				return
+			end
 			setAIStatus("Рядом с тобой ♡")
 			notify("HISANNO Ai призвана ♡", true)
 
