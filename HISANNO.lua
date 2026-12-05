@@ -53,7 +53,7 @@ local CFG = {
 		Telegram = "https://t.me",
 	},
 	LiveChat = {
-		URL = (getgenv and getgenv().HISANNO_CHAT_URL) or "",
+		URL = (getgenv and getgenv().HISANNO_CHAT_URL) or "https://hisanno.senasaex.workers.dev",
 	},
 	AI = {
 		API      = "https://text.pollinations.ai/openai",
@@ -1472,21 +1472,16 @@ buildSectionPage("Automation", "Automation", {
 		return (tostring(s):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 	end
 
-	if CFG.LiveChat.URL == "" then
-		CFG.LiveChat.URL = loadSetting("chat_url") or ""
-	end
-
 	-- ================= LIVE CHAT =================
 	local chatUid = tostring(LP.UserId)
 	local chatSeq = 0
 	local lastChatStatus = ""
 	local chatLabels = {}
 	local lastChatSend = 0
-	local relayModal = nil
 
 	local lcPage = newPage("Live Chat")
 	T(lcPage, "Live Chat", 20, 4, 0, 260, 30, F.black, C.txt)
-	local lcStatus = T(lcPage, "relay не настроен", 12, 270, 4, 300, 24, F.med, C.sub, Enum.TextXAlignment.Right)
+	local lcStatus = T(lcPage, "подключение…", 12, 270, 4, 300, 24, F.med, C.sub, Enum.TextXAlignment.Right)
 
 	local lcToggleRow = new("Frame", { p = u2o(580, 2), s = u2o(120, 28), bt = 1 }, lcPage)
 	T(lcToggleRow, "Чат", 12, 0, 0, 50, 28, F.bold, C.txt)
@@ -1495,37 +1490,32 @@ buildSectionPage("Automation", "Automation", {
 		notify("Live Chat: " .. (v and "включён" or "выключен"), true)
 	end)
 
-	local relayBtn = new("TextButton", { tx = "", ab = false, p = u2o(708, 2), s = u2o(116, 28), bg = C.card, z = 4 }, lcPage)
-	rnd(relayBtn, 9) rim(relayBtn, 1, 0.38)
-	icon(relayBtn, "Gear", 10, 7, 14, C.txt, 5)
-	T(relayBtn, "Relay", 12, 30, 0, 78, 28, F.bold, C.txt)
-
-	local msgCard = card(lcPage, 0, 38, 600, 258, 15)
-	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(580, 238), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, msgCard)
+	local msgCard = card(lcPage, 0, 38, 716, 258, 15)
+	local chatLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(696, 238), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, msgCard)
 	new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, chatLog)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, chatLog)
 
-	local onlineCard = card(lcPage, 610, 38, 220, 258, 15)
-	local onlineTitle = T(onlineCard, "В сети · 0", 13, 14, 10, 190, 20, F.bold, C.txt, nil, 5)
-	drawSparkle(onlineCard, 190, 13, 11, C.txt, 5, 0.15)
-	B(onlineCard, u2o(12, 36), u2o(196, 1), C.w, 0, nil, 4, v2(0, 0)).BackgroundTransparency = 0.86
-	local onlineList = new("ScrollingFrame", { p = u2o(10, 44), s = u2o(200, 204), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, onlineCard)
+	local onlineCard = card(lcPage, 726, 38, 104, 258, 15)
+	local onlineTitle = T(onlineCard, "Онлайн · 0", 11, 10, 10, 86, 20, F.bold, C.txt, nil, 5)
+	drawSparkle(onlineCard, 84, 13, 10, C.txt, 5, 0.15)
+	B(onlineCard, u2o(10, 36), u2o(84, 1), C.w, 0, nil, 4, v2(0, 0)).BackgroundTransparency = 0.86
+	local onlineList = new("ScrollingFrame", { p = u2o(8, 44), s = u2o(88, 204), bt = 1, bp = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, z = 4 }, onlineCard)
 	new("UIListLayout", { Padding = UDim.new(0, 6) }, onlineList)
 
 	local chatInput = new("TextBox", {
 		tx = "", PlaceholderText = "Сообщение для всех пользователей HISANNO…", ClearTextOnFocus = false,
 		f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.card,
-		p = u2o(0, 306), s = u2o(592, 40), TextXAlignment = Enum.TextXAlignment.Left,
+		p = u2o(0, 306), s = u2o(728, 40), TextXAlignment = Enum.TextXAlignment.Left,
 	}, lcPage)
 	rnd(chatInput, 10) rim(chatInput, 1, 0.38)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 12) }, chatInput)
 
-	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(600, 306), s = u2o(110, 40), bg = C.pill, z = 4 }, lcPage)
+	local sendBtn = new("TextButton", { tx = "", ab = false, p = u2o(736, 306), s = u2o(94, 40), bg = C.pill, z = 4 }, lcPage)
 	rnd(sendBtn, 10)
 	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, sendBtn)
-	T(sendBtn, "Send →", 13, 0, 0, 110, 40, F.black, C.dark, AC, 5)
+	T(sendBtn, "Send →", 13, 0, 0, 94, 40, F.black, C.dark, AC, 5)
 
-	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(718, 306), s = u2o(112, 40), z = 4 }, lcPage)
+	local clearBtn = new("TextButton", { tx = "Clear", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.card, p = u2o(736, 306), s = u2o(94, 40), z = 4 }, lcPage)
 	rnd(clearBtn, 10) rim(clearBtn, 1, 0.38)
 
 	local function setChatStatus(txt)
@@ -1578,65 +1568,22 @@ buildSectionPage("Automation", "Automation", {
 		for _, c in ipairs(onlineList:GetChildren()) do
 			if c:IsA("TextLabel") then c:Destroy() end
 		end
-		onlineTitle.Text = "В сети · " .. tostring(#list)
+		onlineTitle.Text = "Онлайн · " .. tostring(#list)
 		for i, u in ipairs(list) do
-			local t = T(onlineList, "@" .. tostring(u.user) .. "  ·  " .. (u.place ~= "" and tostring(u.place) or "Roblox"), 11, 0, 0, 196, 0, F.med, tostring(u.uid) == chatUid and C.txt or C.sub, nil, 4)
-			t.Size = UDim2.new(1, -6, 0, 0)
+			local nick = tostring(u.user)
+			if #nick > 12 then nick = nick:sub(1, 11) .. "…" end
+			local t = T(onlineList, "@" .. nick, 10, 0, 0, 84, 0, F.med, tostring(u.uid) == chatUid and C.txt or C.sub, nil, 4)
+			t.Size = UDim2.new(1, -4, 0, 0)
 			t.AutomaticSize = Enum.AutomaticSize.Y
 			t.TextWrapped = true
 			t.LayoutOrder = i
 		end
 	end
 
-	local function openRelayModal()
-		if relayModal and relayModal.Parent then return end
-		local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 50 }, win)
-		relayModal = ov
-		local m = card(ov, 250, 130, 330, 156, 14) m.ZIndex = 51
-		T(m, "Live Chat Relay", 15, 16, 12, 240, 22, F.bold, C.txt, nil, 52)
-		T(m, "Адрес твоего Cloudflare Worker", 11, 16, 34, 298, 16, F.reg, C.sub, nil, 52)
-		local urlBox = new("TextBox", {
-			tx = CFG.LiveChat.URL, PlaceholderText = "https://hisanno-chat.имя.workers.dev", ClearTextOnFocus = false,
-			f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
-			p = u2o(16, 58), s = u2o(298, 34), z = 52, TextXAlignment = Enum.TextXAlignment.Left,
-		}, m)
-		rnd(urlBox, 9) rim(urlBox, 1, 0.4)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, urlBox)
-		local saveB = new("TextButton", { tx = "Сохранить", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 104), s = u2o(140, 34), z = 52 }, m)
-		rnd(saveB, 9)
-		local testB = new("TextButton", { tx = "Проверить", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(166, 104), s = u2o(148, 34), z = 52 }, m)
-		rnd(testB, 9) rim(testB, 1, 0.35)
-		saveB.Activated:Connect(function()
-			local u = urlBox.Text:gsub("%s", "")
-			CFG.LiveChat.URL = u
-			saveSetting("chat_url", u)
-			chatSeq = 0
-			relayModal = nil
-			ov:Destroy()
-			notify(u ~= "" and "Relay сохранён ♡" or "Relay очищен", true)
-		end)
-		testB.Activated:Connect(function()
-			local u = urlBox.Text:gsub("%s", "")
-			if u == "" then notify("Введи адрес Worker", true) return end
-			notify("Проверяю Relay…")
-			task.spawn(function()
-				local res = httpRequest({ Url = u, Method = "GET" })
-				local okConn = res and res.StatusCode == 200
-				if okConn and type(res.Body) == "string" and res.Body:find("HISANNO", 1, true) then
-					notify("Relay работает ♡", true)
-				else
-					notify("Relay не отвечает", true)
-				end
-			end)
-		end)
-		ov.Activated:Connect(function() relayModal = nil ov:Destroy() end)
-	end
-	relayBtn.Activated:Connect(openRelayModal)
 
 	local function sendChat()
 		local text = chatInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
 		if text == "" then return end
-		if CFG.LiveChat.URL == "" then notify("Сначала укажи адрес Relay (кнопка сверху)", true) openRelayModal() return end
 		if os.clock() - lastChatSend < 2 then notify("Не так быстро ♡") return end
 		lastChatSend = os.clock()
 		chatInput.Text = ""
@@ -1660,21 +1607,14 @@ buildSectionPage("Automation", "Automation", {
 		addChatSys("Экран очищен (только у тебя)")
 	end)
 
-	if CFG.LiveChat.URL == "" then
-		addChatSys("Live Chat соединяет пользователей HISANNO в любых плейсах.")
-		addChatSys("Вставь адрес общего сервера: кнопка Relay сверху ♡")
-	else
-		addChatSys("Подключаюсь к Live Chat…")
-	end
+	addChatSys("Live Chat соединяет пользователей HISANNO в любых плейсах ♡")
+	addChatSys("Подключаюсь…")
 
 	task.spawn(function()
 		while alive do
 			if not State.liveChat then
 				setChatStatus("выключено")
 				task.wait(2)
-			elseif CFG.LiveChat.URL == "" then
-				setChatStatus("relay не настроен")
-				task.wait(3)
 			else
 				local res = httpRequest({
 					Url = CFG.LiveChat.URL .. "/poll?after=" .. chatSeq .. "&uid=" .. chatUid .. "&user=" .. urlEncode(LP.Name) .. "&place=" .. urlEncode(placeName),
