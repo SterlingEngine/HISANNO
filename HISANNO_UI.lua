@@ -2424,13 +2424,10 @@ buildSectionPage("Automation", "Automation", {
 		Shirt = 17295821072, Pants = 16735745422,
 		Torso = 115745153758680, Head = 111199583201991,
 		LeftArm = 86499716, RightArm = 86499698,
-		-- Это ID АНИМАЦИОННЫХ ПАКЕТОВ (Bundle), а не отдельных Animation.
-		-- Раньше они грузились как Animation -> консоль: "should reference a Folder named R15Anim".
-		-- Правильный путь: подставить BundleId в HumanoidDescription, движок сам разберёт на анимации.
+		-- анимационные пакеты владельца (R15Anim)
 		Bundle = 4708191566,
-		Idle = 4708191566, Idle2 = 4708192150,
-		Walk = 4708193840, Run = 4708192705,
-		Jump = 4708188025, Fall = 4708186162, Climb = 4708184253,
+		Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+		Jump = 4708188025, Fall = 4708186162,
 		Accessories = {
 			{ AssetId = 76858784435024, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false },
 			{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
@@ -2442,12 +2439,45 @@ buildSectionPage("Automation", "Automation", {
 	}
 
 	local AI_SKIN = Color3.fromRGB(248, 248, 248)
+	local AI_DEBUG = {}
 
-	-- ВАЖНО: раньше здесь был resolveAnimPackage с GetAssetIdsForPackage.
-	-- Это сетевой вызов, который крутился ВНУТРИ потока призыва с ожиданием до 4 секунд.
-	-- На мобильном клиенте такая блокировка главного потока во время создания модели
-	-- приводила к вылету. Теперь анимации берутся из фиксированного списка ниже,
-	-- без единого сетевого запроса при призыве.
+	local function buildAIDescription(withAccessories)
+		local d = Instance.new("HumanoidDescription")
+		d.Head = AI_LOOK.Head
+		d.Torso = AI_LOOK.Torso
+		d.LeftArm = AI_LOOK.LeftArm
+		d.RightArm = AI_LOOK.RightArm
+		d.LeftLeg = 0
+		d.RightLeg = 0
+		d.Shirt = AI_LOOK.Shirt
+		d.Pants = AI_LOOK.Pants
+		d.GraphicTShirt = 0
+		d.Face = 0
+		d.HeadColor = AI_SKIN
+		d.TorsoColor = AI_SKIN
+		d.LeftArmColor = AI_SKIN
+		d.RightArmColor = AI_SKIN
+		d.LeftLegColor = AI_SKIN
+		d.RightLegColor = AI_SKIN
+		d.BodyTypeScale = 0.15
+		d.ProportionScale = 0.95
+		d.HeightScale = 1
+		d.WidthScale = 0.65
+		d.DepthScale = 0.8
+		d.HeadScale = 1
+		d.IdleAnimation = 0
+		d.WalkAnimation = 0
+		d.RunAnimation = 0
+		d.JumpAnimation = 0
+		d.FallAnimation = 0
+		d.ClimbAnimation = 0
+		d.SwimAnimation = 0
+		d.MoodAnimation = 0
+		if withAccessories then
+			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+		end
+		return d
+	end
 
 	local SKIN_PARTS = {
 		Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
@@ -2502,209 +2532,41 @@ buildSectionPage("Automation", "Automation", {
 		if not hum then return false end
 		AI_DEBUG = {}
 		local okFull = false
-		if hum.RigType == Enum.HumanoidRigType.R15 then
-			-- ApplyDescription с чужими/приватными AssetId - частая причина вылета на мобильных.
-			-- Модель уже создана из описания, поэтому второй раз не применяем.
-			okFull = true
-		end
+		-- Модель уже создана из этого описания, повторный ApplyDescription - лишний сетевой
+		-- вызов и риск краша на мобильных. Пропускаем.
+		okFull = (hum.RigType == Enum.HumanoidRigType.R15)
 		AI_DEBUG.desc = okFull
 		paintSkin(model)
-		-- Одежда ставится фоном: Shirt/Pants тянут текстуры с CDN,
-		-- и если делать это синхронно в момент призыва - возможен фриз/краш.
-		task.spawn(function()
-			task.wait(0.4)
-			if model.Parent then pcall(dressClothes, model) end
-		end)
+		dressClothes(model)
 		if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 		return okFull
 	end
 
-	-- Кастомные ID частей тела и аксессуары. Отключаем по умолчанию:
-	-- именно они раньше были главным подозреваемым. Модель строится из стандартного R15,
-	-- который красится в белый и получает одежду — выглядит так же, но не тянет риски.
-	local USE_CUSTOM_PARTS = false
-
-	local function buildAIDescription(withAccessories)
-		local d = Instance.new("HumanoidDescription")
-		if USE_CUSTOM_PARTS then
-			d.Head = AI_LOOK.Head
-			d.Torso = AI_LOOK.Torso
-			d.LeftArm = AI_LOOK.LeftArm
-			d.RightArm = AI_LOOK.RightArm
-		else
-			d.Head = 0
-			d.Torso = 0
-			d.LeftArm = 0
-			d.RightArm = 0
-		end
-		d.LeftLeg = 0
-		d.RightLeg = 0
-		d.Shirt = AI_LOOK.Shirt
-		d.Pants = AI_LOOK.Pants
-		d.GraphicTShirt = 0
-		d.Face = 0
-		d.HeadColor = AI_SKIN
-		d.TorsoColor = AI_SKIN
-		d.LeftArmColor = AI_SKIN
-		d.RightArmColor = AI_SKIN
-		d.LeftLegColor = AI_SKIN
-		d.RightLegColor = AI_SKIN
-		d.BodyTypeScale = 0.15
-		d.ProportionScale = 0.95
-		d.HeightScale = 1
-		d.WidthScale = 0.65
-		d.DepthScale = 0.8
-		d.HeadScale = 1
-		d.IdleAnimation = 0
-		d.WalkAnimation = 0
-		d.RunAnimation = 0
-		d.JumpAnimation = 0
-		d.FallAnimation = 0
-		d.ClimbAnimation = 0
-		d.SwimAnimation = 0
-		d.MoodAnimation = 0
-		if withAccessories and USE_CUSTOM_PARTS then
-			for _, acc in ipairs(AI_LOOK.Accessories) do
-				pcall(function() d:SetAccessories({ acc }, true) end)
-			end
-		end
-		return d
-	end
-
-	-- Собирает видимую R15-модель из обычных частей: работает даже если
-	-- CreateHumanoidModelFromDescription вернул пустую модель или nil.
-	local function makeFallbackRig()
-		local m = Instance.new("Model")
-		m.Name = "HISANNO Ai"
-		local sizes = {
-			HumanoidRootPart = Vector3.new(2, 2, 1),
-			Head = Vector3.new(2, 1, 1),
-			UpperTorso = Vector3.new(2, 2, 1),
-			LowerTorso = Vector3.new(2, 1, 1),
-			["Left UpperArm"] = Vector3.new(1, 1.2, 1),
-			["Right UpperArm"] = Vector3.new(1, 1.2, 1),
-			["Left LowerArm"] = Vector3.new(1, 1.2, 1),
-			["Right LowerArm"] = Vector3.new(1, 1.2, 1),
-			["Left UpperLeg"] = Vector3.new(1, 1.6, 1),
-			["Right UpperLeg"] = Vector3.new(1, 1.6, 1),
-			["Left LowerLeg"] = Vector3.new(1, 1.6, 1),
-			["Right LowerLeg"] = Vector3.new(1, 1.6, 1),
-		}
-		local order = {
-			{"HumanoidRootPart", Vector3.new(0, 0, 0)},
-			{"LowerTorso", Vector3.new(0, 0, 0)},
-			{"UpperTorso", Vector3.new(0, 1.5, 0)},
-			{"Head", Vector3.new(0, 1.5, 0)},
-			{"Left UpperArm", Vector3.new(-1.5, 1.5, 0)},
-			{"Right UpperArm", Vector3.new(1.5, 1.5, 0)},
-			{"Left LowerArm", Vector3.new(-1.5, 0.3, 0)},
-			{"Right LowerArm", Vector3.new(1.5, 0.3, 0)},
-			{"Left UpperLeg", Vector3.new(-0.5, -1.3, 0)},
-			{"Right UpperLeg", Vector3.new(0.5, -1.3, 0)},
-			{"Left LowerLeg", Vector3.new(-0.5, -2.9, 0)},
-			{"Right LowerLeg", Vector3.new(0.5, -2.9, 0)},
-		}
-		local parts = {}
-		for _, item in ipairs(order) do
-			local name, pos = item[1], item[2]
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Size = sizes[name] or Vector3.new(1, 1, 1)
-			p.CFrame = CFrame.new(Vector3.new(0, 3, 0) + pos)
-			-- на время сборки anchored=true: иначе части падают, пока не добавлены сварки
-			p.Anchored = true
-			p.CanCollide = false
-			p.Massless = true
-			p.Color = AI_SKIN
-			p.TopSurface = Enum.SurfaceType.Smooth
-			p.BottomSurface = Enum.SurfaceType.Smooth
-			p.Parent = m
-			parts[name] = p
-		end
-		local hum = Instance.new("Humanoid")
-		hum.Parent = m
-		local root = parts["HumanoidRootPart"]
-		root.Transparency = 1
-		-- связываем части суставами
-		local function weld(a, b)
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = a, b
-			w.Parent = a
-		end
-		weld(parts["LowerTorso"], root)
-		weld(parts["UpperTorso"], parts["LowerTorso"])
-		weld(parts["Head"], parts["UpperTorso"])
-		weld(parts["Left UpperArm"], parts["UpperTorso"])
-		weld(parts["Right UpperArm"], parts["UpperTorso"])
-		weld(parts["Left LowerArm"], parts["Left UpperArm"])
-		weld(parts["Right LowerArm"], parts["Right UpperArm"])
-		weld(parts["Left UpperLeg"], parts["LowerTorso"])
-		weld(parts["Right UpperLeg"], parts["LowerTorso"])
-		weld(parts["Left LowerLeg"], parts["Left UpperLeg"])
-		weld(parts["Right LowerLeg"], parts["Right UpperLeg"])
-		pcall(function() m.PrimaryPart = root end)
-		-- сварки готовы -> отпускаем физику
-		for _, p in pairs(parts) do
-			pcall(function() p.Anchored = false end)
-		end
-		return m
-	end
-
-	local function makeMinimalModel()
-		-- Модель без единого внешнего ассета: только части R15 и гуманоид.
-		local m = Instance.new("Model")
-		local hum = Instance.new("Humanoid")
-		hum.RigType = Enum.HumanoidRigType.R15
-		hum.Parent = m
-		return m
-	end
-
 	local function makeAIModel()
-		if getgenv and getgenv().HISANNO_AI_MINIMAL == true then
-			return makeMinimalModel()
-		end
-		-- Три уровня: с аксессуарами -> без них -> стандартная модель игрока.
-		-- Всё внутри pcall, чтобы призыв не мог уронить клиент.
-		local ok1, model1 = pcall(function()
-			return Players:CreateHumanoidModelFromDescription(buildAIDescription(true), Enum.HumanoidRigType.R15)
+		local full = buildAIDescription(true)
+		local ok, model = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(full, Enum.HumanoidRigType.R15)
 		end)
-		if ok1 and model1 then return model1 end
-		local ok2, model2 = pcall(function()
-			return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
-		end)
-		if ok2 and model2 then return model2 end
-		warn("[HISANNO] AI model build failed:", tostring(model2))
-		return makeFallbackRig()
+		if ok and model then return model end
+		return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
 	end
 
 	local function trace(step)
-		AI_DEBUG.step = step
 		if getgenv then getgenv().HISANNO_AI_STEP = step end
 		pcall(function()
-			if writefile then
-				writefile("hisanno_ai_step.txt", tostring(step))
-			end
+			if writefile then writefile("hisanno_ai_step.txt", tostring(step)) end
 		end)
 	end
 
 	local function spawnAI()
-		trace("1:destroyAI")
+		trace("1:start")
 		destroyAI()
-		trace("2:afterDestroy")
-		if aiSafeMode() then
-			setAIStatus("Безопасный режим")
-			notify("3D-модель отключена. Выключи HISANNO_AI_SAFE для возврата", true)
-			return
-		end
 		setAIStatus("Призываю…")
 		task.spawn(function()
-			-- даём кадру отрисоваться: создание модели синхронное и тяжёлое,
-			-- на мобильных это может ощущаться как зависание
 			task.wait(0.15)
-			trace("3:building")
-			local okStep, stepErr = pcall(function()
+			trace("2:building")
 			local ok, model = pcall(makeAIModel)
-			trace("4:modelCreated")
+			trace("3:modelCreated")
 			if (not ok or not model) then
 				ok, model = pcall(function()
 					return Players:CreateHumanoidModelFromUserId(LP.UserId)
@@ -2717,35 +2579,15 @@ buildSectionPage("Automation", "Automation", {
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
 
-			trace("5:naming")
-			-- пустая модель (0 частей) = невидимый AI, поэтому подменяем на собранный риг
-			local baseParts = 0
-			for _, d in ipairs(model:GetDescendants()) do
-				if d:IsA("BasePart") then baseParts += 1 end
-			end
-			if baseParts == 0 then
-				pcall(function() model:Destroy() end)
-				model = makeFallbackRig()
-			end
+			trace("4:naming")
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
 			local root = model:FindFirstChild("HumanoidRootPart")
 			local head = model:FindFirstChild("Head")
-			if not hum or not root then
-				pcall(function() model:Destroy() end)
-				setAIStatus("Ошибка модели")
-				warn("[HISANNO] no humanoid/root; parts:", tostring(#model:GetDescendants()))
-				return
-			end
+			if not hum or not root then pcall(function() model:Destroy() end) setAIStatus("Ошибка модели") return end
 
 			local an = model:FindFirstChild("Animate")
 			if an then an.Disabled = true end
-			-- вычищаем все скрипты из модели: они не нужны и могут выполнять код при появлении в Workspace
-			for _, d in ipairs(model:GetDescendants()) do
-				if d:IsA("Script") or d:IsA("LocalScript") then
-					pcall(function() d:Destroy() end)
-				end
-			end
 
 			hum.DisplayName = "HISANNO Ai"
 			hum.NameDisplayDistance = 0
@@ -2756,12 +2598,7 @@ buildSectionPage("Automation", "Automation", {
 			hum.JumpPower = 50
 			hum.MaxHealth = 100
 			hum.Health = 100
-			hum.PlatformStand = false
-			hum.AutoRotate = true
-			hum.UseJumpPower = true
-			hum.HipHeight = 2
 
-			trace("6:outfit")
 			local lookOK = applyAIOutfit(model, hum)
 			AI.lookOK = lookOK
 
@@ -2773,27 +2610,26 @@ buildSectionPage("Automation", "Automation", {
 				end
 			end
 
-			local tag
-			local okTag = pcall(function()
-			tag = Instance.new("BillboardGui")
+			local tag = Instance.new("BillboardGui")
 			tag.Name = "HisannoTag"
-			tag.Size = UDim2.fromOffset(124, 22)
+			tag.Size = UDim2.fromOffset(132, 22)
 			tag.StudsOffset = Vector3.new(0, 2.05, 0)
-			tag.MaxDistance = 60
-			tag.AlwaysOnTop = true
+			tag.MaxDistance = 26
+			tag.AlwaysOnTop = false
 			tag.Adornee = head or root
 			tag.Parent = head or root
 			local tagF = new("Frame", { s = u2s(1, 1), bg = rgb(12, 12, 16), bt = 0.3, bp = 0 }, tag)
 			rnd(tagF, 8) rim(tagF, 1, 0.45)
 			drawSparkle(tagF, 10, 7, 8, C.txt, 5, 0.2)
-			T(tagF, "HISANNO Ai", 10, 22, 0, 96, 22, F.bold, rgb(232, 232, 240), nil, 5)
-			end)
-			if not okTag then warn("[HISANNO] AI tag build failed") end
-			-- DistanceType=FixedOffset сохраняет постоянный размер на экране; ручной скейл убран,
-			-- иначе тег дёргается и "плывёт" при приближении.
-			pcall(function()
-				tag.SizeOffset = Vector2.new(0, 0)
-				tag.Size = UDim2.fromOffset(124, 22)
+			T(tagF, "HISANNO Ai", 10, 24, 0, 100, 22, F.bold, rgb(232, 232, 240), nil, 5)
+			task.spawn(function()
+				while tag.Parent do
+					local cam = WS.CurrentCamera
+					local dist = cam and (cam.CFrame.Position - (root.Position + Vector3.new(0, 2.05, 0))).Magnitude or 999
+					local sc = math.clamp(1 - (dist - 6) / 40, 0.55, 1)
+					pcall(function() tag.Size = UDim2.fromOffset(132 * sc, 22 * sc) end)
+					task.wait(0.25)
+				end
 			end)
 
 			local bb = Instance.new("BillboardGui")
@@ -2827,24 +2663,18 @@ buildSectionPage("Automation", "Automation", {
 				return nil
 			end
 
-			local function animWorks(trk)
-				if not trk then return false end
-				local ok, len = pcall(function() return trk.Length end)
-				return ok and type(len) == "number" and len > 0
-			end
-
-			-- Публичные R15-анимации Roblox: гарантированно доступны, без сетевых запросов.
+			-- Preload the keyframe sequences so the assets are actually fetched
+			pcall(function()
+				local ksp = game:GetService("KeyframeSequenceProvider")
+				-- PreloadAsync убран: он блокирует поток и тянет ассеты по сети.
+				-- Треки догрузятся сами при первом Play().
+			end)
 			local anims = {
-				idle = { id = "rbxassetid://507766666", loop = true,  prio = Enum.AnimationPriority.Idle },
-				walk = { id = "rbxassetid://507777826", loop = true,  prio = Enum.AnimationPriority.Movement },
-				run  = { id = "rbxassetid://507767714", loop = true,  prio = Enum.AnimationPriority.Movement },
-				jump = { id = "rbxassetid://507765000", loop = false, prio = Enum.AnimationPriority.Movement },
-				fall = { id = "rbxassetid://507767968", loop = true,  prio = Enum.AnimationPriority.Movement },
+				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
+				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
+				run  = { id = AI_LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
+				fall = { id = AI_LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
 			}
-			AI_DEBUG.animIds = anims
-			-- PreloadAsync здесь НЕ вызываем: он блокирующий и тянет ассеты по сети
-			-- ровно в момент создания модели - на мобильных это причина зависаний и крашей.
-			-- Треки сами догрузятся при первом Play().
 			for key, cfg in pairs(anims) do
 				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
 				if trk then
@@ -2855,29 +2685,6 @@ buildSectionPage("Automation", "Automation", {
 			end
 			if AI.tracks.idle then
 				pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end)
-			end
-			-- второй вариант Idle: чередуем, чтобы она не выглядела статуей
-			local idle2Id = bundle.idle2 or (AI_LOOK.Idle2 ~= 0 and ("rbxassetid://" .. tostring(AI_LOOK.Idle2)))
-			if idle2Id then
-				local alt = loadAnim(tostring(idle2Id), true, Enum.AnimationPriority.Core)
-				if alt then
-					alt:AdjustWeight(0.0001, 0)
-					pcall(function() alt:Play(0.2, 1, 0.0001) end)
-					AI.idleAlt = alt
-					task.spawn(function()
-						while AI.idleAlt == alt and model.Parent do
-							task.wait(math.random(26, 44))
-							if not alt.IsPlaying then
-								pcall(function() alt:Play(0.2, 1, 1) end)
-								task.wait(math.random(3, 6))
-								if AI.idleAlt ~= alt then return end
-								if AI.tracks.idle and AI.tracks.idle.IsPlaying then
-									pcall(function() alt:AdjustWeight(0.0001, 0.3) end)
-								end
-							end
-						end
-					end)
-				end
 			end
 			for key, cfg in pairs(anims) do
 				local trk = AI.tracks[key]
@@ -2891,76 +2698,36 @@ buildSectionPage("Automation", "Automation", {
 				for key, cfg in pairs(anims) do
 					local trk = AI.tracks[key]
 					local len = 0
-					if animWorks(trk) then pcall(function() len = trk.Length end) end
-					if len <= 0 then
+					if trk then pcall(function() len = trk.Length end) end
+					report[key] = len
+					if not trk or len <= 0 then
 						local retry = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
-						if animWorks(retry) then
-							local old = AI.tracks[key]
-							if old then pcall(function() old:Stop(0) old:Destroy() end) end
+						if retry then
 							AI.tracks[key] = retry
-							pcall(function() retry:Play(0.05, 1, 1) end)
-							pcall(function() len = retry.Length end)
+							pcall(function() retry:Play(0.05, key == "idle" and 1 or 0.0001, 1) end)
 						end
 					end
-					report[key] = len
 				end
 				if AI.tracks.idle then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
 				AI_DEBUG.anims = report
 				if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 			end)
 
-			trace("7:parenting")
-			-- сначала парентим в Workspace, потом вешаем биллборды: иначе некоторые executors падают
+			trace("5:parenting")
 			model.Parent = WS
-			task.wait()
-			if not model.Parent then
-				setAIStatus("Модель не добавилась")
-				warn("[HISANNO] model refused to parent")
-				return
-			end
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-			local dest = hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0)
-			-- PivotTo требует PrimaryPart: у риг-модели он есть, у описания может отсутствовать
-			if not model.PrimaryPart then
-				pcall(function() model.PrimaryPart = root end)
-			end
-			local moved = pcall(function() model:PivotTo(dest) end)
-			if not moved then
-				pcall(function() root.CFrame = dest end)
-			end
-			-- если позиция всё ещё далеко (0,0,0), двигаем корень напрямую
-			pcall(function()
-				if (root.Position - dest.Position).Magnitude > 60 then
-					root.CFrame = dest
-				end
-			end)
+			model:PivotTo(hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0))
 
 			AI.model, AI.hum, AI.root = model, hum, root
 			if getgenv then getgenv().HISANNO_AI_MODEL = model end
-			end)
-			if not okStep then
-				warn("[HISANNO] summon failed:", tostring(stepErr))
-				setAIStatus("Ошибка призыва")
-				notify("Призыв не удался — подробности в консоли", true)
-				return
-			end
-			setAIStatus("Рядом с тобой ♡")
-			notify("HISANNO Ai призвана ♡", true)
-			trace("8:ready")
-			-- самопроверка: модель должна существовать и иметь части
+			trace("6:ready")
 			local parts = 0
 			for _, d in ipairs(model:GetDescendants()) do
 				if d:IsA("BasePart") then parts += 1 end
 			end
-			AI_DEBUG.parts = parts
-			if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
-			if parts == 0 then
-				warn("[HISANNO] модель создана, но в ней нет ни одной части")
-				setAIStatus("Модель пустая")
-			else
-				setAIStatus("Рядом с тобой ♡ (" .. tostring(parts) .. " частей)")
-			end
+			setAIStatus("Рядом с тобой ♡ (" .. tostring(parts) .. ")")
+			notify("HISANNO Ai призвана ♡", true)
 
 			AI.conns[#AI.conns + 1] = hum.Died:Connect(function()
 				if State.aiSummoned and alive then
@@ -2985,7 +2752,7 @@ buildSectionPage("Automation", "Automation", {
 							if tr.idle then tr.idle:Stop(0.15) end
 							local vel = root.AssemblyLinearVelocity
 							local spd = Vector3.new(vel.X, 0, vel.Z).Magnitude
-							local useRun = spd > math.max(6, AI.speed * 0.6)
+							local useRun = spd > AI.speed * 0.95
 							local main = useRun and tr.run or tr.walk
 							local other = useRun and tr.walk or tr.run
 							if other then other:Stop(0.15) end
@@ -3002,62 +2769,48 @@ buildSectionPage("Automation", "Automation", {
 			end)
 
 			task.spawn(function()
-				-- нормальная ходьба: MoveTo ставим редко (раз в 1.2с), а не каждый кадр (иначе "летает")
-				local nextMove, lastTarget = 0, nil
-				local stuck, lastPos, nextJump = 0, nil, 0
 				while alive and AI.model == model and model.Parent do
-					task.wait(0.22)
+					task.wait(0.35)
 					pcall(function()
 						local ch2 = LP.Character
 						local hrp2 = ch2 and ch2:FindFirstChild("HumanoidRootPart")
 						if not hrp2 then return end
 						if root.Position.Y < -180 then
 							model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
-							nextMove = 0
 							return
 						end
 						local dist = (root.Position - hrp2.Position).Magnitude
-
 						if AI.follow then
-							if dist > 110 then
+							if dist > 90 then
 								model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
-								stuck, nextMove = 0, 0
-								return
-							end
-							if dist > 5 then
-								if os.clock() >= nextMove then
-									nextMove = os.clock() + 1.0
-									local goal = hrp2.Position + (root.Position - hrp2.Position).Unit * 3.5
-									hum:MoveTo(goal)
-									lastTarget = goal
-								end
-								if lastPos and (root.Position - lastPos).Magnitude < 0.35 then
-									stuck += 0.22
-									if stuck > 1.2 and os.clock() >= nextJump then
-										nextJump = os.clock() + 1.6
-										hum.Jump = true
-									end
-									if stuck > 4 then
-										model:PivotTo(hrp2.CFrame * CFrame.new(2.5, 0, 3.5))
-										stuck, nextMove = 0, 0
+								AI.stuckTime = 0
+							elseif dist > 6 then
+								local target = (hrp2.CFrame * CFrame.new(math.random(-3, 3), 0, math.random(3, 5))).Position
+								hum:MoveTo(target)
+								if AI.lastPos and (root.Position - AI.lastPos).Magnitude < 0.4 then
+									AI.stuckTime += 0.35
+									if AI.stuckTime > 2 then hum.Jump = true end
+									if AI.stuckTime > 5 then
+										model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+										AI.stuckTime = 0
 									end
 								else
-									stuck = 0
+									AI.stuckTime = 0
 								end
-								lastPos = root.Position
-							elseif dist < 3.2 then
+								AI.lastPos = root.Position
+							else
 								hum:MoveTo(root.Position)
-								stuck, nextMove = 0, 0
+								AI.stuckTime = 0
 							end
 						else
 							if os.clock() >= AI.nextWander then
-								AI.nextWander = os.clock() + math.random(5, 9)
-								local off = Vector3.new(math.random(-16, 16), 0, math.random(-16, 16))
+								AI.nextWander = os.clock() + math.random(4, 8)
+								local off = Vector3.new(math.random(-18, 18), 0, math.random(-18, 18))
 								local rp = RaycastParams.new()
 								rp.FilterDescendantsInstances = { model, ch2 }
 								rp.FilterType = Enum.RaycastFilterType.Exclude
-								local hit = WS:Raycast(root.Position + off + Vector3.new(0, 14, 0), Vector3.new(0, -80, 0), rp)
-								hum:MoveTo((hit and hit.Position or (root.Position + off)) + Vector3.new(0, 0, 0))
+								local hit = WS:Raycast(root.Position + off + Vector3.new(0, 15, 0), Vector3.new(0, -80, 0), rp)
+								hum:MoveTo(hit and (hit.Position + Vector3.new(0, 2, 0)) or (root.Position + off))
 							end
 						end
 					end)
