@@ -604,7 +604,9 @@ local function showAnnouncement(text, who)
 			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -160), s = u2o(520, boxH), bt = 1, z = 90 }, gui)
 			local box = new("Frame", { s = UDim2.fromScale(1, 1), bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
 			rnd(box, 16) rim(box, 1.2, 0.18)
-			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, B(box, u2s(0, 0), u2s(1, 1), C.w, 0, 16, 91, v2(0, 0))).BackgroundTransparency = 0.3
+			local annFill = B(box, u2s(0, 0), u2s(1, 1), C.w, 0, 16, 91, v2(0, 0))
+			annFill.BackgroundTransparency = 0.3
+			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, annFill)
 
 			local badge = B(box, u2o(40, 34), u2o(44, 44), rgb(19, 19, 26), 0, 12, 93)
 			rim(badge, 1.1, 0.3)
@@ -891,14 +893,24 @@ local function isPlayerUsingHisanno(plr)
 		local anim = hum and hum:FindFirstChildOfClass("Animator")
 		if not anim then return false end
 		local hasA, hasB = false, false
-		for _, trk in ipairs(anim:GetPlayingAnimationTracks()) do
-			local aid = tostring(trk.Animation and trk.Animation.AnimationId or "")
-			if aid:find(SIG_R15_A, 1, true) or aid:find(SIG_R6_A, 1, true) then hasA = true end
-			if aid:find(SIG_R15_B, 1, true) or aid:find(SIG_R6_B, 1, true) then hasB = true end
-		end
+		local okT = pcall(function()
+			for _, trk in ipairs(anim:GetPlayingAnimationTracks()) do
+				local aid = tostring(trk.Animation and trk.Animation.AnimationId or "")
+				if aid:find(SIG_R15_A, 1, true) or aid:find(SIG_R6_A, 1, true) then hasA = true end
+				if aid:find(SIG_R15_B, 1, true) or aid:find(SIG_R6_B, 1, true) then hasB = true end
+			end
+		end)
+		if not okT then return false end
 		return hasA and hasB
 	end)
 	return ok and matched == true
+end
+
+if getgenv then
+	getgenv().HISANNO_IS_HISANNO_USER = function(nameOrPlayer)
+		local plr = type(nameOrPlayer) == "string" and Players:FindFirstChild(nameOrPlayer) or nameOrPlayer
+		return isPlayerUsingHisanno(plr)
+	end
 end
 
 if LP.Character then applyHisannoSignature(LP.Character) end
@@ -906,7 +918,7 @@ if LP.CharacterAdded then conn(LP.CharacterAdded, applyHisannoSignature) end
 
 task.spawn(function()
 	while alive do
-		task.wait(3)
+		task.wait(2)
 		if not alive then break end
 		if State.peerDetect and Players.GetPlayers then
 			local okP, list = pcall(function() return Players:GetPlayers() end)
@@ -1759,9 +1771,33 @@ buildSectionPage("Automation", "Automation", {
 		lcStatus.TextColor3 = (txt:find("онлайн", 1, true) and C.txt) or C.sub
 	end
 
-	local function scrollChat()
+	local stickBottom = true
+	do
+		pcall(function()
+			chatLog:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+				local bottom = chatLog.AbsoluteCanvasSize.Y - chatLog.AbsoluteWindowSize.Y
+				stickBottom = (chatLog.CanvasPosition.Y >= bottom - 24)
+			end)
+		end)
+	end
+
+	local function refreshChatCanvas()
+		pcall(function()
+			local h = chatLayout.AbsoluteContentSize.Y + 12
+			chatLog.CanvasSize = UDim2.new(0, 0, 0, h)
+		end)
+	end
+
+	local function scrollChat(force)
 		task.defer(function()
-			pcall(function() chatLog.CanvasPosition = Vector2.new(0, chatLog.AbsoluteCanvasSize.Y) end)
+			pcall(function()
+				refreshChatCanvas()
+				task.wait()
+				if force or stickBottom then
+					local h = chatLayout.AbsoluteContentSize.Y
+					chatLog.CanvasPosition = Vector2.new(0, math.max(0, h - chatLog.AbsoluteWindowSize.Y + 12))
+				end
+			end)
 		end)
 	end
 
@@ -1777,7 +1813,7 @@ buildSectionPage("Automation", "Automation", {
 		local lb = T(chatLog, text, 12, 0, 0, 640, h, F.med, C.sub, nil, 4)
 		lb.LayoutOrder = #chatLabels + 1
 		chatLabels[#chatLabels + 1] = lb
-		trimChat() scrollChat()
+		trimChat() refreshChatCanvas() scrollChat()
 	end
 
 	local function addChatMsg(m)
@@ -1793,7 +1829,7 @@ buildSectionPage("Automation", "Automation", {
 			lb.RichText = true
 			lb.TextYAlignment = Enum.TextYAlignment.Top
 			chatLabels[#chatLabels + 1] = wrap
-			trimChat() scrollChat()
+			trimChat() refreshChatCanvas() scrollChat()
 			return
 		end
 		local own = (tostring(m.uid) == chatUid)
@@ -1844,7 +1880,7 @@ buildSectionPage("Automation", "Automation", {
 		lb.LineHeight = 1.06
 
 		chatLabels[#chatLabels + 1] = row
-		trimChat() scrollChat()
+		trimChat() refreshChatCanvas() scrollChat()
 	end
 
 	local function renderOnline(list)
@@ -1951,6 +1987,8 @@ buildSectionPage("Automation", "Automation", {
 			if alive then
 				for _, l in ipairs(chatLabels) do pcall(function() l:Destroy() end) end
 				chatLabels = {}
+				AnnSeen = {}
+				chatSeq = 0
 				if chatLog then
 					local note = "Чат очищен автоматически (раз в 10 минут)"
 					local h = measure(note, 12, 640)
@@ -2282,6 +2320,10 @@ buildSectionPage("Automation", "Automation", {
 			hum.JumpPower = 50
 			hum.MaxHealth = 100
 			hum.Health = 100
+			hum.PlatformStand = false
+			hum.AutoRotate = true
+			hum.UseJumpPower = true
+			hum.HipHeight = 2
 
 			local lookOK = applyAIOutfit(model, hum)
 			AI.lookOK = lookOK
@@ -2347,6 +2389,12 @@ buildSectionPage("Automation", "Automation", {
 				return nil
 			end
 
+			local function animWorks(trk)
+				if not trk then return false end
+				local ok, len = pcall(function() return trk.Length end)
+				return ok and type(len) == "number" and len > 0
+			end
+
 			-- Preload the keyframe sequences so the assets are actually fetched
 			pcall(function()
 				local ksp = game:GetService("KeyframeSequenceProvider")
@@ -2387,7 +2435,7 @@ buildSectionPage("Automation", "Automation", {
 				for key, cfg in pairs(anims) do
 					local trk = AI.tracks[key]
 					local len = 0
-					if trk then pcall(function() len = trk.Length end) end
+					if animWorks(trk) then pcall(function() len = trk.Length end) end
 					report[key] = len
 					if not trk or len <= 0 then
 						local retry = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
@@ -2461,48 +2509,62 @@ buildSectionPage("Automation", "Automation", {
 			end)
 
 			task.spawn(function()
+				-- нормальная ходьба: MoveTo ставим редко (раз в 1.2с), а не каждый кадр (иначе "летает")
+				local nextMove, lastTarget = 0, nil
+				local stuck, lastPos, nextJump = 0, nil, 0
 				while alive and AI.model == model and model.Parent do
-					task.wait(0.35)
+					task.wait(0.22)
 					pcall(function()
 						local ch2 = LP.Character
 						local hrp2 = ch2 and ch2:FindFirstChild("HumanoidRootPart")
 						if not hrp2 then return end
 						if root.Position.Y < -180 then
 							model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+							nextMove = 0
 							return
 						end
 						local dist = (root.Position - hrp2.Position).Magnitude
+
 						if AI.follow then
-							if dist > 90 then
+							if dist > 110 then
 								model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
-								AI.stuckTime = 0
-							elseif dist > 6 then
-								local target = (hrp2.CFrame * CFrame.new(math.random(-3, 3), 0, math.random(3, 5))).Position
-								hum:MoveTo(target)
-								if AI.lastPos and (root.Position - AI.lastPos).Magnitude < 0.4 then
-									AI.stuckTime += 0.35
-									if AI.stuckTime > 2 then hum.Jump = true end
-									if AI.stuckTime > 5 then
-										model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
-										AI.stuckTime = 0
+								stuck, nextMove = 0, 0
+								return
+							end
+							if dist > 5 then
+								if os.clock() >= nextMove then
+									nextMove = os.clock() + 1.0
+									local goal = hrp2.Position + (root.Position - hrp2.Position).Unit * 3.5
+									hum:MoveTo(goal)
+									lastTarget = goal
+								end
+								if lastPos and (root.Position - lastPos).Magnitude < 0.35 then
+									stuck += 0.22
+									if stuck > 1.2 and os.clock() >= nextJump then
+										nextJump = os.clock() + 1.6
+										hum.Jump = true
+									end
+									if stuck > 4 then
+										model:PivotTo(hrp2.CFrame * CFrame.new(2.5, 0, 3.5))
+										stuck, nextMove = 0, 0
 									end
 								else
-									AI.stuckTime = 0
+									stuck = 0
 								end
-								AI.lastPos = root.Position
-							else
+								lastPos = root.Position
+							elseif dist < 3.2 then
 								hum:MoveTo(root.Position)
-								AI.stuckTime = 0
+								stuck, nextMove = 0, 0
 							end
 						else
 							if os.clock() >= AI.nextWander then
-								AI.nextWander = os.clock() + math.random(4, 8)
-								local off = Vector3.new(math.random(-18, 18), 0, math.random(-18, 18))
+								AI.nextWander = os.clock() + math.random(5, 9)
+								local off = Vector3.new(math.random(-16, 16), 0, math.random(-16, 16))
 								local rp = RaycastParams.new()
 								rp.FilterDescendantsInstances = { model, ch2 }
 								rp.FilterType = Enum.RaycastFilterType.Exclude
-								local hit = WS:Raycast(root.Position + off + Vector3.new(0, 15, 0), Vector3.new(0, -80, 0), rp)
-								hum:MoveTo(hit and (hit.Position + Vector3.new(0, 2, 0)) or (root.Position + off))
+								local hit = WS:Raycast(root.Position + off + Vector3.new(0, 14, 0), Vector3.new(0, -80, 0), rp)
+								hum:MoveTo((hit and hit.Position or (root.Position + off)) + Vector3.new(0, 0, 0))
 							end
 						end
 					end)
