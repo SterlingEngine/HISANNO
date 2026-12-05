@@ -21,6 +21,8 @@ const POLL_HOLD_MS = 20000;
 const OWNER_ID = 8605387982;
 const CLEAR_MS = 600000;
 const ANN_KEEP_MS = 3600000;
+// Кто может писать анонсы. Добавляй сюда ID администраторов.
+const ADMIN_IDS = new Set([String(OWNER_ID)]);
 
 function cleanStr(v, max) {
 	return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
@@ -118,11 +120,12 @@ export class ChatRoom {
 			try { b = await req.json(); } catch (e) { return this.json({ ok: false, error: "bad json" }, 400); }
 			const uid = cleanStr(b.uid, 24);
 			const text = cleanStr(b.text, 200);
-			if (uid !== String(OWNER_ID) || !text) return this.json({ ok: false, error: "denied" }, 403);
+			if (!ADMIN_IDS.has(uid) || !text) return this.json({ ok: false, error: "denied" }, 403);
 			const now = Date.now();
 			this.seq += 1;
 			const nick = cleanStr(b.nick, 32);
-			const m = { id: this.seq, uid, user: "OWNER", nick, real: "raster22828", avatar: "", place: "", text, ts: now, owner: true };
+			const role = uid === String(OWNER_ID) ? "OWNER" : "ADMIN";
+			const m = { id: this.seq, uid, user: role, nick, real: "raster22828", avatar: "", place: "", text, ts: now, owner: true, role };
 			this.msgs.push(m);
 			if (this.msgs.length > MAX_HISTORY) this.msgs.shift();
 			await this.persist();
