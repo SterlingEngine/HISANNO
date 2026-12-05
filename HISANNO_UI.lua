@@ -577,6 +577,12 @@ local State = {
 local toasts = new("Frame", { ap = v2(1,0), p = UDim2.new(1,-16,0,16), s = u2o(300,380), bt = 1, z = 60 }, gui)
 
 local annQueue, annBusy = {}, false
+local ANN_DURATION = tonumber(loadSetting("ann_secs") or "") or 8
+local function annIconSource()
+	local custom = loadSetting("ann_icon") or ""
+	return custom ~= "" and custom or CFG.Images.Logo
+end
+
 local function showAnnouncement(text, who)
 	if not text or text == "" then return end
 	annQueue[#annQueue + 1] = { text = text, who = who or "HISANNO" }
@@ -585,31 +591,68 @@ local function showAnnouncement(text, who)
 	task.spawn(function()
 		while #annQueue > 0 do
 			local item = table.remove(annQueue, 1)
-			local holder = new("Frame", { ap = v2(.5,0), p = UDim2.new(.5,0,0,76), s = u2o(560, 0), AutomaticSize = Enum.AutomaticSize.Y, bt = 1, z = 90 }, gui)
-			local box = new("Frame", { s = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, bg = C.card, bt = 0.02, bp = 0, z = 91 }, holder)
-			rnd(box, 14) rim(box, 1.2, 0.2)
-			new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14) }, box)
-			local head = new("Frame", { s = UDim2.new(1, 0, 0, 20), bt = 1, z = 92 }, box)
-			local badge = new("Frame", { p = u2o(0, 2), s = u2o(74, 18), bg = C.pill, bp = 0, z = 93 }, head)
-			rnd(badge, 9)
-			T(badge, "OWNER", 10, 0, 0, 74, 18, F.black, C.dark, AC, 94)
-			T(head, tostring(item.who), 11, 84, 0, 420, 20, F.med, C.sub, nil, 94)
-			local body = T(box, tostring(item.text), 14, 0, 24, 524, 0, F.med, C.txt, nil, 94)
-			body.Size = UDim2.new(1, 0, 0, 0)
+			local holder = new("Frame", { ap = v2(.5, 0), p = UDim2.new(.5, 0, 0, -140), s = u2o(520, 0), AutomaticSize = Enum.AutomaticSize.Y, bt = 1, z = 90 }, gui)
+			local box = new("Frame", { s = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, bg = rgb(11, 11, 15), bt = 0.02, bp = 0, z = 91 }, holder)
+			rnd(box, 16) rim(box, 1.2, 0.18)
+			new("UIGradient", { rot = 35, Color = ColorSequence.new({ csk(0, rgb(30, 30, 38)), csk(0.6, rgb(13, 13, 18)), csk(1, rgb(9, 9, 13)) }) }, B(box, u2s(0, 0), u2s(1, 1), C.w, 0, 16, 91, v2(0, 0))).BackgroundTransparency = 0.3
+
+			local badge = B(box, u2o(40, 34), u2o(44, 44), rgb(19, 19, 26), 0, 12, 93)
+			rim(badge, 1.1, 0.3)
+			local letter = T(badge, "H", 22, 0, 0, 44, 44, F.black, C.txt, AC, 94)
+			loadAssetAsync(annIconSource(), function(res)
+				if not badge.Parent then return end
+				local im = new("ImageLabel", { s = u2s(.78, .78), ap = v2(.5, .5), p = u2s(.5, .5), bt = 1, Image = res, ImageColor3 = C.txt, ScaleType = Enum.ScaleType.Fit, z = 95 }, badge)
+				if im.IsLoaded then letter.Visible = false else
+					task.spawn(function()
+						for _ = 1, 20 do
+							task.wait(0.12)
+							if not im.Parent then return end
+							if im.IsLoaded then letter.Visible = false im.ImageTransparency = 0 return end
+						end
+					end)
+				end
+			end)
+
+			local title = T(box, "OWNER ANNOUNCEMENT", 11, 74, 16, 300, 18, F.black, rgb(198, 198, 210), nil, 94)
+			local sub = T(box, tostring(item.who), 10, 74, 34, 300, 14, F.reg, rgb(126, 126, 140), nil, 94)
+
+			local closeB = new("TextButton", { tx = "✕", f = F.bold, ts = 14, tc = C.sub, ab = false, bg = rgb(22, 22, 29), p = UDim2.new(1, -34, 0, 14), s = u2o(22, 22), z = 96 }, box)
+			rnd(closeB, 11) rim(closeB, 1, 0.5)
+
+			local body = T(box, tostring(item.text), 14, 74, 56, 420, 0, F.med, C.txt, nil, 94)
+			body.Size = UDim2.new(1, -92, 0, 0)
 			body.AutomaticSize = Enum.AutomaticSize.Y
 			body.TextWrapped = true
-			holder.Position = UDim2.new(.5, 0, 0, -120)
-			TS:Create(holder, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.new(.5, 0, 0, 76) }):Play()
-			task.wait(7)
-			TS:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = UDim2.new(.5, 0, 0, -120) }):Play()
-			task.wait(0.32)
-			pcall(function() holder:Destroy() end)
-			task.wait(0.4)
+			body.LineHeight = 1.15
+			new("UIPadding", { PaddingBottom = UDim.new(0, 14) }, box)
+
+			local barTrack = B(box, u2s(0, 1), u2o(520, 2), rgb(32, 32, 40), 0, nil, 96, v2(0, 1))
+			local barFill = B(barTrack, u2s(0, 0), u2s(1, 1), C.pill, 0, 1, 97, v2(0, 0))
+
+			local life = math.clamp(ANN_DURATION, 2, 120)
+			TS:Create(holder, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.new(.5, 0, 0, 64) }):Play()
+			TS:Create(barFill, TweenInfo.new(life, Enum.EasingStyle.Linear), { Size = u2s(0, 1) }):Play()
+
+			local token = (holder)
+			local closed = false
+			local function closeIt()
+				if closed then return end
+				closed = true
+				pcall(function()
+					TS:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = UDim2.new(.5, 0, 0, -140) }):Play()
+					task.wait(0.32)
+					holder:Destroy()
+				end)
+			end
+			closeB.Activated:Connect(function() task.spawn(closeIt) end)
+			task.delay(life, function() task.spawn(closeIt) end)
+
+			task.wait(life + 0.5)
+			pcall(function() if holder.Parent then holder:Destroy() end end)
 		end
 		annBusy = false
 	end)
 end
-new("UIListLayout", { Padding = UDim.new(0,8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Top }, toasts)
 
 local function notify(msg, force)
 	if not State.notif and not force then return end
@@ -636,8 +679,11 @@ local function notify(msg, force)
 	drawSparkle(box, 116, 11, 8, C.sub, 63, 0.25)
 	T(box, os.date("%H:%M"), 10, 238, 8, 42, 14, F.reg, C.sub, Enum.TextXAlignment.Right, 63)
 
-	local lb = T(box, msg, 12, 56, 24, 224, 22, F.bold, C.txt, nil, 63)
+	local lb = T(box, msg, 12, 56, 24, 200, 22, F.bold, C.txt, nil, 63)
 	lb.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local closeT = new("TextButton", { tx = "✕", f = F.bold, ts = 12, tc = C.sub, ab = false, bg = rgb(24, 24, 31), p = UDim2.new(1, -26, 0, 8), s = u2o(18, 18), z = 65 }, box)
+	rnd(closeT, 9) rim(closeT, 1, 0.55)
 
 	-- Bottom lunar silver countdown progress bar
 	local barTrack = B(box, u2o(0, 55), u2o(292, 3), rgb(28, 28, 36), 0, nil, 63, v2(0,0))
@@ -646,13 +692,19 @@ local function notify(msg, force)
 	TS:Create(box, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = u2o(0, 0) }):Play()
 	TS:Create(barFill, TweenInfo.new(2.8, Enum.EasingStyle.Linear), { Size = u2s(0, 1) }):Play()
 
-	task.delay(2.85, function()
+	local toastClosed = false
+	local function dismissToast()
+		if toastClosed then return end
+		toastClosed = true
 		pcall(function()
 			TS:Create(box, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = u2o(320, 0) }):Play()
 			task.wait(0.26)
 			slot:Destroy()
 		end)
-	end)
+	end
+	closeT.Activated:Connect(function() task.spawn(dismissToast) end)
+
+	task.delay(2.85, function() task.spawn(dismissToast) end)
 end
 
 ------------------------------------------------------------------ SERVER HOP & MULTI-USER "HISANNO SYSTEM MESSAGE" MODAL
@@ -1531,6 +1583,13 @@ buildSectionPage("Automation", "Automation", {
 	local AnnSeen = {}
 	local chatNickRaw = pickAnonNick(chatUid)
 	local chatRealName = loadSetting("chat_real") == "1"
+	local chatNickCustom = loadSetting("chat_nick") or ""
+	local function myChatNick()
+		if IS_OWNER then return OWNER_NAME end
+		if chatRealName then return LP.Name end
+		if chatNickCustom ~= "" then return chatNickCustom end
+		return chatNickRaw
+	end
 
 	local chatAvatar = loadSetting("chat_avatar") or "h"
 	local chatAvatarCustom = loadSetting("chat_avatar_id") or ""
@@ -1557,7 +1616,7 @@ buildSectionPage("Automation", "Automation", {
 
 	local function chatDisplayName(u)
 		local uid = tostring(u.uid or "")
-		if uid == tostring(OWNER_USERID) then return "[OWNER] " .. OWNER_NAME end
+		if uid == tostring(OWNER_USERID) then return OWNER_NAME end
 		local real = tostring(u.real or "")
 		if real ~= "" then return real end
 		if type(u.nick) == "string" and u.nick ~= "" then return u.nick end
@@ -1604,7 +1663,19 @@ buildSectionPage("Automation", "Automation", {
 
 	do
 		local idRow = new("Frame", { p = u2o(0, 340), s = u2o(600, 26), bt = 1 }, lcPage)
-		T(idRow, "Ник в чате: " .. chatNickRaw .. (IS_OWNER and "  ·  [OWNER] " .. OWNER_NAME or ""), 11, 0, 0, 320, 22, F.med, C.sub)
+		T(idRow, "Ник в чате:", 11, 0, 0, 74, 22, F.bold, C.txt)
+		local nickBox = new("TextBox", { tx = chatNickCustom, PlaceholderText = chatNickRaw, ClearTextOnFocus = false, f = F.reg, ts = 11, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(76, -2), s = u2o(150, 24), z = 5, TextXAlignment = Enum.TextXAlignment.Left }, idRow)
+		rnd(nickBox, 7) rim(nickBox, 1, 0.45)
+		new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, nickBox)
+		local nickSet = new("TextButton", { tx = "OK", f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.card, p = u2o(230, -2), s = u2o(34, 24), z = 4 }, idRow)
+		rnd(nickSet, 7) rim(nickSet, 1, 0.45)
+		nickSet.Activated:Connect(function()
+			local v = nickBox.Text:gsub("%s", "")
+			v = v:gsub("[^%w_]", ""):sub(1, 16)
+			chatNickCustom = v
+			saveSetting("chat_nick", v)
+			notify(v ~= "" and ("Ник в чате: " .. v) or "Ник в чате: анонимный", true)
+		end)
 		local avBtn = new("TextButton", { tx = "Аватар", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.card, p = u2o(320, -4), s = u2o(84, 28), z = 4 }, idRow)
 		rnd(avBtn, 8) rim(avBtn, 1, 0.45)
 		avBtn.Activated:Connect(openAvatarPicker)
@@ -1700,9 +1771,9 @@ buildSectionPage("Automation", "Automation", {
 		local row = new("Frame", { bt = 1, s = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, z = 4 }, chatLog)
 		row.LayoutOrder = #chatLabels + 1
 
-		local av = new("Frame", { p = u2o(0, 0), s = u2o(30, 30), bg = C.inner, bp = 0, z = 5 }, row)
+		local av = new("Frame", { p = u2o(0, 0), s = u2o(34, 34), bg = C.inner, bp = 0, z = 5 }, row)
 		rnd(av, 15) rim(av, 1, 0.5)
-		local avLetter = T(av, "H", 15, 0, 0, 30, 30, F.black, C.txt, AC, 6)
+		local avLetter = T(av, "H", 17, 0, 0, 34, 34, F.black, C.txt, AC, 6)
 		local avImg = avatarImageFor(tostring(m.uid), m.avatar)
 		if avImg ~= "" then
 			local okI = pcall(function() avLetter.Visible = false end)
@@ -1711,11 +1782,13 @@ buildSectionPage("Automation", "Automation", {
 			im.ImageTransparency = 0.06
 		end
 
-		local head = string.format('<b>%s</b> <font color="#A2A2AE">· %s · %s</font>',
-			richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
-		local lb = T(row, head .. "\n" .. richEscape(m.text), 12, 38, 0, 650, 0, own and F.bold or F.med, own and C.txt or rgb(222, 222, 230), nil, 4)
+		local tag = (tostring(m.uid) == tostring(OWNER_USERID)) and '<font color="#E8E8F0">OWNER</font> ' or ""
+		local head = string.format('<b>%s%s</b> <font color="#8E8E9C">· %s · %s</font>',
+			tag, richEscape(disp), richEscape(m.place ~= "" and tostring(m.place) or "Roblox"), when)
+		local lb = T(row, head .. "\n" .. richEscape(m.text), 14, 42, 0, 646, 0, own and F.bold or F.med, own and C.txt or rgb(232, 232, 240), nil, 4)
 		lb.RichText = true
-		lb.Size = UDim2.new(1, -40, 0, 0)
+		lb.Size = UDim2.new(1, -44, 0, 0)
+		lb.LineHeight = 1.1
 		lb.AutomaticSize = Enum.AutomaticSize.Y
 		lb.TextWrapped = true
 
@@ -1731,7 +1804,8 @@ buildSectionPage("Automation", "Automation", {
 		for i, u in ipairs(list) do
 			local nick = chatDisplayName(u)
 			if #nick > 12 then nick = nick:sub(1, 11) .. "…" end
-			local t = T(onlineList, nick, 10, 0, 0, 84, 0, F.med, tostring(u.uid) == chatUid and C.txt or C.sub, nil, 4)
+			local isOw = (tostring(u.uid) == tostring(OWNER_USERID))
+			local t = T(onlineList, (isOw and "★ " or "") .. nick, 10, 0, 0, 84, 0, (isOw or tostring(u.uid) == chatUid) and C.txt or C.sub, nil, 4)
 			t.Size = UDim2.new(1, -4, 0, 0)
 			t.AutomaticSize = Enum.AutomaticSize.Y
 			t.TextWrapped = true
@@ -1751,7 +1825,7 @@ buildSectionPage("Automation", "Automation", {
 				Url = CFG.LiveChat.URL .. "/send",
 				Method = "POST",
 				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ uid = chatUid, user = chatNickRaw or LP.Name, real = (IS_OWNER or chatRealName) and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
+				Body = HttpService:JSONEncode({ uid = chatUid, user = myChatNick(), real = (IS_OWNER or chatRealName) and LP.Name or "", avatar = chatAvatarCustom, place = placeName, text = text:sub(1, 300) }),
 			})
 			if not (res and res.StatusCode == 200) then
 				notify((res and res.StatusCode == 429) and "Слишком часто — подожди секунду" or "Сообщение не отправлено", true)
@@ -1804,25 +1878,57 @@ buildSectionPage("Automation", "Automation", {
 		end
 	end)
 
+	task.spawn(function()
+		while alive do
+			task.wait(600)
+			if alive then
+				for _, l in ipairs(chatLabels) do pcall(function() l:Destroy() end) end
+				chatLabels = {}
+				if chatLog then
+					local lb = T(chatLog, "Чат очищен автоматически (раз в 10 минут)", 11, 0, 0, 560, 0, F.med, C.sub, nil, 4)
+					lb.Size = UDim2.new(1, -8, 0, 0)
+					lb.AutomaticSize = Enum.AutomaticSize.Y
+					lb.TextWrapped = true
+					chatLabels[#chatLabels + 1] = lb
+				end
+			end
+		end
+	end)
+
 	-- ================= OWNER ANNOUNCEMENT =================
 	if IS_OWNER then
-		local annBtn = new("TextButton", { tx = "!", f = F.black, ts = 16, tc = C.txt, ab = false, bg = C.card, p = u2o(488, 0), s = u2o(30, 30), z = 4 }, lcPage)
+		local annBtn = new("TextButton", { tx = "!", f = F.black, ts = 16, tc = C.txt, ab = false, bg = C.card, p = u2o(548, 0), s = u2o(28, 28), z = 4 }, lcPage)
 		rnd(annBtn, 9) rim(annBtn, 1, 0.4)
 		annBtn.Activated:Connect(function()
 			if lcPage:FindFirstChild("AnnModal") then return end
 			local ov = new("TextButton", { tx = "", ab = false, s = u2s(1, 1), bg = C.b, bt = 0.45, z = 60, Name = "AnnModal" }, win)
-			local m = card(ov, 200, 110, 430, 220, 14) m.ZIndex = 61
+			local m = card(ov, 200, 96, 430, 250, 14) m.ZIndex = 61
 			T(m, "Owner Announcement", 15, 16, 12, 300, 22, F.bold, C.txt, nil, 62)
 			T(m, "Сообщение увидят все пользователи HISANNO в чате", 11, 16, 34, 398, 16, F.reg, C.sub, nil, 62)
-			local box = new("TextBox", { tx = "", PlaceholderText = "Текст объявления…", ClearTextOnFocus = false, MultiLine = true, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(16, 58), s = u2o(398, 90), z = 62, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, m)
+			local box = new("TextBox", { tx = "", PlaceholderText = "Текст объявления…", ClearTextOnFocus = false, MultiLine = true, f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(16, 58), s = u2o(398, 84), z = 62, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, m)
 			rnd(box, 9) rim(box, 1, 0.4)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingTop = UDim.new(0, 6) }, box)
-			local sendB = new("TextButton", { tx = "Отправить всем", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 160), s = u2o(398, 36), z = 62 }, m)
+			local iconBox = new("TextBox", { tx = loadSetting("ann_icon") or "", PlaceholderText = "Asset ID иконки (пусто = H лого)", ClearTextOnFocus = false, f = F.reg, ts = 11, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(16, 160), s = u2o(240, 30), z = 62, TextXAlignment = Enum.TextXAlignment.Left }, m)
+			rnd(iconBox, 8) rim(iconBox, 1, 0.45)
+			new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, iconBox)
+			local durBtn = new("TextButton", { tx = tostring(math.floor(ANN_DURATION)) .. "s", f = F.bold, ts = 12, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(264, 160), s = u2o(66, 30), z = 62 }, m)
+			rnd(durBtn, 8) rim(durBtn, 1, 0.45)
+			local DUR_OPTS = { 4, 6, 8, 10, 15, 20, 30, 60 }
+			durBtn.Activated:Connect(function()
+				local cur = math.floor(ANN_DURATION)
+				local idx = 1
+				for i, v in ipairs(DUR_OPTS) do if v == cur then idx = i end end
+				ANN_DURATION = DUR_OPTS[(idx % #DUR_OPTS) + 1]
+				saveSetting("ann_secs", tostring(ANN_DURATION))
+				durBtn.Text = tostring(ANN_DURATION) .. "s"
+			end)
+			local sendB = new("TextButton", { tx = "Отправить всем", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(16, 200), s = u2o(398, 36), z = 62 }, m)
 			rnd(sendB, 9)
 			sendB.Activated:Connect(function()
 				local txt = box.Text:gsub("^%s+", ""):gsub("%s+$", "")
 				if txt == "" then notify("Введи текст", true) return end
 				ov:Destroy()
+				saveSetting("ann_icon", iconBox.Text:gsub("%s", ""))
 				notify("Объявление отправлено ♡", true)
 				showAnnouncement(txt, OWNER_NAME)
 				task.spawn(function()
@@ -1952,8 +2058,9 @@ buildSectionPage("Automation", "Automation", {
 	}
 
 	local AI_SKIN = Color3.fromRGB(248, 248, 248)
+	local AI_DEBUG = {}
 
-	local function buildAIDescription()
+	local function buildAIDescription(withAccessories)
 		local d = Instance.new("HumanoidDescription")
 		d.Head = AI_LOOK.Head
 		d.Torso = AI_LOOK.Torso
@@ -1985,42 +2092,82 @@ buildSectionPage("Automation", "Automation", {
 		d.ClimbAnimation = 0
 		d.SwimAnimation = 0
 		d.MoodAnimation = 0
-		pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+		if withAccessories then
+			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+		end
 		return d
+	end
+
+	local SKIN_PARTS = {
+		Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
+		LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
+		RightUpperArm = true, RightLowerArm = true, RightHand = true,
+		LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,
+		RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+		["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
+	}
+
+	local function paintSkin(model)
+		local n = 0
+		for _, p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") and SKIN_PARTS[p.Name] then
+				if pcall(function() p.Color = AI_SKIN end) then n = n + 1 end
+			end
+		end
+		pcall(function()
+			local bc = model:FindFirstChildOfClass("BodyColors")
+			if not bc then
+				bc = Instance.new("BodyColors")
+				local hum = model:FindFirstChildOfClass("Humanoid")
+				bc.Parent = hum or model
+			end
+			bc.HeadColor3, bc.TorsoColor3 = AI_SKIN, AI_SKIN
+			bc.LeftArmColor3, bc.RightArmColor3 = AI_SKIN, AI_SKIN
+			bc.LeftLegColor3, bc.RightLegColor3 = AI_SKIN, AI_SKIN
+		end)
+		AI_DEBUG.skin = n
+	end
+
+	local function dressClothes(model)
+		local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or model:FindFirstChild("LowerTorso")
+		if not torso then AI_DEBUG.clothes = "no-torso" return end
+		for _, old in ipairs(torso:GetChildren()) do
+			if old:IsA("Shirt") or old:IsA("Pants") or old:IsA("ShirtGraphic") then old:Destroy() end
+		end
+		local ok1 = pcall(function()
+			local sk = Instance.new("Shirt")
+			sk.ShirtTemplate = "rbxassetid://" .. tostring(AI_LOOK.Shirt)
+			sk.Parent = torso
+		end)
+		local ok2 = pcall(function()
+			local pn = Instance.new("Pants")
+			pn.PantsTemplate = "rbxassetid://" .. tostring(AI_LOOK.Pants)
+			pn.Parent = torso
+		end)
+		AI_DEBUG.clothes = (ok1 and ok2) and true or "err"
 	end
 
 	local function applyAIOutfit(model, hum)
 		if not hum then return false end
-		local okA = false
+		AI_DEBUG = {}
+		local okFull = false
 		if hum.RigType == Enum.HumanoidRigType.R15 then
-			local ok, desc = pcall(buildAIDescription)
-			if ok and desc then
-				okA = pcall(function() hum:ApplyDescription(desc) end)
-			end
+			okFull = pcall(function() hum:ApplyDescription(buildAIDescription(true)) end)
 		end
-		if not okA then
-			pcall(function()
-				local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
-				if torso then
-					local sk = torso:FindFirstChildOfClass("Shirt") or Instance.new("Shirt")
-					sk.ShirtTemplate = "rbxassetid://" .. tostring(AI_LOOK.Shirt)
-					sk.Parent = torso
-					local pn = torso:FindFirstChildOfClass("Pants") or Instance.new("Pants")
-					pn.PantsTemplate = "rbxassetid://" .. tostring(AI_LOOK.Pants)
-					pn.Parent = torso
-				end
-			end)
-		end
-		return okA
+		AI_DEBUG.desc = okFull
+		paintSkin(model)
+		dressClothes(model)
+		if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
+		return okFull
 	end
 
 	local function makeAIModel()
-		local cap = Instance.new("HumanoidDescription")
-		cap.Head = AI_LOOK.Head
-		cap.Torso = AI_LOOK.Torso
-		cap.LeftArm = AI_LOOK.LeftArm
-		cap.RightArm = AI_LOOK.RightArm
-		return Players:CreateHumanoidModelFromDescription(cap, Enum.HumanoidRigType.R15)
+		local full = buildAIDescription(true)
+		local ok, model = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(full, Enum.HumanoidRigType.R15)
+		end)
+		if ok and model then return model end
+		return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
 	end
 
 	local function spawnAI()
@@ -2111,11 +2258,32 @@ buildSectionPage("Automation", "Automation", {
 				if okA then return trk end
 				return nil
 			end
-			AI.tracks.idle = loadAnim(tostring(AI_LOOK.Idle), true, Enum.AnimationPriority.Idle)
-			AI.tracks.walk = loadAnim(tostring(AI_LOOK.Walk), true, Enum.AnimationPriority.Movement)
-			AI.tracks.run = loadAnim(tostring(AI_LOOK.Run), true, Enum.AnimationPriority.Movement)
-			AI.tracks.fall = loadAnim(tostring(AI_LOOK.Fall), true, Enum.AnimationPriority.Movement)
-			if AI.tracks.idle then AI.tracks.idle:Play(0.2) end
+			local anims = {
+				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
+				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
+				run  = { id = AI_LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
+				fall = { id = AI_LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
+			}
+			for key, cfg in pairs(anims) do
+				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
+				if trk then
+					trk.Looped = cfg.loop
+					trk.Priority = cfg.prio
+					AI.tracks[key] = trk
+				end
+			end
+			if AI.tracks.idle then
+				pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end)
+			end
+			for key, cfg in pairs(anims) do
+				local trk = AI.tracks[key]
+				if trk and key ~= "idle" then
+					pcall(function() trk:Play(0.0001, 1, 0.0001) trk:AdjustWeight(0.0001, 0) end)
+				end
+			end
+			task.delay(1.5, function()
+				if AI.tracks.idle and AI.model == model then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
+			end)
 
 			model.Parent = WS
 			local ch = LP.Character
@@ -2314,7 +2482,8 @@ addRow(sList, 4, { t = "Collapse to H Logo [X]",  d = "Turn window into draggabl
 addRow(sList, 5, { t = "Minimize to Top Bar [–]", d = "Collapse menu into top-center FPS & Ping island",  k = "btn",    bt = "Top Bar", fn = minimizeToPill })
 addRow(sList, 6, { t = "Test System Message",     d = "Open HISANNO System Message (Hop / Cancel)",       k = "btn",    bt = "Open", fn = function() showSystemMessage("HISANNO Peer") end })
 addRow(sList, 7, { t = "Menu Toggle Key (PC)",    d = "Keyboard shortcut to collapse/restore HISANNO",    k = "drop",   v = "RightShift", opts = { "RightShift", "RightControl", "Insert", "M", "K" }, fn = function(v) CFG.Key = v end })
-addRow(sList, 8, { t = "Unload " .. CFG.Name,     d = "Completely removes the interface from screen",     k = "btn",    bt = "Unload", fn = unload })
+addRow(sList, 8, { t = "Announcement Duration",  d = "How long the owner announcement stays on screen",  k = "drop",   v = tostring(math.floor(ANN_DURATION)) .. "s", opts = { "4s", "6s", "8s", "10s", "15s", "20s", "30s" }, fn = function(v) ANN_DURATION = tonumber((v:gsub("s", ""))) or 8 saveSetting("ann_secs", tostring(math.floor(ANN_DURATION))) end })
+addRow(sList, 9, { t = "Unload " .. CFG.Name,     d = "Completely removes the interface from screen",     k = "btn",    bt = "Unload", fn = unload })
 
 local ab = newPage("About")
 local abC = card(ab, 0, 0, 830, 353, 15) art(abC, "Welcome", 15, 0.2, "welcome")
