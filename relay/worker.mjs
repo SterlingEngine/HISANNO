@@ -19,6 +19,8 @@ const SEND_GAP_MS = 1500;
 const ONLINE_TTL_MS = 45000;
 const POLL_HOLD_MS = 20000;
 const OWNER_ID = 8605387982;
+const CLEAR_MS = 600000;
+const ANN_KEEP_MS = 3600000;
 
 function cleanStr(v, max) {
 	return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
@@ -34,6 +36,16 @@ export class ChatRoom {
 		this.presence = new Map();
 		this.lastSend = new Map();
 		this.loaded = false;
+	}
+
+	purge() {
+		const now = Date.now();
+		const before = this.msgs.length;
+		this.msgs = this.msgs.filter((m) => {
+			const keep = m.owner ? ANN_KEEP_MS : CLEAR_MS;
+			return now - m.ts < keep;
+		});
+		if (this.msgs.length !== before) this.persist();
 	}
 
 	async load() {
@@ -71,6 +83,7 @@ export class ChatRoom {
 
 	async fetch(req) {
 		await this.load();
+		this.purge();
 		const url = new URL(req.url);
 
 		if (url.pathname === "/send" && req.method === "POST") {
