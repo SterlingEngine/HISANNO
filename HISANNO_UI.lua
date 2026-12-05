@@ -575,6 +575,40 @@ local State = {
 
 ------------------------------------------------------------------ SIGNATURE HISANNO MONOCHROME TOAST NOTIFICATIONS
 local toasts = new("Frame", { ap = v2(1,0), p = UDim2.new(1,-16,0,16), s = u2o(300,380), bt = 1, z = 60 }, gui)
+
+local annQueue, annBusy = {}, false
+local function showAnnouncement(text, who)
+	if not text or text == "" then return end
+	annQueue[#annQueue + 1] = { text = text, who = who or "HISANNO" }
+	if annBusy then return end
+	annBusy = true
+	task.spawn(function()
+		while #annQueue > 0 do
+			local item = table.remove(annQueue, 1)
+			local holder = new("Frame", { ap = v2(.5,0), p = UDim2.new(.5,0,0,76), s = u2o(560, 0), AutomaticSize = Enum.AutomaticSize.Y, bt = 1, z = 90 }, gui)
+			local box = new("Frame", { s = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, bg = C.card, bt = 0.02, bp = 0, z = 91 }, holder)
+			rnd(box, 14) rim(box, 1.2, 0.2)
+			new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14) }, box)
+			local head = new("Frame", { s = UDim2.new(1, 0, 0, 20), bt = 1, z = 92 }, box)
+			local badge = new("Frame", { p = u2o(0, 2), s = u2o(74, 18), bg = C.pill, bp = 0, z = 93 }, head)
+			rnd(badge, 9)
+			T(badge, "OWNER", 10, 0, 0, 74, 18, F.black, C.dark, AC, 94)
+			T(head, tostring(item.who), 11, 84, 0, 420, 20, F.med, C.sub, nil, 94)
+			local body = T(box, tostring(item.text), 14, 0, 24, 524, 0, F.med, C.txt, nil, 94)
+			body.Size = UDim2.new(1, 0, 0, 0)
+			body.AutomaticSize = Enum.AutomaticSize.Y
+			body.TextWrapped = true
+			holder.Position = UDim2.new(.5, 0, 0, -120)
+			TS:Create(holder, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.new(.5, 0, 0, 76) }):Play()
+			task.wait(7)
+			TS:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = UDim2.new(.5, 0, 0, -120) }):Play()
+			task.wait(0.32)
+			pcall(function() holder:Destroy() end)
+			task.wait(0.4)
+		end
+		annBusy = false
+	end)
+end
 new("UIListLayout", { Padding = UDim.new(0,8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Top }, toasts)
 
 local function notify(msg, force)
@@ -1494,6 +1528,7 @@ buildSectionPage("Automation", "Automation", {
 	local chatLabels = {}
 	local lastChatSend = 0
 	local IS_OWNER = (LP.UserId == OWNER_USERID)
+	local AnnSeen = {}
 	local chatNickRaw = pickAnonNick(chatUid)
 	local chatRealName = loadSetting("chat_real") == "1"
 
@@ -1750,7 +1785,13 @@ buildSectionPage("Automation", "Automation", {
 					if okJ and type(d) == "table" and d.ok then data = d end
 				end
 				if data then
-					for _, m in ipairs(data.messages or {}) do addChatMsg(m) end
+					for _, m in ipairs(data.messages or {}) do
+						addChatMsg(m)
+						if m.owner and m.id and not AnnSeen[m.id] then
+							AnnSeen[m.id] = true
+							showAnnouncement(m.text, m.real or "raster22828")
+						end
+					end
 					if type(data.seq) == "number" and data.seq > chatSeq then chatSeq = data.seq end
 					renderOnline(data.online or {})
 					setChatStatus("онлайн · " .. tostring(#(data.online or {})))
@@ -1783,6 +1824,7 @@ buildSectionPage("Automation", "Automation", {
 				if txt == "" then notify("Введи текст", true) return end
 				ov:Destroy()
 				notify("Объявление отправлено ♡", true)
+				showAnnouncement(txt, OWNER_NAME)
 				task.spawn(function()
 					local res = httpRequest({
 						Url = CFG.LiveChat.URL .. "/announce",
@@ -1909,79 +1951,94 @@ buildSectionPage("Automation", "Automation", {
 		},
 	}
 
+	local AI_SKIN = Color3.fromRGB(248, 248, 248)
+
+	local function buildAIDescription()
+		local d = Instance.new("HumanoidDescription")
+		d.Head = AI_LOOK.Head
+		d.Torso = AI_LOOK.Torso
+		d.LeftArm = AI_LOOK.LeftArm
+		d.RightArm = AI_LOOK.RightArm
+		d.LeftLeg = 0
+		d.RightLeg = 0
+		d.Shirt = AI_LOOK.Shirt
+		d.Pants = AI_LOOK.Pants
+		d.GraphicTShirt = 0
+		d.Face = 0
+		d.HeadColor = AI_SKIN
+		d.TorsoColor = AI_SKIN
+		d.LeftArmColor = AI_SKIN
+		d.RightArmColor = AI_SKIN
+		d.LeftLegColor = AI_SKIN
+		d.RightLegColor = AI_SKIN
+		d.BodyTypeScale = 0.15
+		d.ProportionScale = 0.95
+		d.HeightScale = 1
+		d.WidthScale = 0.65
+		d.DepthScale = 0.8
+		d.HeadScale = 1
+		d.IdleAnimation = AI_LOOK.Idle
+		d.WalkAnimation = AI_LOOK.Walk
+		d.RunAnimation = AI_LOOK.Run
+		d.JumpAnimation = AI_LOOK.Jump
+		d.FallAnimation = AI_LOOK.Fall
+		d.ClimbAnimation = 0
+		d.SwimAnimation = 0
+		d.MoodAnimation = 0
+		pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+		return d
+	end
+
 	local function applyAIOutfit(model, hum)
-		if not hum or hum.RigType ~= Enum.HumanoidRigType.R15 then return false end
-		local ok, desc = pcall(function()
-			local d = hum:GetAppliedDescription()
-			d.Shirt = AI_LOOK.Shirt
-			d.Pants = AI_LOOK.Pants
-			d.GraphicTShirt = 0
-			d.Face = 0
-			d.Head = AI_LOOK.Head
-			d.Torso = AI_LOOK.Torso
-			d.LeftArm = AI_LOOK.LeftArm
-			d.RightArm = AI_LOOK.RightArm
-			d.LeftLeg = 0
-			d.RightLeg = 0
-			local skin = Color3.fromRGB(248, 248, 248)
-			d.HeadColor = skin
-			d.TorsoColor = skin
-			d.LeftArmColor = skin
-			d.RightArmColor = skin
-			d.LeftLegColor = skin
-			d.RightLegColor = skin
-			d.BodyTypeScale = 0.15
-			d.ProportionScale = 0.95
-			d.HeightScale = 1
-			d.WidthScale = 0.65
-			d.DepthScale = 0.8
-			d.HeadScale = 1
-			d.IdleAnimation = AI_LOOK.Idle
-			d.WalkAnimation = AI_LOOK.Walk
-			d.RunAnimation = AI_LOOK.Run
-			d.JumpAnimation = AI_LOOK.Jump
-			d.FallAnimation = AI_LOOK.Fall
-			d.ClimbAnimation = 0
-			d.SwimAnimation = 0
-			d.MoodAnimation = 0
-			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
-			return d
-		end)
-		if ok and desc then
-			local okA = pcall(function() hum:ApplyDescription(desc) end)
-			if okA then return true end
+		if not hum then return false end
+		local okA = false
+		if hum.RigType == Enum.HumanoidRigType.R15 then
+			local ok, desc = pcall(buildAIDescription)
+			if ok and desc then
+				okA = pcall(function() hum:ApplyDescription(desc) end)
+			end
 		end
-		return false
+		if not okA then
+			pcall(function()
+				local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+				if torso then
+					local sk = torso:FindFirstChildOfClass("Shirt") or Instance.new("Shirt")
+					sk.ShirtTemplate = "rbxassetid://" .. tostring(AI_LOOK.Shirt)
+					sk.Parent = torso
+					local pn = torso:FindFirstChildOfClass("Pants") or Instance.new("Pants")
+					pn.PantsTemplate = "rbxassetid://" .. tostring(AI_LOOK.Pants)
+					pn.Parent = torso
+				end
+			end)
+		end
+		return okA
+	end
+
+	local function makeAIModel()
+		local cap = Instance.new("HumanoidDescription")
+		cap.Head = AI_LOOK.Head
+		cap.Torso = AI_LOOK.Torso
+		cap.LeftArm = AI_LOOK.LeftArm
+		cap.RightArm = AI_LOOK.RightArm
+		return Players:CreateHumanoidModelFromDescription(cap, Enum.HumanoidRigType.R15)
 	end
 
 	local function spawnAI()
 		destroyAI()
 		setAIStatus("Призываю…")
 		task.spawn(function()
-			local ok, model = pcall(function()
-				return Players:CreateHumanoidModelFromUserId(LP.UserId)
-			end)
+			local ok, model = pcall(makeAIModel)
+			if (not ok or not model) then
+				ok, model = pcall(function()
+					return Players:CreateHumanoidModelFromUserId(LP.UserId)
+				end)
+			end
 			if not ok or not model then
 				setAIStatus("Ошибка призыва")
 				notify("Не удалось создать HISANNO Ai", true)
 				return
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
-
-			do
-				local h0 = model:FindFirstChildOfClass("Humanoid")
-				if h0 and h0.RigType ~= Enum.HumanoidRigType.R15 then
-					local ch0 = LP.Character
-					local hum0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
-					local d0 = hum0 and hum0:GetAppliedDescription()
-					local rebuilt
-					if d0 then rebuilt = Players:CreateHumanoidModelFromDescription(d0, Enum.HumanoidRigType.R15) end
-					if rebuilt then
-						pcall(function() model:Destroy() end)
-						model = rebuilt
-					end
-				end
-			end
 
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
