@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.0.0
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.1.0
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -15,7 +15,48 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 
 ---
 
-## 🆕 v3.0.0 — HISANNO AI v3 (большое обновление ИИ)
+## 🆕 v3.1.0 — HISANNO Ai как помощница рядом (консоль, код, действия)
+
+### 🖥 Видит консоль
+- Перехват `print` / `warn` и `LogService` → последние 160 строк, ошибки подсвечиваются.
+- Тумблер **«Помощница»** в панели и **Console Capture** в Settings.
+- Заметила ошибку — мягко пишет «Вижу ошибку: …, скажи «почини»».
+
+### 🧩 Склеивает код из консоли и запускает
+- Когда скрипты кидают код по частям (`print(` … `end)` …), помощница **собирает фрагменты
+  в один Lua-код** (эвристика по строкам консоли) и умеет его выполнить.
+- Кнопки в чате: **Собрать код** / **Запустить код** / **Консоль**.
+- Фразы-команды (работают без сети): «почини меня», «что в консоли», «собери код из консоли»,
+  «запусти код», «телепорт к Nick», «стоп скрипты».
+- LLM получает **function calling**: `read_console`, `run_console_code`, `fix_avatar`,
+  `teleport_to_player`, `stop_suspicious_scripts`, `set_ai_speed`, `set_ai_mood`
+  (если бэкенд не поддерживает tools — автоматический откат на обычный чат).
+
+### 🛠 Делает руками
+- **Починить меня** — снимает застревание/anchored, поднимает после ragdoll, возвращает скорость.
+- **Телепорт** к игроку по части ника.
+- **Стоп скрипты** — отключает подозрительные LocalScript’ы в персонаже/PlayerGui (anti/freeze/lag/trap).
+- **Скрин** — если экзекьютор даёт `screenshot`, сохраняет кадр в workspace.
+
+### ⌨ API в консоли экзекьютора
+```lua
+HISANNO_AI.ask("что у меня в консоли?")
+HISANNO_AI.fix()            -- починить аватар
+HISANNO_AI.console(30)      -- последние 30 строк
+HISANNO_AI.glue()           -- склеенный код из консоли
+HISANNO_AI.run(codeText)    -- запустить код
+HISANNO_AI.help(false)      -- выключить/включить помощницу
+HISANNO_AI.summon("Nick")   -- призвать / телепорт
+```
+
+### 🧹 Чистка от тестового мусора
+- Убраны диагностические `warn("[HISANNO] A/B/C/D")`, `HISANNO_AI_STEP`, `HISANNO_AI_DEBUG`,
+  `HISANNO_AI_DIAG`, запись `hisanno_ai_step.txt` и тестовая кнопка System Message.
+- Осталось только полезное: `HISANNO_UNLOAD`, `HISANNO_AI_*`, `HISANNO_SUMMON_AI/DISMISS_AI`.
+
+---
+
+## v3.0.0 — HISANNO AI v3 (образы · характер · память)
 
 ### 🎭 Образы (переключаются в меню, запоминаются)
 - **Lunar** (фирменный), **Noir**, **Spirit** — три полных образа: одежда, тело, аксессуары, анимации.

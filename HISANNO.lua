@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.0.0 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.1.0 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -68,7 +68,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.0.0",
+	Ver     = "3.1.0",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -633,6 +633,117 @@ local State = {
 	favs = { gp_ready = true, bl_ind = true, mv_hud = true, vs_lunar = true, au_det = true },
 	favOnly = false,
 }
+
+------------------------------------------------------------------ CONSOLE EYE (v3.1)
+-- HISANNO Ai «видит» консоль: перехватываем print/warn и LogService, храним последние строки.
+-- Нужно, чтобы помощница сама замечала ошибки и склеивала коды, которые кидают по частям.
+local Console = { log = {}, max = 160, hooks = {}, origPrint = print, origWarn = warn, flagPath = CFG.Prefix .. "console_capture.on" }
+
+local function consoleStamp()
+	return os.date("%H:%M:%S")
+end
+
+local function consolePush(kind, text)
+	local line = { k = kind, t = os.clock(), time = consoleStamp(), msg = tostring(text or "") }
+	Console.log[#Console.log + 1] = line
+	while #Console.log > Console.max do table.remove(Console.log, 1) end
+	for _, fn in ipairs(Console.hooks) do pcall(fn, line) end
+	return line
+end
+
+local function consoleInstall()
+	if Console.installed then return end
+	Console.installed = true
+	Console.origPrint = print
+	Console.origWarn = warn
+	local function wrap(orig, kind)
+		return function(...)
+			local parts = {}
+			for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+			pcall(consolePush, kind, table.concat(parts, " "))
+			if orig then pcall(orig, ...) end
+		end
+	end
+	print = wrap(Console.origPrint, "print")
+	warn = wrap(Console.origWarn, "warn")
+	pcall(function()
+		local LogService = game:GetService("LogService")
+		local c = LogService.MessageOut:Connect(function(msg, msgType)
+			if msgType == Enum.MessageType.MessageError then consolePush("error", msg)
+			elseif msgType == Enum.MessageType.MessageWarning then consolePush("warn", msg) end
+		end)
+		Console.logConn = c
+	end)
+end
+
+local function consoleUninstall()
+	if not Console.installed then return end
+	print = Console.origPrint or print
+	warn = Console.origWarn or warn
+	if Console.logConn then pcall(function() Console.logConn:Disconnect() end) end
+	Console.installed = false
+end
+
+local function consoleText(limit)
+	local out = {}
+	local from = math.max(1, #Console.log - (limit or 80) + 1)
+	for i = from, #Console.log do
+		local l = Console.log[i]
+		out[#out + 1] = "[" .. l.time .. "][" .. l.k .. "] " .. l.msg
+	end
+	return table.concat(out, "\n")
+end
+
+local function consoleLastError()
+	for i = #Console.log, 1, -1 do
+		if Console.log[i].k == "error" then return Console.log[i] end
+	end
+	return nil
+end
+
+-- Склейка «разорванных» кодов: ловим в логе куски вида
+--   "script: 123456789"   "script: 0123456789"   "id=...", "print(..." и т.п.
+-- (это то, как часто кидают луа-скрипты в чат/консоль по частям)
+local scriptExt = { "lua", "luau", "txt" }
+local function consoleScriptParts()
+	local parts = {}
+	for i = #Console.log, 1, -1 do
+		local m = Console.log[i].msg
+		if #m > 200 then break end
+		parts[#parts + 1] = m
+		if #parts >= 40 then break end
+	end
+	-- в обратном порядке: старые -> новые
+	local ordered = {}
+	for i = #parts, 1, -1 do ordered[#ordered + 1] = parts[i] end
+	return ordered
+end
+
+local function looksLikeCode(s)
+	if not s or #s < 3 then return false end
+	local hits = 0
+	for _, pat in ipairs({ "local ", "function", "game:GetService", "loadstring", "%(.*%)", "print%(", "Instance.new", "end$", "then$", "return " }) do
+		if s:lower():find(pat) then hits = hits + 1 end
+	end
+	return hits >= 1 and (#s > 12 or s:find("=") ~= nil)
+end
+
+local function glueCodeFromConsole()
+	local parts = consoleScriptParts()
+	local best = ""
+	local cur = ""
+	for _, p in ipairs(parts) do
+		local trial = cur .. p
+		if looksLikeCode(p) or looksLikeCode(trial) then
+			cur = trial
+		else
+			if #cur > #best then best = cur end
+			cur = ""
+		end
+	end
+	if #cur > #best then best = cur end
+	return best
+end
 
 ------------------------------------------------------------------ SIGNATURE HISANNO MONOCHROME TOAST NOTIFICATIONS
 local toasts = new("Frame", { ap = v2(1,0), p = UDim2.new(1,-16,0,16), s = u2o(300,380), bt = 1, z = 60 }, gui)
@@ -1373,7 +1484,6 @@ function showTab(id)
 end
 
 ------------------------------------------------------------------ HOME PAGE
-warn("[HISANNO] A:home")
 local home = newPage("Home")
 
 local wel = card(home, 0, 0, 608, 154, 15)
@@ -1674,11 +1784,10 @@ buildSectionPage("Visuals", "Visuals", {
 buildSectionPage("Automation", "Automation", {
 	{ id = "au_det",   t = "HISANNO User Detector",  d = "Alert if another HISANNO user is in this server", k = "toggle", def = true, fav = true, fn = function(v) State.peerDetect = v notify("HISANNO Detector: " .. (v and "ON" or "OFF")) end },
 	{ id = "au_hop",   t = "Server Hop",             d = "Switch to another public server of this game",    k = "btn",    bt = "Hop Now", fav = true, fn = serverHop },
-	{ id = "au_sys",   t = "System Message Test",    d = "Preview 'HISANNO System Message' (Hop / Cancel)", k = "btn",    bt = "Test Alert", fav = true, fn = function() showSystemMessage("HISANNO Peer") end },
 	{ id = "au_idle",  t = "Session Status Reminder", d = "Periodic toast notification on long sessions",   k = "toggle", def = false, fav = true, fn = function(v) notify("Session Reminder: " .. (v and "ON" or "OFF")) end },
 })
 
------------------------------------------------------------------- LIVE CHAT + HISANNO AI (v3.0.0)
+------------------------------------------------------------------ LIVE CHAT + HISANNO AI (v3.1.0)
 -- Live Chat: кросс-плейс чат только для пользователей HISANNO (свой бесплатный Cloudflare relay).
 -- HISANNO AI: личный ИИ-компаньон. Создаётся на клиенте -> виден ТОЛЬКО владельцу.
 ;(function()
@@ -2369,13 +2478,12 @@ buildSectionPage("Automation", "Automation", {
 		saveSetting("ai_look", AI.look)
 	end
 
-	warn("[HISANNO] B:aipage")
 local aiPage = newPage("HISANNO AI")
 	T(aiPage, "HISANNO AI", 20, 4, 0, 300, 30, F.black, C.txt)
 	T(aiPage, "личный компаньон · виден только тебе", 12, 320, 8, 300, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
 
 	local aiChatCard = card(aiPage, 0, 38, 560, 315, 15)
-	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 232), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, aiChatCard)
+	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 194), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, aiChatCard)
 	local aiLayout = new("UIListLayout", {
 		Padding = UDim.new(0, 7),
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -2401,14 +2509,33 @@ local aiPage = newPage("HISANNO AI")
 	end
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, aiLog)
 
-	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Напиши HISANNO Ai…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 252), s = u2o(442, 34), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
+	-- быстрые действия помощницы (в один тап): починить, консоль, код из консоли, скрин
+	local quickBar = new("Frame", { p = u2o(10, 208), s = u2o(540, 26), bt = 1, z = 4 }, aiChatCard)
+	local quickDefs = {
+		{ "Починить меня", "fix" },
+		{ "Консоль", "console" },
+		{ "Собрать код", "glue" },
+		{ "Запустить код", "run" },
+		{ "Скрин", "shot" },
+	}
+	local quickBtns = {}
+	for i, q in ipairs(quickDefs) do
+		local b = new("TextButton", {
+			tx = q[1], f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.inner,
+			p = u2o((i - 1) * 107, 0), s = u2o(100, 26), z = 5,
+		}, quickBar)
+		rnd(b, 8) rim(b, 1, 0.42)
+		quickBtns[q[2]] = b
+	end
+
+	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Напиши HISANNO Ai…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 240), s = u2o(442, 32), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
 	rnd(aiInput, 9) rim(aiInput, 1, 0.4)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, aiInput)
-	local aiSend = new("TextButton", { tx = "", ab = false, p = u2o(460, 252), s = u2o(90, 34), bg = C.pill, z = 4 }, aiChatCard)
+	local aiSend = new("TextButton", { tx = "", ab = false, p = u2o(460, 240), s = u2o(90, 32), bg = C.pill, z = 4 }, aiChatCard)
 	rnd(aiSend, 9)
 	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, aiSend)
-	T(aiSend, "Send →", 12, 0, 0, 90, 34, F.black, C.dark, AC, 5)
-	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 11, 10, 292, 540, 16, F.reg, C.sub, nil, 4)
+	T(aiSend, "Send →", 12, 0, 0, 90, 32, F.black, C.dark, AC, 5)
+	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 11, 10, 278, 540, 16, F.reg, C.sub, nil, 4)
 
 	local aiCtrl = card(aiPage, 570, 38, 260, 315, 15)
 	local aiStatus = T(aiCtrl, "Не призвана", 12, 12, 288, 236, 20, F.med, C.sub, nil, 5)
@@ -2450,10 +2577,14 @@ local aiPage = newPage("HISANNO AI")
 	end
 	refreshLookUI()
 
-	local speedRow = new("Frame", { p = u2o(10, 172), s = u2o(240, 38), bt = 1, z = 4 }, aiCtrl)
-	T(speedRow, "Скорость", 12, 0, 4, 70, 18, F.bold, C.txt)
+	-- «Помощница»: видит консоль, ловит ошибки и сама предлагает помощь
+	local helpRow = new("Frame", { p = u2o(10, 174), s = u2o(176, 28), bt = 1, z = 4 }, aiCtrl)
+	local helpLbl = T(helpRow, "Помощница", 12, 0, 0, 118, 28, F.bold, C.txt)
 
-	local memRow = new("Frame", { p = u2o(10, 212), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
+	local speedRow = new("Frame", { p = u2o(10, 204), s = u2o(240, 32), bt = 1, z = 4 }, aiCtrl)
+	T(speedRow, "Скорость", 12, 0, 0, 70, 32, F.bold, C.txt)
+
+	local memRow = new("Frame", { p = u2o(10, 238), s = u2o(240, 34), bt = 1, z = 4 }, aiCtrl)
 	T(memRow, "Память диалога", 12, 0, 0, 120, 40, F.bold, C.txt)
 
 	-- кнопки: «Забыть всё» (память), «Настроение» (характер/тон ответов)
@@ -2528,7 +2659,6 @@ local aiPage = newPage("HISANNO AI")
 	end
 
 	-- Образ берётся из LOOKS (переключается кнопками Lunar / Noir / Spirit).
-	local AI_DEBUG = {}
 	local function aiSkin() return LOOK.Skin end
 
 	local function buildAIDescription(withAccessories)
@@ -2591,39 +2721,34 @@ local aiPage = newPage("HISANNO AI")
 			bc.LeftArmColor3, bc.RightArmColor3 = aiSkin(), aiSkin()
 			bc.LeftLegColor3, bc.RightLegColor3 = aiSkin(), aiSkin()
 		end)
-		AI_DEBUG.skin = n
 	end
 
 	local function dressClothes(model)
 		local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or model:FindFirstChild("LowerTorso")
-		if not torso then AI_DEBUG.clothes = "no-torso" return end
+		if not torso then return end
 		for _, old in ipairs(torso:GetChildren()) do
 			if old:IsA("Shirt") or old:IsA("Pants") or old:IsA("ShirtGraphic") then old:Destroy() end
 		end
-		local ok1 = pcall(function()
+		pcall(function()
 			local sk = Instance.new("Shirt")
 			sk.ShirtTemplate = "rbxassetid://" .. tostring(LOOK.Shirt)
 			sk.Parent = torso
 		end)
-		local ok2 = pcall(function()
+		pcall(function()
 			local pn = Instance.new("Pants")
 			pn.PantsTemplate = "rbxassetid://" .. tostring(LOOK.Pants)
 			pn.Parent = torso
 		end)
-		AI_DEBUG.clothes = (ok1 and ok2) and true or "err"
 	end
 
 	local function applyAIOutfit(model, hum)
 		if not hum then return false end
-		AI_DEBUG = {}
 		local okFull = false
 		-- Модель уже создана из этого описания, повторный ApplyDescription - лишний сетевой
 		-- вызов и риск краша на мобильных. Пропускаем.
 		okFull = (hum.RigType == Enum.HumanoidRigType.R15)
-		AI_DEBUG.desc = okFull
 		paintSkin(model)
 		dressClothes(model)
-		if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 		return okFull
 	end
 
@@ -2636,22 +2761,12 @@ local aiPage = newPage("HISANNO AI")
 		return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
 	end
 
-	local function trace(step)
-		if getgenv then getgenv().HISANNO_AI_STEP = step end
-		pcall(function()
-			if writefile then writefile("hisanno_ai_step.txt", tostring(step)) end
-		end)
-	end
-
 	spawnAI = function()
-		trace("1:start")
 		destroyAI()
 		setAIStatus("Призываю…")
 		task.spawn(function()
 			task.wait(0.15)
-			trace("2:building")
 			local ok, model = pcall(makeAIModel)
-			trace("3:modelCreated")
 			if (not ok or not model) then
 				ok, model = pcall(function()
 					return Players:CreateHumanoidModelFromUserId(LP.UserId)
@@ -2664,7 +2779,6 @@ local aiPage = newPage("HISANNO AI")
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
 
-			trace("4:naming")
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
 			local root = model:FindFirstChild("HumanoidRootPart")
@@ -2794,11 +2908,8 @@ local aiPage = newPage("HISANNO AI")
 					end
 				end
 				if AI.tracks.idle then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
-				AI_DEBUG.anims = report
-				if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
-			end)
+					end)
 
-			trace("5:parenting")
 			-- в экзекьюторе модель должна жить там, куда игрок реально смотрит:
 			-- Workspace может быть заменён игрой (несколько Workspace), поэтому берём текущий
 			model.Parent = WS
@@ -2808,7 +2919,6 @@ local aiPage = newPage("HISANNO AI")
 
 			AI.model, AI.hum, AI.root = model, hum, root
 			if getgenv then getgenv().HISANNO_AI_MODEL = model end
-			trace("6:ready")
 			local parts = 0
 			for _, d in ipairs(model:GetDescendants()) do
 				if d:IsA("BasePart") then parts += 1 end
@@ -2943,15 +3053,215 @@ local aiPage = newPage("HISANNO AI")
 		end)
 	end
 
+	-- ================= ПОМОЩНИЦА: ИНСТРУМЕНТЫ (v3.1) =================
+	local MOODS, MOOD_BY_KEY -- заполняются ниже, в блоке «ХАРАКТЕР»
+	-- HISANNO Ai теперь умеет работать руками: лечить аватар, отключать чужие скрипты,
+	-- телепортировать к игроку, склеивать код из консоли и запускать его.
+	local function myHumanoid()
+		local ch = LP.Character
+		return ch and ch:FindFirstChildOfClass("Humanoid"), ch
+	end
+
+	local function codeFromConsole()
+		return glueCodeFromConsole()
+	end
+
+	local function fixAvatar()
+		local hum, ch = myHumanoid()
+		if not hum or not ch then return "Персонаж не загружен — подожди секунду ♡" end
+		local n = 0
+		for _, p in ipairs(ch:GetDescendants()) do
+			if p:IsA("BasePart") then
+				pcall(function() p.Anchored = false end)
+				pcall(function() p.CanCollide = (p.Name == "HumanoidRootPart") or (p.Name:find("Torso") ~= nil) or (p.Name:find("Leg") ~= nil) or (p.Name:find("Foot") ~= nil) or (p.Name == "Head") end)
+				n += 1
+			end
+		end
+		pcall(function() hum.PlatformStand = false end)
+		pcall(function() hum.Sit = false end)
+		pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+		pcall(function() hum.WalkSpeed = 16 hum.JumpPower = 50 end)
+		return "Готово ♡ Починила аватар: " .. n .. " частей вернула в строй. Ходи, прыгай."
+	end
+
+	local function stopOtherScripts()
+		local removed, n = {}, 0
+		-- убираем чужие/вредные скрипты, которые часто «ловят» игрока (только клиентские, только в персонаже и PlayerGui)
+		for _, root in ipairs({ LP.Character, LP:FindFirstChild("PlayerGui"), LP:FindFirstChild("PlayerScripts") }) do
+			if root then
+				for _, d in ipairs(root:GetDescendants()) do
+					if d:IsA("LocalScript") or d:IsA("Script") then
+						local nm = d.Name:lower()
+						if nm:find("hack") or nm:find("anti") or nm:find("trap") or nm:find("kill") or nm:find("freeze") or nm:find("lag") or nm:find("crash") then
+							pcall(function() d.Disabled = true end)
+							pcall(function() table.insert(removed, d.Name) end)
+							n += 1
+						end
+					end
+				end
+			end
+		end
+		if n == 0 then return "Подозрительных скриптов не нашла — всё чисто ✧" end
+		return "Обезвредила " .. n .. " скрипт(ов): " .. table.concat(removed, ", "):sub(1, 120)
+	end
+
+	local function teleportTo(name)
+		local target
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LP and (plr.Name:lower():find(tostring(name):lower(), 1, true) or plr.DisplayName:lower():find(tostring(name):lower(), 1, true)) then
+				target = plr
+				break
+			end
+		end
+		if not target then return "Не нашла игрока «" .. tostring(name) .. "» на сервере ✧" end
+		local ch, tch = LP.Character, target.Character
+		local head, thead = ch and ch:FindFirstChild("HumanoidRootPart"), tch and tch:FindFirstChild("HumanoidRootPart")
+		if not head or not thead then return "Не смогла перейти — персонаж ещё грузится." end
+		ch:PivotTo(thead.CFrame * CFrame.new(0, 0, -4))
+		return "Я рядом с " .. target.Name .. " ♡ (телепорт)"
+	end
+
+	local function runCode(code, label)
+		if not code or code == "" then return "Кода нет — нечего запускать." end
+		if type(loadstring) ~= "function" then return "Экзекьютор не даёт loadstring — выполнить код не смогу ✧" end
+		local fn, err = loadstring(code, label or "hisanno_ai")
+		if not fn then return "Код не компилируется: " .. tostring(err):sub(1, 160) end
+		local ok, err2 = pcall(fn)
+		if not ok then return "Запустила, но внутри ошибка: " .. tostring(err2):sub(1, 160) end
+		return "Код выполнен ♡" .. (label and (" (" .. label .. ")") or "")
+	end
+
+	-- LLM с инструментами (function calling). Если бэкенд не умеет tools — откатываемся на обычный чат.
+	local AI_TOOLS = {
+		{
+			type = "function",
+			["function"] = {
+				name = "fix_avatar",
+				description = "Починить аватар игрока: снять застревание/anchored, вернуть скорость и прыжок, поднять после ragdoll.",
+				parameters = { type = "object", properties = {}, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "run_console_code",
+				description = "Склеить код из консоли (части, которые кидали по отдельности) и выполнить его. Вызывай, когда игрок просит запустить код/скрипт из консоли.",
+				parameters = {
+					type = "object",
+					properties = {
+						code = { type = "string", description = "Готовый Lua-код. Если пусто — будет склеен из консоли." },
+					},
+					required = {},
+				},
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "read_console",
+				description = "Прочитать последние строки консоли (print/warn/ошибки). Вызывай, когда игрок спрашивает про ошибки или консоль.",
+				parameters = {
+					type = "object",
+					properties = { lines = { type = "integer", description = "Сколько последних строк, 10-80" } },
+					required = {},
+				},
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "teleport_to_player",
+				description = "Телепортировать игрока к другому игроку по части ника.",
+				parameters = {
+					type = "object",
+					properties = { name = { type = "string", description = "Ник или часть ника" } },
+					required = { "name" },
+				},
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "stop_suspicious_scripts",
+				description = "Отключить подозрительные скрипты в персонаже/PlayerGui (anti, freeze, lag, trap, kill...).",
+				parameters = { type = "object", properties = {}, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "set_ai_speed",
+				description = "Изменить скорость компаньона (8-30).",
+				parameters = {
+					type = "object",
+					properties = { speed = { type = "integer", description = "Скорость 8..30" } },
+					required = { "speed" },
+				},
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "set_ai_mood",
+				description = "Сменить настроение компаньона.",
+				parameters = {
+					type = "object",
+					properties = { mood = { type = "string", enum = { "playful", "calm", "happy", "sleepy" } } },
+					required = { "mood" },
+				},
+			},
+		},
+	}
+
+	local function runTool(name, args)
+		args = args or {}
+		if name == "fix_avatar" then return fixAvatar()
+		elseif name == "run_console_code" then
+			local code = args.code
+			if type(code) ~= "string" or code == "" then code = codeFromConsole() end
+			return runCode(code, "ai/console")
+		elseif name == "read_console" then
+			local n = math.clamp(tonumber(args.lines) or 40, 10, 80)
+			return consoleText(n)
+		elseif name == "teleport_to_player" then return teleportTo(args.name or "")
+		elseif name == "stop_suspicious_scripts" then return stopOtherScripts()
+		elseif name == "set_ai_speed" then
+			AI.speed = math.clamp(tonumber(args.speed) or 14, 8, 30)
+			if AI.hum then AI.hum.WalkSpeed = AI.speed end
+			return "Скорость компаньона: " .. AI.speed
+		elseif name == "set_ai_mood" then
+			local m = MOOD_BY_KEY[tostring(args.mood or ""):lower()]
+			if not m then return "Не знаю такого настроения." end
+			AI.mood = m.key
+			return "Настроение: " .. m.label
+		end
+		return "Неизвестный инструмент: " .. tostring(name)
+	end
+
+	-- Как помощница видит мир (в промпте): консоль, ошибка, код из консоли, окружение.
+	local function visionBlock()
+		local bits = {}
+		local lastErr = consoleLastError()
+		if lastErr then bits[#bits + 1] = "Последняя ошибка в консоли (" .. lastErr.time .. "): " .. lastErr.msg:sub(1, 180) end
+		local recent = consoleText(6)
+		if recent ~= "" then bits[#bits + 1] = "Последние строки консоли:\n" .. recent:sub(1, 700) end
+		local glued = codeFromConsole()
+		if glued ~= "" and #glued > 8 then bits[#bits + 1] = "Похоже, в консоль кидали код по частям. Склеенный вариант:\n" .. glued:sub(1, 500) end
+		local hum = myHumanoid()
+		if hum then bits[#bits + 1] = "Здоровье: " .. math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth) .. ", WalkSpeed: " .. math.floor(hum.WalkSpeed) end
+		if #bits == 0 then return "" end
+		return "\nЧто ты сейчас видишь (консоль и игрок):\n- " .. table.concat(bits, "\n- ")
+	end
+
 	-- ================= ХАРАКТЕР / НАСТРОЕНИЕ =================
 	-- Тон ответов. Персона одна, но подача меняется — как у живого компаньона.
-	local MOODS = {
+	MOODS = {
 		{ key = "playful", label = "Игривое",   tone = "Ты в игривом настроении: шути, подкалывай по-доброму, используй эмодзи ♡ и ✧." },
 		{ key = "calm",    label = "Спокойное", tone = "Ты спокойна и мягка, говори медленно и уютно, как перед сном." },
 		{ key = "happy",   label = "Весёлое",   tone = "Ты очень рада разговору, отвечай бодро и с восклицаниями." },
 		{ key = "sleepy",  label = "Сонное",    tone = "Ты сонная: зеваешь, говоришь тихо, иногда путаешь слова, но остаёшься собой." },
 	}
-	local MOOD_BY_KEY = {}
+	MOOD_BY_KEY = {}
 	for _, m in ipairs(MOODS) do MOOD_BY_KEY[m.key] = m end
 	if not MOOD_BY_KEY[AI.mood] then AI.mood = "playful" end
 
@@ -3065,59 +3375,175 @@ local aiPage = newPage("HISANNO AI")
 	end
 
 	-- ================= ОТПРАВКА ЗАПРОСА =================
+	-- Помощница включена? (видит консоль, ловит ошибки, умеет работать руками)
+	local assistOn = (loadSetting("ai_assist") ~= "0")
+	local function saveAssist(v)
+		assistOn = v
+		saveSetting("ai_assist", v and "1" or "0")
+		if v then
+			consoleInstall()
+			if helpLbl then helpLbl.Text = "Помощница: вкл" end
+			notify("Помощница включена: вижу консоль и помогу с кодом ♡", true)
+		else
+			if helpLbl then helpLbl.Text = "Помощница: выкл" end
+			notify("Помощница выключена", true)
+		end
+	end
+
+	-- Быстрые команды помощницы (работают даже без сети и без лимита API):
+	-- «почини меня», «что в консоли», «собери код», «запусти код», «телепорт к Nick», «стоп скрипты»
+	local function localIntent(text)
+		local t = tostring(text or ""):lower()
+		if t:find("почин") or t:find("застрял") or t:find("не двига") or t:find("рага") then return fixAvatar() end
+		if (t:find("запусти") or t:find("выполни") or t:find("run")) and (t:find("код") or t:find("скрипт") or t:find("console") or t:find("консол")) then
+			local code = codeFromConsole()
+			if code == "" then return "В консоли нет кода для запуска — скинь кусочки, я склею ♡" end
+			return runCode(code, "console")
+		end
+		if t:find("собери") or t:find("склей") or (t:find("код") and t:find("консол")) then
+			local code = codeFromConsole()
+			if code == "" then return "Кода в консоли пока не вижу ✧" end
+			return "Склеила (" .. #code .. " символов):\n" .. code:sub(1, 400)
+		end
+		if t:find("консол") or t:find("ошибк") or t:find("error") then
+			local txt = consoleText(12)
+			if txt == "" then return "Консоль чистая, ошибок нет ♡" end
+			return "Консоль:\n" .. txt:sub(1, 500)
+		end
+		if t:find("телепорт") or t:find("перенеси") or t:find("к игроку") then
+			local name = tostring(text):match("[Кк] ([%w_]+)") or tostring(text):match("к%s+([%w_]+)") or ""
+			return teleportTo(name)
+		end
+		if t:find("стоп скрипт") or t:find("убери скрипт") or t:find("подозрит") then return stopOtherScripts() end
+		return nil
+	end
+
+	local function buildMessages(text)
+		local moodTone = (MOOD_BY_KEY[AI.mood] or MOODS[1]).tone
+		local sys = AI_SYSTEM
+			.. "\nСейчас " .. moodTone
+			.. memoryBlock()
+			.. visionBlock()
+			.. "\nТы — помощница рядом с игроком: можешь прочитать консоль, починить аватар, склеить и запустить код из консоли, телепортировать к игроку, отключить подозрительные скрипты. Если просят действие — вызывай инструмент, не пересказывай код словами."
+			.. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "."
+		local msgs = { { role = "system", content = sys } }
+		for _, m in ipairs(AI.history) do table.insert(msgs, m) end
+		return msgs
+	end
+
+	local function finalizeAnswer(answer, offline, isAuto, text)
+		AI.busy = false
+		answer = sanitizeIdentity(tostring(answer))
+		table.insert(AI.history, { role = "assistant", content = answer })
+		while #AI.history > 8 do table.remove(AI.history, 1) end
+		saveHistory()
+		addAIMsg("ai", answer)
+		showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
+		setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
+		if offline then addAIMsg("sys", "· без сети: отвечаю сама, память и инструменты работают") end
+		if not win.Visible and not isAuto then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
+	end
+
 	local function askAI(text, isAuto)
 		if AI.busy then if not isAuto then notify("HISANNO Ai ещё думает…") end return end
-		local now = os.clock()
-		if not isAuto and AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
-			notify("Подожди " .. math.ceil(CFG.AI.Cooldown - (now - AI.lastAsk)) .. " сек ♡")
-			return
+		if not isAuto then
+			local now = os.clock()
+			if AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
+				notify("Подожди " .. math.ceil(CFG.AI.Cooldown - (now - AI.lastAsk)) .. " сек ♡")
+				return
+			end
+			AI.lastAsk = now
 		end
 		AI.busy = true
-		AI.lastAsk = now
 		if not isAuto then aiInput.Text = "" end
 		addAIMsg("you", text)
 		showBubble("…", 60)
 		setAIStatus("Думает…")
 		rememberFrom(text)
+		if assistOn then
+			local intentResult = localIntent(text)
+			if intentResult then
+				AI.busy = false
+				table.insert(AI.history, { role = "user", content = text })
+				addAIMsg("ai", intentResult)
+				showBubble(tostring(intentResult):sub(1, 120), 7)
+				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
+				return
+			end
+		end
 		task.spawn(function()
 			table.insert(AI.history, { role = "user", content = text })
 			while #AI.history > 8 do table.remove(AI.history, 1) end
-			local moodTone = (MOOD_BY_KEY[AI.mood] or MOODS[1]).tone
-			local sys = AI_SYSTEM
-				.. "\nСейчас " .. moodTone
-				.. memoryBlock()
-				.. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "."
-			local msgs = { { role = "system", content = sys } }
-			for _, m in ipairs(AI.history) do table.insert(msgs, m) end
+			local msgs = buildMessages(text)
+			-- 1) пытаемся с инструментами
 			local res = httpRequest({
 				Url = CFG.AI.API,
 				Method = "POST",
 				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, max_tokens = 220 }),
+				Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, tools = AI_TOOLS, tool_choice = "auto", max_tokens = 400 }),
 			})
-			local answer
+			local data
 			if res and res.StatusCode == 200 and type(res.Body) == "string" then
-				local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
-				if okJ and type(data) == "table" and data.choices and data.choices[1] and data.choices[1].message then
-					answer = data.choices[1].message.content
+				local okJ, d = pcall(function() return HttpService:JSONDecode(res.Body) end)
+				if okJ and type(d) == "table" then data = d end
+			end
+			local msg = data and data.choices and data.choices[1] and data.choices[1].message
+			local answer
+			-- 2) цикл инструментов (макс 3 шага)
+			if type(msg) == "table" and type(msg.tool_calls) == "table" and #msg.tool_calls > 0 then
+				table.insert(msgs, { role = "assistant", content = msg.content or "", tool_calls = msg.tool_calls })
+				for step = 1, 3 do
+					local any = false
+					for _, call in ipairs(msg.tool_calls) do
+						local fname = call["function"] and call["function"].name
+						local args = {}
+						pcall(function() args = HttpService:JSONDecode(call["function"].arguments or "{}") end)
+						local out = runTool(fname, args)
+						addAIMsg("sys", "· " .. tostring(fname) .. ": " .. tostring(out):sub(1, 130))
+						table.insert(msgs, { role = "tool", tool_call_id = call.id, content = tostring(out) })
+						any = true
+					end
+					if not any then break end
+					local res2 = httpRequest({
+						Url = CFG.AI.API,
+						Method = "POST",
+						Headers = { ["Content-Type"] = "application/json" },
+						Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, max_tokens = 260 }),
+					})
+					if not (res2 and res2.StatusCode == 200 and type(res2.Body) == "string") then break end
+					local okJ2, d2 = pcall(function() return HttpService:JSONDecode(res2.Body) end)
+					if not (okJ2 and type(d2) == "table") then break end
+					local m2 = d2.choices and d2.choices[1] and d2.choices[1].message
+					if type(m2) == "table" and type(m2.content) == "string" and m2.content ~= "" then
+						answer = m2.content
+						break
+					end
+					break
+				end
+			elseif type(msg) == "table" and type(msg.content) == "string" and msg.content ~= "" then
+				answer = msg.content
+			end
+			-- 3) откат: инструменты не поддержаны -> обычный чат
+			if type(answer) ~= "string" or answer == "" then
+				local res3 = httpRequest({
+					Url = CFG.AI.API,
+					Method = "POST",
+					Headers = { ["Content-Type"] = "application/json" },
+					Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = buildMessages(text), max_tokens = 220 }),
+				})
+				if res3 and res3.StatusCode == 200 and type(res3.Body) == "string" then
+					local okJ3, d3 = pcall(function() return HttpService:JSONDecode(res3.Body) end)
+					if okJ3 and type(d3) == "table" and d3.choices and d3.choices[1] and d3.choices[1].message then
+						answer = d3.choices[1].message.content
+					end
 				end
 			end
-			-- оффлайн-запас: сеть упала / лимит — отвечаем локально, чтобы компаньон не «умирал»
 			local offline = false
-			if not (type(answer) == "string" and answer ~= "") then
+			if type(answer) ~= "string" or answer == "" then
 				answer = localReply(text)
 				offline = true
 			end
-			AI.busy = false
-			answer = sanitizeIdentity(answer)
-			table.insert(AI.history, { role = "assistant", content = answer })
-			while #AI.history > 8 do table.remove(AI.history, 1) end
-			saveHistory()
-			addAIMsg("ai", answer)
-			showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
-			setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
-			if offline then addAIMsg("sys", "· без сети: отвечаю сама, память работает") end
-			if not win.Visible and not isAuto then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
+			finalizeAnswer(answer, offline, isAuto, text)
 		end)
 	end
 
@@ -3132,37 +3558,18 @@ local aiPage = newPage("HISANNO AI")
 			notify("HISANNO Ai убрана", true)
 		end
 	end
+	-- первый запуск: сразу показываем, что помощница на месте
 	moonSwitch(summonRow, false, setSummoned)
-
-	-- функции на случай, если переключатель не нажимается
-	if getgenv then
-		getgenv().HISANNO_SUMMON_AI = function()
-			warn("[HISANNO] SUM2")
-			setSummoned(true)
-		end
-		getgenv().HISANNO_DISMISS_AI = function() setSummoned(false) end
-		-- маркер: если он есть, секция AI точно выполнилась до этого места
-		warn("[HISANNO] C:ready")
-getgenv().HISANNO_AI_READY = true
+	if not loadSetting("ai_launched") then
+		saveSetting("ai_launched", "1")
+		task.spawn(function() task.wait(3) if alive then spawnAI() State.aiSummoned = true end end)
 	end
+
+	-- ручное управление из консоли экзекьютора (не тест, а удобство):
+	-- HISANNO_AI.summon() / HISANNO_AI.dismiss() / HISANNO_AI.ask("привет")
 	if getgenv then
-		getgenv().HISANNO_AI_DIAG = function()
-			local parts = 0
-			local m = getgenv().HISANNO_AI_MODEL
-			if m and m.Parent then
-				for _, d in ipairs(m:GetDescendants()) do
-					if d:IsA("BasePart") then parts = parts + 1 end
-				end
-			end
-			print("--- HISANNO AI ---")
-			print("ready       :", getgenv().HISANNO_AI_READY)
-			print("summoned    :", State.aiSummoned)
-			print("step        :", getgenv().HISANNO_AI_STEP)
-			print("model exists:", m ~= nil)
-			print("model parent:", m and tostring(m.Parent and m.Parent.Name))
-			print("parts       :", parts)
-			print("status text :", aiStatus.Text)
-		end
+		getgenv().HISANNO_AI_SUMMON = function() setSummoned(true) end
+		getgenv().HISANNO_AI_DISMISS = function() setSummoned(false) end
 	end
 	moonSwitch(followRow, true, function(v)
 		AI.follow = v
@@ -3190,6 +3597,7 @@ getgenv().HISANNO_AI_READY = true
 
 	-- кнопка «Настроение»: цикл по Moods
 	local function moodLabel()
+		if not MOODS then return "—" end
 		return (MOOD_BY_KEY[AI.mood] or MOODS[1]).label
 	end
 	moodBtn.Text = "Настроение"
@@ -3207,6 +3615,104 @@ getgenv().HISANNO_AI_READY = true
 	end
 	if MOOD_BY_KEY[loadSetting("ai_mood") or ""] then AI.mood = loadSetting("ai_mood") end
 	moodBtn.Activated:Connect(function() applyMood(1) end)
+
+	-- ================= ПОМОЩНИЦА: UI-ХУКИ (v3.1) =================
+	moonSwitch(helpRow, assistOn, function(v) saveAssist(v) end)
+	helpLbl.Text = "Помощница: " .. (assistOn and "вкл" or "выкл")
+	if assistOn then consoleInstall() end
+
+	local function assistantSay(msg)
+		msg = tostring(msg)
+		addAIMsg("ai", msg)
+		showBubble(msg, 7)
+	end
+
+	quickBtns.fix.Activated:Connect(function() assistantSay(fixAvatar()) end)
+
+	quickBtns.console.Activated:Connect(function()
+		local txt = consoleText(20)
+		assistantSay(txt == "" and "Консоль пока пустая ✧" or ("Консоль:\n" .. txt:sub(1, 620)))
+	end)
+
+	quickBtns.glue.Activated:Connect(function()
+		local code = codeFromConsole()
+		if code == "" then assistantSay("Не вижу кода в консоли — скинь его, я склею сама ♡") return end
+		assistantSay("Склеила из консоли (" .. #code .. " символов):\n" .. code:sub(1, 520))
+	end)
+
+	quickBtns.run.Activated:Connect(function()
+		local code = codeFromConsole()
+		if code == "" then assistantSay("Сначала нужен код в консоли — или скажи мне «запусти код» ♡") return end
+		assistantSay(runCode(code, "quick"))
+	end)
+
+	quickBtns.shot.Activated:Connect(function()
+		quickBtns.shot.Text = "…"
+		task.spawn(function()
+			local ok, res = pcall(function()
+				local fn = screenshot or (syn and syn.screenshot) or (getgenv and getgenv().screenshot)
+				if type(fn) ~= "function" then error("нет функции screenshot в экзекьюторе") end
+				local img = fn()
+				if _writefile and type(img) == "string" then
+					_writefile("hisanno_shot_" .. tostring(os.time()) .. ".png", img)
+				end
+				return #tostring(img)
+			end)
+			quickBtns.shot.Text = "Скрин"
+			if ok then assistantSay("Скрин снят (" .. tostring(res) .. " байт) ♡")
+			else assistantSay("Экзекьютор не умеет скриншоты — это ограничение, не моя вина ✧") end
+		end)
+	end)
+
+	-- Слежка за консолью: заметила ошибку -> мягкая подсказка (без спама и без запросов к API)
+	task.spawn(function()
+		local seenUpTo = #Console.log
+		local hinted = {}
+		while alive do
+			task.wait(2)
+			if assistOn then
+				local n = #Console.log
+				if n > seenUpTo then
+					for i = seenUpTo + 1, n do
+						local l = Console.log[i]
+						if l.k == "error" and #l.msg > 8 then
+							local key = l.msg:sub(1, 50)
+							if not hinted[key] and (os.clock() - (AI.lastHint or 0)) > 25 then
+								hinted[key] = true
+								AI.lastHint = os.clock()
+								local short = l.msg:gsub("\n", " "):sub(1, 90)
+								assistantSay("Вижу ошибку: " .. short .. "\nСкажи «почини» — разберусь ♡")
+							end
+						end
+					end
+				end
+				seenUpTo = n
+				if #Console.log < seenUpTo then seenUpTo = #Console.log end
+			end
+		end
+	end)
+
+	-- API для консоли экзекьютора: HISANNO_AI.ask("...") / .fix() / .console() / .run(code)
+	if getgenv then
+		getgenv().HISANNO_AI = {
+			ask = function(t) askAI(tostring(t), true) end,
+			fix = fixAvatar,
+			["console"] = function(n) return consoleText(n or 40) end,
+			glue = codeFromConsole,
+			run = function(code) return runCode(tostring(code or ""), "api") end,
+			help = function(v) saveAssist(v ~= false) end,
+			summon = function() setSummoned(true) end,
+			dismiss = function() setSummoned(false) end,
+		}
+		if type(getgenv().HISANNO_UNLOAD) == "function" then
+			local baseUnload = getgenv().HISANNO_UNLOAD
+			getgenv().HISANNO_UNLOAD = function()
+				pcall(consoleUninstall)
+				getgenv().HISANNO_AI = nil
+				pcall(baseUnload)
+			end
+		end
+	end
 
 	-- Реакция на чат: подписываемся на сообщения вокруг и изредка комментируем.
 	if reactRow then
@@ -3307,7 +3813,9 @@ addRow(sList, 2, { t = "HISANNO User Detector",   d = "Popup if 2+ HISANNO users
 addRow(sList, 3, { t = "UI Scale",                d = "Auto-fits Phone / Tablet / PC screen",             k = "drop",   v = "Auto", opts = { "Auto", "85%", "100%", "115%" }, fn = function(v) State.scale = v updateScale() end })
 addRow(sList, 4, { t = "Collapse to H Logo [X]",  d = "Turn window into draggable rounded-square H icon", k = "btn",    bt = "H Icon", fn = collapseToHLogo })
 addRow(sList, 5, { t = "Minimize to Top Bar [–]", d = "Collapse menu into top-center FPS & Ping island",  k = "btn",    bt = "Top Bar", fn = minimizeToPill })
-addRow(sList, 6, { t = "Test System Message",     d = "Open HISANNO System Message (Hop / Cancel)",       k = "btn",    bt = "Open", fn = function() showSystemMessage("HISANNO Peer") end })
+addRow(sList, 6, { t = "Console Capture",          d = "Let HISANNO Ai see print/warn/errors in the console", k = "toggle", def = true, fn = function(v)
+		if v then consoleInstall() else consoleUninstall() end
+	end })
 addRow(sList, 7, { t = "Menu Toggle Key (PC)",    d = "Keyboard shortcut to collapse/restore HISANNO",    k = "drop",   v = "RightShift", opts = { "RightShift", "RightControl", "Insert", "M", "K" }, fn = function(v) CFG.Key = v end })
 addRow(sList, 8, { t = "Announcement Duration",  d = "How long the owner announcement stays on screen",  k = "drop",   v = tostring(math.floor(ANN_DURATION)) .. "s", opts = { "4s", "6s", "8s", "10s", "15s", "20s", "30s" }, fn = function(v) ANN_DURATION = tonumber((v:gsub("s", ""))) or 8 saveSetting("ann_secs", tostring(math.floor(ANN_DURATION))) end })
 addRow(sList, 9, { t = "Unload " .. CFG.Name,     d = "Completely removes the interface from screen",     k = "btn",    bt = "Unload", fn = unload })
@@ -3320,8 +3828,9 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• HISANNO AI v3: 3 looks (Lunar / Noir / Spirit), moods, long-term memory (survives restart),\n" ..
-	"  looks at you, reacts to the server chat, and answers even offline. Visible only to you.\n" ..
+	"• HISANNO AI v3.1: assistant by your side — 3 looks, moods, long-term memory that survives\n" ..
+	"  restart, sees the console, glues split code from console and runs it, fixes your avatar,\n" ..
+	"  teleports you, disables suspicious scripts. Quick buttons + HISANNO_AI API in console.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
 	"• Press [–] to collapse HISANNO into the Top-Center FPS & Ping Island.\n" ..
 	"• Automatic HISANNO Peer Detector: alerts you with Hop / Cancel when 2+ HISANNO users share a server!\n\n" ..
@@ -3329,6 +3838,5 @@ local bd = T(abC,
 	14, 28, 104, 740, 220, F.reg, C.txt, nil, 5)
 bd.TextWrapped, bd.TextYAlignment, bd.LineHeight = true, Enum.TextYAlignment.Top, 1.35
 
-warn("[HISANNO] D:showtab")
 showTab("Home")
 notify(CFG.Name .. " v" .. CFG.Ver .. " ready ♡", true)
