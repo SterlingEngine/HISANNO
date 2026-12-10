@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.3.1
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.4.0
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -12,6 +12,33 @@ Pure monochrome dark anime UI hub for **Mobile / Tablet / PC**:
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANNO/main/HISANNO_UI.lua"))()
 ```
+
+---
+
+## 🆕 v3.4.0 — анонсы, коды в одном сообщении и АВТО-ДАМП
+
+### 📢 Теперь ловит именно анонсы
+- Подписка на **все** RemoteEvent'ы из `ReplicatedStorage`, похожие на анонсы
+  (`RE_Announcement`, `announce`, `broadcast`, `message`, `promo`, `code`, `reward`…)
+  → любой присланный текст идёт в общий поток.
+- `SetCore("SendNotification")`, Legacy Chat, все каналы `TextChatService`.
+- **Текстовые баннеры на экране** (`TextLabel` с именем вроде `Announcement`) — читаем смену `Text`,
+  потому что анонс часто рисуется в GUI, а не пишется в чат.
+
+### 🧠 Коды одним сообщением
+Раньше код должен был идти отдельным словом. Теперь из одного текста вытаскиваются все коды:
+`USE CODE: VAR, VOR, VIR` → `VAR → VOR → VIR`; `New codes! Use code VAR or VOR and VIR` → те же три.
+Мусор (`ANNOUNCEMENT`, `and`, `or`, `hello guys`, `reward`) отсекается словарём.
+
+### 🔎 Авто-дамп
+Кнопка **«Дамп анонсов»** в Code Sniper: сканирует `ReplicatedStorage` и `PlayerGui` и показывает,
+куда игра присылает анонсы (`RemoteEvent  ReplicatedStorage.Packages.Net.RE_Announcement` и т.п.),
+пишет количество найденных объектов и путь. Именно этот путь потом слушает ИИ.
+
+### 🎛 UI
+- В очереди кодов показывается **последний анонс/фраза** («анонс: …»), а не только слова.
+- Добавлено ручное поле **«Ввести код вручную → в поле»**.
+- Поле кода: авто-поиск TextBox → ручной выбор → запоминается (`fieldOverride`).
 
 ---
 
