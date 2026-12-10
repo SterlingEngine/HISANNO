@@ -1,5 +1,5 @@
--- HISANNO | Monochrome Lunar UI Hub v2.6.0 (Mobile / Tablet / PC Edition)
--- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion • Lunar Toasts • Obsidian Buttons • Multi-User System Message (Hop / Cancel)
+-- HISANNO | Monochrome Lunar UI Hub v3.3.1 (Mobile / Tablet / PC Edition)
+-- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
 
@@ -68,7 +68,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "2.6.0",
+	Ver     = "3.3.1",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -527,6 +527,12 @@ local function icon(par, k, x, y, sz, col, z)
 		rnd(b, 5) stk(b, col, 1.6)
 		B(fb, u2s(.32,.74), u2s(.18,.18), col, 45, 1, z)
 		for i = 1, 3 do B(b, u2s(.24 + (i-1)*.26, .5), u2o(2.6, 2.6), col, 0, 99, z) end
+	elseif k == "Star" then
+		-- четырёхлучевая звезда-снайпер (монохромная, без глифов)
+		local c = B(fb, u2s(.5,.5), u2s(.62,.62), col, 45, 2, z, v2(.5,.5))
+		B(fb, u2s(.5,.5), u2s(.18,.18), C.card, 0, 99, z+1, v2(.5,.5)).Name = "Cut"
+		B(fb, u2s(.5,.5), u2s(.86,.10), col, 0, 1, z, v2(.5,.5))
+		B(fb, u2s(.5,.5), u2s(.10,.86), col, 0, 1, z, v2(.5,.5))
 	elseif k == "AI" then
 		-- Crescent moon + sparkle (HISANNO AI companion)
 		B(fb, u2s(.40,.56), u2s(.70,.70), col, 0, 99, z)
@@ -630,9 +636,617 @@ local State = {
 	liveChat = true,
 	aiSummoned = false,
 	scale = "Auto",
-	favs = { gp_ready = true, bl_ind = true, mv_hud = true, vs_lunar = true, au_det = true },
+	favs = { gp_ready = true, bl_ind = true, mv_hud = true, vs_lunar = true, au_det = true, au_hop = true },
 	favOnly = false,
 }
+
+------------------------------------------------------------------ PRESENCE EYE (v3.2)
+-- HISANNO Ai «видит» плейс, а не только свой консоль:
+--  • чат игры через TextChatService (все каналы) + legacy Chat
+--  • анонсы/объявления места (OnMessage/SetCore/SendNotification через хуки)
+--  • консоль (print/warn/LogService) — оставляем, но как второстепенное
+--  • детект «кодов», которые кидают по частям: USE CODE ... , VAR / VOR / BRO / PROMO ...
+local Console = { log = {}, max = 200, hooks = {}, origPrint = print, origWarn = warn }
+local ChatFeed = { msgs = {}, max = 120, hooks = {}, seen = {}, polling = false }
+local CODE_WORDS = { "code", "promo", "promocode", "reward", "gift", "redeem", "код", "промо", "подарок" }
+local FUNCTION_WORDS = { "use code", "enter code", "redeem code", "use the code", "введи код", "используй код", "активируй код" }
+
+local function nowStamp() return os.date("%H:%M:%S") end
+
+local function consolePush(kind, text)
+	local line = { k = kind, t = os.clock(), time = nowStamp(), msg = tostring(text or "") }
+	Console.log[#Console.log + 1] = line
+	while #Console.log > Console.max do table.remove(Console.log, 1) end
+	for _, fn in ipairs(Console.hooks) do pcall(fn, line) end
+	return line
+end
+
+-- ---------- ЧАТ ПЛЕЙСА ----------
+local function chatPush(author, text, channel)
+	text = tostring(text or "")
+	if #text == 0 or ChatFeed.seen[text] then return end
+	ChatFeed.seen[text] = true
+	local line = { who = tostring(author or "?"), msg = text, time = nowStamp(), ch = channel or "chat", t = os.clock() }
+	ChatFeed.msgs[#ChatFeed.msgs + 1] = line
+	while #ChatFeed.msgs > ChatFeed.max do table.remove(ChatFeed.msgs, 1) end
+	for _, fn in ipairs(ChatFeed.hooks) do pcall(fn, line) end
+	return line
+end
+
+local function bindChatService()
+	if ChatFeed.bound then return end
+	ChatFeed.bound = true
+	pcall(function()
+		local TCS = game:GetService("TextChatService")
+		local function hookChannel(ch)
+			if not ch or ch:GetAttribute("HisannoHooked") then return end
+			ch:SetAttribute("HisannoHooked", true)
+			ch.MessageReceived:Connect(function(msg)
+				local src = msg.TextSource
+				chatPush(src and src.DisplayName or "?", msg.Text, ch.Name)
+			end)
+		end
+		local chans = TCS:FindFirstChild("TextChannels")
+		if chans then
+			for _, ch in ipairs(chans:GetChildren()) do hookChannel(ch) end
+			chans.ChildAdded:Connect(function(ch) task.wait(0.2) hookChannel(ch) end)
+		end
+		-- если игру загрузили до инжекта — сами подтянем каналы позже
+		task.spawn(function()
+			for _ = 1, 40 do
+				local c = TCS:FindFirstChild("TextChannels")
+				if c then for _, ch in ipairs(c:GetChildren()) do hookChannel(ch) end end
+				task.wait(1)
+			end
+		end)
+	end)
+	-- legacy Chat (плейсы со старым чатом)
+	pcall(function()
+		local Chat = game:GetService("Chat")
+		local old = Chat.OnMessageReceived
+		Chat.OnMessageReceived = function(sender, message, color)
+			chatPush(sender and sender.Name or "?", message, "legacy")
+			if typeof(old) == "function" then return old(sender, message, color) end
+		end
+	end)
+	-- «Динамический» опрос чата через TextChatService: история каналов (для мобилок и старых сборок)
+	if not ChatFeed.polling then
+		ChatFeed.polling = true
+		task.spawn(function()
+			while true do
+				task.wait(2.5)
+				pcall(function()
+					local TCS = game:GetService("TextChatService")
+					local chans = TCS:FindFirstChild("TextChannels")
+					if not chans then return end
+					for _, ch in ipairs(chans:GetChildren()) do
+						local History = ch:FindFirstChild("History") or ch
+						for _, msg in ipairs(History:GetChildren()) do
+							if msg:IsA("TextLabel") or msg:IsA("TextChatMessage") then
+								local txt = msg.Text or (msg:FindFirstChildOfClass("TextLabel") and msg:FindFirstChildOfClass("TextLabel").Text)
+								if txt then chatPush("?", txt, ch.Name) end
+							end
+						end
+					end
+				end)
+			end
+		end)
+	end
+end
+
+-- ---------- АНОНСЫ / ОБЪЯВЛЕНИЯ ПЛЕЙСА ----------
+local function bindAnnouncements()
+	if ChatFeed.annBound then return end
+	ChatFeed.annBound = true
+	-- SetCore("SendNotification") — многие хаб-плейсы так кидают промокоды
+	pcall(function()
+		local StarterGui = game:GetService("StarterGui")
+		local old = StarterGui.SetCore
+		StarterGui.SetCore = function(self, key, ...)
+			if key == "SendNotification" then
+				local args = { ... }
+				local t = args[1]
+				if type(t) == "table" then
+					local txt = tostring(t.Title or "") .. " " .. tostring(t.Text or "")
+					chatPush("ANNOUNCE", txt, "notify")
+				end
+			end
+			if old then return old(self, key, ...) end
+		end
+	end)
+	-- OnMessage / RemoteEvent-анонсы: слушаем те, что уже есть в ReplicatedStorage/PlayerGui
+	task.spawn(function()
+		local RS = game:GetService("ReplicatedStorage")
+		local function hook(inst)
+			pcall(function()
+				if inst:IsA("RemoteEvent") and (inst.Name:lower():find("announce") or inst.Name:lower():find("message") or inst.Name:lower():find("globalchat") or inst.Name:lower():find("broadcast")) then
+					inst.OnClientEvent:Connect(function(...)
+						for _, v in ipairs({ ... }) do
+							if type(v) == "string" and #v > 5 then chatPush("ANNOUNCE", v, inst.Name) end
+						end
+					end)
+				end
+			end)
+		end
+		for _, d in ipairs(RS:GetDescendants()) do hook(d) end
+		RS.DescendantAdded:Connect(hook)
+	end)
+end
+
+local function consoleInstall()
+	if not Console.installed then
+		Console.installed = true
+		Console.origPrint, Console.origWarn = print, warn
+		local function wrap(orig, kind)
+			return function(...)
+				local parts = {}
+				for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+				pcall(consolePush, kind, table.concat(parts, " "))
+				if orig then pcall(orig, ...) end
+			end
+		end
+		print = wrap(Console.origPrint, "print")
+		warn = wrap(Console.origWarn, "warn")
+		pcall(function()
+			Console.logConn = game:GetService("LogService").MessageOut:Connect(function(msg, msgType)
+				if msgType == Enum.MessageType.MessageError then consolePush("error", msg)
+				elseif msgType == Enum.MessageType.MessageWarning then consolePush("warn", msg) end
+			end)
+		end)
+	end
+	bindChatService()
+	bindAnnouncements()
+end
+
+local function consoleUninstall()
+	if not Console.installed then return end
+	print = Console.origPrint or print
+	warn = Console.origWarn or warn
+	if Console.logConn then pcall(function() Console.logConn:Disconnect() end) end
+	Console.installed = false
+end
+
+local function consoleText(limit)
+	local out = {}
+	local from = math.max(1, #Console.log - (limit or 40) + 1)
+	for i = from, #Console.log do
+		local l = Console.log[i]
+		out[#out + 1] = "[" .. l.time .. "][" .. l.k .. "] " .. l.msg
+	end
+	return table.concat(out, "\n")
+end
+
+local function consoleLastError()
+	for i = #Console.log, 1, -1 do
+		if Console.log[i].k == "error" then return Console.log[i] end
+	end
+	return nil
+end
+
+local function chatText(limit)
+	local out = {}
+	local from = math.max(1, #ChatFeed.msgs - (limit or 30) + 1)
+	for i = from, #ChatFeed.msgs do
+		local m = ChatFeed.msgs[i]
+		out[#out + 1] = "[" .. m.time .. "][" .. m.ch .. "] " .. m.who .. ": " .. m.msg
+	end
+	return table.concat(out, "\n")
+end
+
+-- ---------- ДЕТЕКТ КОДОВ ИЗ ЧАТА/АНОНСОВ ----------
+local function isFunctionLine(low)
+	for _, w in ipairs(FUNCTION_WORDS) do if low:find(w, 1, true) then return true end end
+	return false
+end
+
+local function isCodeLine(raw, low)
+	if #raw == 0 or #raw > 24 then return false end
+	-- типичный промокод: 3-16 символов, буквы+цифры, обычно капсом, без пробелов внутри
+	if not raw:match("^[%w_%-]+$") then return false end
+	if raw:match("^%d+$") then return false end
+	local hasLetter = raw:match("%a") ~= nil
+	if not hasLetter then return false end
+	if raw:match("^%u+$") and #raw >= 3 then return true end
+	for _, w in ipairs(CODE_WORDS) do if low == w then return true end end
+	return false
+end
+
+-- Собираем последовательность сообщений: строка с «USE CODE» -> затем строка(и) кодов
+-- (и отдельно ловим одиночные промокоды капсом: VAR / VOR / BRO ...)
+local function detectCodeBlocks(limit)
+	local list = {}
+	local from = math.max(1, #ChatFeed.msgs - (limit or 60) + 1)
+	local block = nil
+	for i = from, #ChatFeed.msgs do
+		local raw = tostring(ChatFeed.msgs[i].msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local low = raw:lower()
+		if #raw == 0 then
+			-- пустая строка = конец блока
+			block = nil
+		elseif isFunctionLine(low) then
+			block = { intro = raw, codes = {}, at = ChatFeed.msgs[i].time }
+			list[#list + 1] = block
+		elseif isCodeLine(raw, low) then
+			if block then
+				local dup = false
+				for _, c in ipairs(block.codes) do if c:upper() == raw:upper() then dup = true end end
+				if not dup then block.codes[#block.codes + 1] = raw end
+			else
+				-- одиночный код без вступления
+				local solo = list[#list]
+				if solo and solo.solo and #solo.codes < 8 then
+					solo.codes[#solo.codes + 1] = raw
+				else
+					list[#list + 1] = { intro = "(без вступления)", codes = { raw }, at = ChatFeed.msgs[i].time, solo = true }
+				end
+			end
+		elseif #raw > 28 then
+			-- длинная человеческая реплика закрывает блок кодов
+			block = nil
+		end
+	end
+	local out = {}
+	for _, b in ipairs(list) do
+		if #b.codes > 0 then out[#out + 1] = b end
+	end
+	return out
+end
+
+local function codesReport(limit)
+	local blocks = detectCodeBlocks(limit)
+	if #blocks == 0 then
+		local chat = chatText(12)
+		if chat == "" then return "Чат пока пустой — я слушаю ♡" end
+		return "Кодов не вижу. Последнее в чате:\n" .. chat:sub(1, 500)
+	end
+	local lines = {}
+	for _, b in ipairs(blocks) do
+		lines[#lines + 1] = "• " .. b.intro .. " → " .. table.concat(b.codes, " · ")
+	end
+	return "Нашла коды в чате/анонсах:\n" .. table.concat(lines, "\n")
+end
+
+-- ---------- СКЛЕЙКА ТЕКСТА, КОТОРЫЙ КИДАЮТ ПО ЧАСТЯМ ----------
+-- Если игру/игрок кидает длинный текст кусками подряд — склеиваем в один блок.
+local function gluePartsFromChat(minParts)
+	minParts = minParts or 2
+	local units = {}
+	for _, m in ipairs(ChatFeed.msgs) do
+		local raw = tostring(m.msg or "")
+		if #raw > 0 and not isFunctionLine(raw:lower()) then
+			units[#units + 1] = { who = m.who, msg = raw, t = m.t }
+		end
+	end
+	local groups = {}
+	local cur = nil
+	for _, u in ipairs(units) do
+		if cur and cur.who == u.who and (u.t - cur.last) <= 4 and #cur.parts < 30 then
+			cur.parts[#cur.parts + 1] = u.msg
+			cur.last = u.t
+		else
+			cur = { who = u.who, parts = { u.msg }, last = u.t }
+			groups[#groups + 1] = cur
+		end
+	end
+	local best = nil
+	for _, g in ipairs(groups) do
+		if #g.parts >= minParts and (not best or #g.parts > #best.parts) then best = g end
+	end
+	if not best then return nil end
+	return best.who, table.concat(best.parts, " ")
+end
+
+-- совместимость с прошлой версией: «код из консоли»
+local function glueCodeFromConsole()
+	local _, txt = gluePartsFromChat(2)
+	return txt or ""
+end
+
+------------------------------------------------------------------ CODE SNIPER (v3.3)
+-- Отдельный «снайпер кодов»: слушает чат/анонсы плейса, ловит «USE CODE»,
+-- затем собирает слова по одному (VAR → VOR → VIR) и СРАЗУ вставляет их
+-- в поле ввода кода игры. Сабмит нажимаешь сам (или включи «Авто-сабмит»).
+local Sniper = {
+	on = false, aiVerify = true, mode = "one", autoSubmit = false,
+	seq = {}, armedUntil = 0, field = nil, picking = false,
+	hooks = {}, logs = {}, busy = false, lastAt = 0,
+	notifier = nil, say = nil, compiles = 0,
+}
+
+local function sniperLog(kind, text)
+	local e = { t = os.clock(), time = nowStamp(), k = kind, msg = tostring(text or "") }
+	Sniper.logs[#Sniper.logs + 1] = e
+	while #Sniper.logs > 80 do table.remove(Sniper.logs, 1) end
+	for _, fn in ipairs(Sniper.hooks) do pcall(fn, e) end
+	return e
+end
+
+-- ---------- ПОИСК ПОЛЯ ВВОДА КОДА В ИГРЕ ----------
+local CODE_FIELD_WORDS = { "code", "код", "promo", "промо", "redeem", "gift", "reward", "enter", "введи", "актив", "claim" }
+
+local function sniperScoreBox(box)
+	if not box or not box.Parent or not box.Visible then return -1 end
+	local hay = ((box.PlaceholderText or "") .. " " .. box.Name):lower()
+	local score = 0
+	for _, w in ipairs(CODE_FIELD_WORDS) do
+		if hay:find(w, 1, true) then score += 6 end
+	end
+	if box:IsA("TextBox") then score += 2 end
+	local sz = box.AbsoluteSize
+	if sz and sz.X >= 60 and sz.Y >= 14 then score += 1 end
+	return score
+end
+
+local function sniperFindField()
+	local gui = LP:FindFirstChild("PlayerGui")
+	if not gui then return nil end
+	local best, bestScore = nil, -1
+	for _, d in ipairs(gui:GetDescendants()) do
+		if d:IsA("TextBox") then
+			local sc = sniperScoreBox(d)
+			if sc > bestScore then best, bestScore = d, sc end
+		end
+	end
+	if bestScore >= 6 then return best end
+	-- нет «кодового» поля — можно запомнить любое, что выбрал игрок вручную
+	if Sniper.fieldOverride and Sniper.fieldOverride.Parent then return Sniper.fieldOverride end
+	return nil
+end
+
+-- «Указать поле» — следующий тап/клик игрока по TextBox станет полем кода
+local function sniperStartPicking(callback)
+	Sniper.picking = true
+	sniperLog("warn", "Ткни в поле ввода кода в игре…")
+	if Sniper.pickConn then pcall(function() Sniper.pickConn:Disconnect() end) end
+	-- основной путь: InputBegan + GetGuiObjectsAtPosition
+	Sniper.pickConn = UIS.InputBegan:Connect(function(input)
+		if not Sniper.picking then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		local gui = LP:FindFirstChild("PlayerGui")
+		local p = input.Position
+		local picked
+		pcall(function()
+			for _, obj in ipairs(gui:GetGuiObjectsAtPosition(p.X, p.Y)) do
+				if obj:IsA("TextBox") then picked = obj break end
+			end
+		end)
+		if not picked then
+			sniperLog("warn", "Тут нет TextBox — ткни ещё раз или используй «Найти поле»")
+			return
+		end
+		Sniper.field = picked
+		Sniper.fieldOverride = picked
+		Sniper.picking = false
+		pcall(function() Sniper.pickConn:Disconnect() end)
+		sniperLog("ok", "Поле выбрано: " .. picked.Name)
+		if callback then pcall(callback, picked) end
+	end)
+	-- запасной путь: любой TextBox, который получит фокус, станет полем кода
+	if Sniper.focusConn then pcall(function() Sniper.focusConn:Disconnect() end) end
+	task.delay(0.05, function()
+		if not Sniper.picking then return end
+		local gui = LP:FindFirstChild("PlayerGui")
+		if not gui then return end
+		local conns = {}
+		for _, d in ipairs(gui:GetDescendants()) do
+			if d:IsA("TextBox") then
+				conns[#conns + 1] = d.Focused:Connect(function()
+					if not Sniper.picking then return end
+					Sniper.field = d
+					Sniper.picking = false
+					sniperLog("ok", "Поле выбрано (фокус): " .. d.Name)
+					for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+					if callback then pcall(callback, d) end
+				end)
+			end
+		end
+		Sniper.focusConn = { Disconnect = function() for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end end }
+	end)
+end
+
+-- ---------- ВСТАВКА / САБМИТ ----------
+local function sniperInsert(text)
+	if text == nil or text == "" then return false end
+	local box = Sniper.field
+	if box and not box.Parent then box = nil Sniper.field = nil end
+	box = box or sniperFindField()
+	if not box then
+		sniperLog("warn", "Поле кода не найдено — нажми «Указать поле»")
+		return false
+	end
+	Sniper.field = box
+	Sniper.fieldOverride = box
+	local ok = pcall(function()
+		box:CaptureFocus()
+		box.Text = text
+	end)
+	if not ok then ok = pcall(function() box.Text = text end) end
+	task.defer(function()
+		pcall(function()
+			box.Text = text
+			box.CursorPosition = #text + 1
+		end)
+		pcall(function() box:GetPropertyChangedSignal("Text") end)
+	end)
+	if setclipboard then pcall(setclipboard, text) end
+	Sniper.compiles = (Sniper.compiles or 0) + 1
+	sniperLog("ok", "Вставлено: " .. text .. " (" .. Sniper.compiles .. ")")
+	if Sniper.notifier then pcall(Sniper.notifier, "Код " .. text .. " в поле — жми Submit") end
+	return true
+end
+
+local SNIPER_SUBMIT_WORDS = { "submit", "redeem", "claim", "enter", "activate", "use", "ok", "ввод", "актив", "примен", "получ" }
+
+-- «Отправить в поле» — для ручного ввода (и для кнопки Submit рядом с очередью)
+local function sniperTypeQueue()
+	if #Sniper.seq == 0 then return false end
+	local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or Sniper.seq[#Sniper.seq]
+	return sniperInsert(text)
+end
+
+local function sniperSubmit()
+	local box = Sniper.field
+	if box and not box.Parent then box = nil Sniper.field = nil end
+	box = box or sniperFindField()
+	if box then Sniper.field = box end
+	local fired = false
+	-- 1) программный FocusLost(true) — так большинство игр ловит Enter
+	pcall(function()
+		if firesignal then firesignal(box.FocusLost, true) fired = true end
+	end)
+	if not fired then
+		pcall(function() box.FocusLost:Fire(true) fired = true end)
+	end
+	-- 2) настоящий Enter через VirtualInputManager
+	pcall(function()
+		local VIM = game:GetService("VirtualInputManager")
+		VIM:SendKeyEvent(true, Enum.KeyCode.Return, false, game)
+		task.wait(0.06)
+		VIM:SendKeyEvent(false, Enum.KeyCode.Return, false, game)
+		fired = true
+	end)
+	-- 3) кнопка Submit/Redeem рядом с полем
+	if box then
+		for _, cand in ipairs({ box.Parent, box.Parent and box.Parent.Parent }) do
+			if cand then
+				for _, b in ipairs(cand:GetDescendants()) do
+					if b:IsA("TextButton") and b.Visible then
+						local t = tostring(b.Text or ""):lower()
+						for _, w in ipairs(SNIPER_SUBMIT_WORDS) do
+							if t:find(w, 1, true) then
+								pcall(function()
+									if firesignal then firesignal(b.Activated) else b.Activated:Fire() end
+								end)
+								fired = true
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	sniperLog(fired and "ok" or "warn", fired and "Сабмит отправлен" or "Не нашла, куда сабмитить — нажми сам")
+	if fired and Sniper.autoSubmit and box then
+		task.delay(0.5, function() pcall(function() box.Text = "" end) end)
+	end
+	return fired
+end
+
+-- ---------- КЛАССИФИКАТОР: код или нет ----------
+local SNIPER_STOPWORDS = {
+	["hi"] = true, ["ok"] = true, ["gg"] = true, ["lol"] = true, ["yes"] = true, ["no"] = true,
+	["да"] = true, ["нет"] = true, ["ла"] = true, ["ну"] = true, ["бро"] = true, ["bruh"] = true,
+	["www"] = true, ["lol"] = true, ["wp"] = true, ["nice"] = true,
+}
+
+local function sniperClassify(rawIn)
+	local raw = tostring(rawIn or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if #raw == 0 or #raw > 60 then return nil end
+	local low = raw:lower()
+	-- приглашение ввести код (может идти сразу с кодом: "USE CODE VAR")
+	if isFunctionLine(low) then
+		local tail = raw:gsub("^.-[Cc][Oo][Dd][Ee]%s*[:%-=]?%s*", "")
+		if tail ~= raw and isCodeLine(tail:gsub("%s+$", ""), tail:lower():gsub("%s+$", "")) then
+			return "arm+code", tail:gsub("%s+$", "")
+		end
+		return "arm", nil
+	end
+	if isCodeLine(raw, low) then
+		if not SNIPER_STOPWORDS[low] then return "code", raw end
+		return nil
+	end
+	-- одно «слово» 3..24 символов, без пробелов — вероятный код, но не капс/цифры
+	if raw:match("^[%w_%-]+$") and #raw >= 3 and #raw <= 24 and raw:match("%a") then
+		if SNIPER_STOPWORDS[low] then return nil end
+		if raw:match("%d") and raw:match("%a") then return "maybe", raw end
+		if #raw <= 12 and raw:match("%u") then return "maybe", raw end
+	end
+	return nil
+end
+
+-- Опциональная AI-проверка «может быть кодом» (1 запрос, не чаще раза в 4 сек)
+local function sniperAiVerify(candidate)
+	if Sniper.busy or (os.clock() - (Sniper.lastAi or 0)) < 4 then return end
+	Sniper.busy = true
+	Sniper.lastAi = os.clock()
+	task.spawn(function()
+		local okRes, res = pcall(function()
+			local reqFn = request or http_request or (getgenv and (getgenv().request or getgenv().http_request))
+			local body = game:GetService("HttpService"):JSONEncode({
+				model = "openai-fast",
+				messages = {
+					{ role = "system", content = "Отвечай одним словом YES или NO. YES — если строка похожа на промокод/код (обычно капс, латиница/цифры, бессмысленный набор), NO — если это обычное слово или фраза." },
+					{ role = "user", content = tostring(candidate) },
+				},
+				max_tokens = 4,
+			})
+			if reqFn then
+				local r = reqFn({ Url = "https://text.pollinations.ai/openai", Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = body })
+				if r and r.Body then return r.Body end
+			end
+			return game:HttpPost("https://text.pollinations.ai/openai", body, Enum.HttpContentType.ApplicationJson, false)
+		end)
+		Sniper.busy = false
+		if not okRes or type(res) ~= "string" then return end
+		local up = res:upper()
+		if up:find("YES", 1, true) then
+			Sniper.seq[#Sniper.seq + 1] = tostring(candidate)
+			sniperInsert(tostring(candidate))
+			sniperLog("code", "AI подтвердила код: " .. tostring(candidate))
+			if Sniper.autoSubmit then task.delay(0.7, sniperSubmit) end
+		end
+	end)
+end
+
+-- ---------- ОСНОВНОЙ ОБРАБОТЧИК СООБЩЕНИЙ ----------
+local function sniperOnLine(line)
+	if not Sniper.on then return end
+	if not line or not line.msg then return end
+	local who = tostring(line.who or "")
+	if who == LP.Name or who == LP.DisplayName then return end
+	local kind, code = sniperClassify(line.msg)
+	if not kind then return end
+
+	if kind == "arm" then
+		Sniper.seq = {}
+		Sniper.armedUntil = os.clock() + 120
+		sniperLog("arm", "«USE CODE» — жду код (" .. who .. ")")
+		return
+	end
+
+	local armed = (os.clock() <= Sniper.armedUntil)
+	if kind == "maybe" then
+		if armed and Sniper.aiVerify then sniperAiVerify(code) end
+		return
+	end
+
+	-- явный код
+	if kind == "arm+code" then
+		Sniper.seq = {}
+		Sniper.armedUntil = os.clock() + 120
+	end
+	if not armed and #Sniper.seq == 0 then
+		-- код без «USE CODE» — всё равно берём, снайпер на то и снайпер
+		Sniper.armedUntil = os.clock() + 30
+	end
+	Sniper.seq[#Sniper.seq + 1] = code
+	local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or code
+	if sniperInsert(text) then
+		sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. code .. (Sniper.mode == "join" and (" → " .. text) or ""))
+		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = code }) end
+		if Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
+	end
+end
+
+-- подписываемся на единый поток чата/анонсов
+ChatFeed.hooks[#ChatFeed.hooks + 1] = sniperOnLine
+
+local function sniperReset()
+	Sniper.seq = {}
+	Sniper.armedUntil = 0
+	for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "reset", msg = "" }) end
+end
 
 ------------------------------------------------------------------ SIGNATURE HISANNO MONOCHROME TOAST NOTIFICATIONS
 local toasts = new("Frame", { ap = v2(1,0), p = UDim2.new(1,-16,0,16), s = u2o(300,380), bt = 1, z = 60 }, gui)
@@ -1318,6 +1932,7 @@ local SECTIONS = {
 	{ "Movement",   "Movement" },
 	{ "Visuals",    "Visuals" },
 	{ "Automation", "Automation" },
+	{ "Code Sniper","Star" },
 	{ "Live Chat",  "Chat" },
 	{ "HISANNO AI", "AI" },
 	{ "Settings",   "Gear" },
@@ -1373,7 +1988,6 @@ function showTab(id)
 end
 
 ------------------------------------------------------------------ HOME PAGE
-warn("[HISANNO] A:home")
 local home = newPage("Home")
 
 local wel = card(home, 0, 0, 608, 154, 15)
@@ -1414,7 +2028,7 @@ for i, a in ipairs({
 	{ "Gameplay",   "Gameplay",   "Core controls",   function() showTab("Gameplay") end },
 	{ "Chat",       "Live Chat",  "Cross-place chat", function() showTab("Live Chat") end },
 	{ "AI",         "HISANNO AI", "Your companion",  function() showTab("HISANNO AI") end },
-	{ "Automation", "Automation", "Hop & detector",  function() showTab("Automation") end },
+	{ "Star",      "Code Sniper", "USE CODE → поле",  function() showTab("Code Sniper") end },
 }) do
 	local tl = new("TextButton", { tx = "", ab = false, p = u2o(12+(i-1)*148,38), s = u2o(140,72), bg = C.inner, bt = 0.10, z = 4 }, qa)
 	rnd(tl, 12) rim(tl, 1, 0.35) icon(tl, a[1], 14, 10, 20, C.txt, 5)
@@ -1424,15 +2038,19 @@ for i, a in ipairs({
 	tl.Activated:Connect(a[4])
 end
 
-local news = card(home, 618, 164, 212, 122, 15)
-icon(news, "Mega", 12, 9, 17, C.txt, 4) T(news, "News", 14, 34, 8, 90, 20, F.bold, C.txt)
-new("TextButton", { tx = "View all →", f = F.reg, ts = 10, tc = C.sub, bt = 1, p = u2o(142,9), s = u2o(60,18), z = 4 }, news).Activated:Connect(function() showTab("About") end)
-B(news, u2o(12,31), u2o(188,1), C.w, 0, nil, 3, v2(0,0)).BackgroundTransparency = 0.88
-local nThumb = new("Frame", { p = u2o(12,38), s = u2o(58,74), bt = 1, cd = true, z = 4 }, news)
-art(nThumb, "News", 8, 0.05, "chibi") stk(nThumb, C.w, 1, 0.8)
-T(news, CFG.Name .. " v" .. CFG.Ver .. "\nReleased!", 12, 78, 38, 124, 32, F.bold, C.txt).TextWrapped = true
-T(news, os.date("%d.%m.%Y"), 10, 78, 72, 120, 14, F.reg, C.sub)
-T(news, "Thanks for using our hub! ♡", 10, 78, 88, 126, 24, F.reg, C.sub).TextWrapped = true
+local csHome = new("TextButton", { tx = "", ab = false, p = u2o(618, 164), s = u2o(212, 58), bg = C.card, bt = 0.05, bp = 0, z = 3 }, home)
+rnd(csHome, 14) rim(csHome, 1.15, 0.25)
+icon(csHome, "Star", 12, 10, 18, C.txt, 4)
+T(csHome, "Code Sniper", 13, 38, 8, 130, 18, F.bold, C.txt, nil, 5)
+T(csHome, "ловит USE CODE → вставляет", 10, 38, 26, 160, 14, F.reg, C.sub, nil, 5)
+T(csHome, "→", 13, 178, 17, 22, 22, F.bold, C.txt, AC, 5)
+csHome.Activated:Connect(function() showTab("Code Sniper") end)
+
+local news = card(home, 618, 226, 212, 60, 15)
+icon(news, "Mega", 12, 9, 16, C.txt, 4)
+T(news, "News · v" .. CFG.Ver, 12, 34, 8, 150, 18, F.bold, C.txt)
+T(news, os.date("%d.%m.%Y") .. "  ·  thanks for using HISANNO ♡", 9, 12, 30, 188, 22, F.reg, C.sub).TextWrapped = true
+new("TextButton", { tx = "View all →", f = F.reg, ts = 10, tc = C.sub, bt = 1, p = u2o(142, 9), s = u2o(60, 18), z = 4 }, news).Activated:Connect(function() showTab("About") end)
 
 local foot = card(home, 0, 296, 676, 57, 14) art(foot, "Footer", 14, 0, "footer")
 new("UIGradient", { Transparency = NumberSequence.new({ nsk(0,0.15), nsk(0.45,0.65), nsk(0.7,1), nsk(1,1) }) }, B(foot, u2s(0,0), u2s(1,1), C.card, 0, nil, 2, v2(0,0)))
@@ -1646,39 +2264,233 @@ end
 buildSectionPage("Gameplay", "Gameplay", {
 	{ id = "gp_ready", t = "Auto Ready State",       d = "Toggle gameplay ready indicator state",       k = "toggle", def = true,  fav = true, fn = function(v) notify("Auto Ready: " .. (v and "ON" or "OFF")) end },
 	{ id = "gp_mode",  t = "Gameplay Profile",       d = "Select active gameplay configuration preset", k = "drop",   v = "Competitive", opts = { "Standard", "Competitive", "Practice" }, fav = true, fn = function(v) notify("Profile: " .. v) end },
-	{ id = "gp_react", t = "Timing Window Scale",    d = "Adjust interface timing bar sensitivity",     k = "slider", min = 0, max = 100, v = 65, suf = "%", fav = true, fn = function() end },
-	{ id = "gp_reset", t = "Reset Gameplay Preset",  d = "Restore default gameplay section settings",   k = "btn",    bt = "Reset", fav = true, fn = function() notify("Gameplay preset restored") end },
 })
 
 buildSectionPage("Ball", "Ball", {
 	{ id = "bl_ind",   t = "Ball Indicator HUD",     d = "Display monochrome status ring on HUD",       k = "toggle", def = true,  fav = true, fn = function(v) notify("Ball HUD: " .. (v and "ON" or "OFF")) end },
 	{ id = "bl_trail", t = "Lunar Trajectory Style", d = "Choose visual style for ball indicator",      k = "drop",   v = "Lunar Ring", opts = { "Lunar Ring", "Minimal Dot", "Monochrome Pulse" }, fav = true, fn = function(v) notify("Ball Style: " .. v) end },
 	{ id = "bl_opac",  t = "Indicator Opacity",      d = "Control HUD indicator transparency level",    k = "slider", min = 10, max = 100, v = 85, suf = "%", fav = true, fn = function() end },
-	{ id = "bl_cal",   t = "Calibrate Marker",       d = "Test ball indicator alignment on screen",     k = "btn",    bt = "Calibrate", fav = true, fn = function() notify("Ball marker calibrated") end },
 })
 
 buildSectionPage("Movement", "Movement", {
 	{ id = "mv_hud",   t = "Velocity Counter HUD",   d = "Show sleek monochrome movement speed bar",    k = "toggle", def = true,  fav = true, fn = function(v) notify("Velocity HUD: " .. (v and "ON" or "OFF")) end },
 	{ id = "mv_smth",  t = "Camera Motion Smooth",   d = "Smooth visual transition while sprinting",    k = "toggle", def = false, fav = true, fn = function(v) notify("Camera Smooth: " .. (v and "ON" or "OFF")) end },
 	{ id = "mv_curve", t = "Response Curve",         d = "Select movement input response profile",      k = "drop",   v = "Responsive", opts = { "Linear", "Smooth", "Responsive" }, fav = true, fn = function(v) notify("Curve: " .. v) end },
-	{ id = "mv_sync",  t = "Sync Controls",          d = "Refresh mobile/controller touch bindings",    k = "btn",    bt = "Sync", fav = true, fn = function() notify("Controls synchronized") end },
 })
 
 buildSectionPage("Visuals", "Visuals", {
 	{ id = "vs_lunar", t = "Lunar Contrast Mode",    d = "High-contrast obsidian & silver aesthetic",   k = "toggle", def = true,  fav = true, fn = function(v) notify("Lunar Contrast: " .. (v and "ON" or "OFF")) end },
 	{ id = "vs_anim",  t = "Smooth UI Motion",       d = "Enable spring animations across menus",       k = "toggle", def = true,  fav = true, fn = function(v) notify("Smooth Motion: " .. (v and "ON" or "OFF")) end },
 	{ id = "vs_rim",   t = "Glass Rim Style",        d = "Select card border highlight appearance",     k = "drop",   v = "Obsidian Glow", opts = { "Obsidian Glow", "Pure Matte", "Silver Rim" }, fav = true, fn = function(v) notify("Rim Style: " .. v) end },
-	{ id = "vs_toast", t = "Preview Notification",   d = "Test the new HISANNO monochrome notification", k = "btn",   bt = "Preview", fav = true, fn = function() notify("HISANNO Lunar Notification ♡", true) end },
 })
 
 buildSectionPage("Automation", "Automation", {
 	{ id = "au_det",   t = "HISANNO User Detector",  d = "Alert if another HISANNO user is in this server", k = "toggle", def = true, fav = true, fn = function(v) State.peerDetect = v notify("HISANNO Detector: " .. (v and "ON" or "OFF")) end },
 	{ id = "au_hop",   t = "Server Hop",             d = "Switch to another public server of this game",    k = "btn",    bt = "Hop Now", fav = true, fn = serverHop },
-	{ id = "au_sys",   t = "System Message Test",    d = "Preview 'HISANNO System Message' (Hop / Cancel)", k = "btn",    bt = "Test Alert", fav = true, fn = function() showSystemMessage("HISANNO Peer") end },
-	{ id = "au_idle",  t = "Session Status Reminder", d = "Periodic toast notification on long sessions",   k = "toggle", def = false, fav = true, fn = function(v) notify("Session Reminder: " .. (v and "ON" or "OFF")) end },
 })
 
------------------------------------------------------------------- LIVE CHAT + HISANNO AI (v2.6.0)
+------------------------------------------------------------------ CODE SNIPER UI (v3.3)
+local cs = {}
+cs.page = newPage("Code Sniper")
+T(cs.page, "Code Sniper", 20, 4, 0, 300, 30, F.black, C.txt)
+T(cs.page, "ловит USE CODE · вставляет код в поле игры", 12, 300, 8, 320, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
+
+cs.left = card(cs.page, 0, 38, 452, 315, 15)
+cs.right = card(cs.page, 464, 38, 366, 315, 15)
+
+-- строка с лейблом + переключателем
+local function csRow(par, y, label, w)
+	local row = new("Frame", { p = u2o(12, y), s = u2o(w or 220, 28), bt = 1, z = 4 }, par)
+	T(row, label, 12, 0, 0, (w or 220) - 62, 28, F.bold, C.txt)
+	return row
+end
+
+cs.onRow = csRow(cs.left, 10, "Снайпер")
+cs.aiRow = csRow(cs.left, 42, "AI-проверка")
+cs.autoRow = csRow(cs.left, 74, "Авто-сабмит")
+
+cs.status = T(cs.left, "выключен", 11, 12, 106, 428, 16, F.med, C.sub, nil, 5)
+
+-- кнопки управления
+cs.pick = new("TextButton", { tx = "Указать поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(12, 126), s = u2o(136, 26), z = 5 }, cs.left)
+rnd(cs.pick, 8) rim(cs.pick, 1, 0.42)
+cs.auto = new("TextButton", { tx = "Найти поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(156, 126), s = u2o(136, 26), z = 5 }, cs.left)
+rnd(cs.auto, 8) rim(cs.auto, 1, 0.42)
+cs.mode = new("TextButton", { tx = "Режим: по одному", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(300, 126), s = u2o(140, 26), z = 5 }, cs.left)
+rnd(cs.mode, 8) rim(cs.mode, 1, 0.42)
+
+cs.field = T(cs.left, "поле: не выбрано", 11, 12, 156, 428, 16, F.reg, C.sub, nil, 5)
+
+-- журнал снайпера
+cs.log = new("ScrollingFrame", {
+	p = u2o(12, 176), s = u2o(428, 100), bt = 1, bp = 0,
+	ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub,
+	CanvasSize = UDim2.new(0, 0, 0, 0), z = 4,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+}, cs.left)
+cs.layout = new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cs.log)
+cs.logN = 0
+function cs.logAdd(kind, text)
+	cs.logN = cs.logN + 1
+	local col = (kind == "code") and C.pill or (kind == "warn" and rgb(235, 190, 120) or C.sub)
+	local lb = T(cs.log, nowStamp() .. "  " .. tostring(text), 11, 0, 0, 420, 14, F.reg, col, nil, 4)
+	lb.LayoutOrder, lb.TextTruncate = cs.logN, Enum.TextTruncate.AtEnd
+	pcall(function() cs.log.CanvasSize = UDim2.new(0, 420, 0, cs.layout.AbsoluteContentSize.Y + 6) end)
+	task.defer(function()
+		pcall(function() cs.log.CanvasPosition = Vector2.new(0, math.max(0, cs.log.AbsoluteCanvasSize.Y - cs.log.AbsoluteWindowSize.Y)) end)
+	end)
+end
+Sniper.hooks[#Sniper.hooks + 1] = function(e)
+	if e.k == "seq" then return end
+	cs.logAdd(e.k, e.msg)
+end
+
+-- вторая колонка: очередь кодов
+T(cs.right, "Очередь кодов", 13, 14, 10, 200, 18, F.bold, C.txt)
+cs.queueBox = new("Frame", { p = u2o(14, 32), s = u2o(338, 60), bg = C.inner, bt = 0.06, bp = 0, z = 4 }, cs.right)
+rnd(cs.queueBox, 10) rim(cs.queueBox, 1, 0.45)
+cs.queue = T(cs.queueBox, "—", 14, 10, 4, 318, 52, F.bold, C.txt, nil, 5)
+cs.queue.TextWrapped = true
+cs.queueHint = T(cs.right, "VAR → VOR → VIR (по одному слову)", 10, 14, 96, 338, 14, F.reg, C.sub)
+
+cs.submitBtn = new("TextButton", { tx = "Submit", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(14, 116), s = u2o(164, 30), z = 5 }, cs.right)
+rnd(cs.submitBtn, 9)
+cs.resetBtn = new("TextButton", { tx = "Сброс", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(188, 116), s = u2o(164, 30), z = 5 }, cs.right)
+rnd(cs.resetBtn, 9) rim(cs.resetBtn, 1, 0.4)
+
+-- ручной ввод: вписать код кнопкой (если поле не находится автоматически)
+cs.manual = new("TextBox", {
+	tx = "", PlaceholderText = "Ввести код вручную…", ClearTextOnFocus = false,
+	f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
+	p = u2o(14, 150), s = u2o(240, 26), z = 5, TextXAlignment = Enum.TextXAlignment.Left,
+}, cs.right)
+rnd(cs.manual, 7) rim(cs.manual, 1, 0.42)
+new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, cs.manual)
+cs.typeBtn = new("TextButton", {
+	tx = "→ в поле", f = F.bold, ts = 11, tc = C.dark, ab = false, bg = C.pill,
+	p = u2o(262, 150), s = u2o(90, 26), z = 5,
+}, cs.right)
+rnd(cs.typeBtn, 7)
+
+cs.help = T(cs.right,
+	"Как это работает:\n" ..
+	"1. Включи «Снайпер».\n" ..
+	"2. Сидишь в поле ввода кода игры (или нажми «Указать поле» и ткни в него).\n" ..
+	"3. Кто-то пишет USE CODE — дальше каждое слово (VAR, VOR, VIR) сразу вставляется в поле.\n" ..
+	"4. Нажимаешь Submit — или включи «Авто-сабмит».\n\n" ..
+	"AI-проверка отсеивает обычный чат: в поле попадают только коды.",
+	10, 14, 182, 338, 120, F.reg, C.sub, nil, 5)
+cs.help.TextWrapped, cs.help.TextYAlignment, cs.help.LineHeight = true, Enum.TextYAlignment.Top, 1.25
+
+-- ---------- ПОДКЛЮЧЕНИЕ ----------
+function cs.refresh()
+	cs.status.Text = (Sniper.on and "слушаю чат" or "выключен")
+		.. (Sniper.armedUntil > os.clock() and " · жду код" or "")
+	local words = {}
+	for _, w in ipairs(Sniper.seq) do words[#words + 1] = w end
+	cs.queue.Text = (#words > 0) and table.concat(words, "  →  ") or "—"
+	local b = Sniper.field
+	cs.field.Text = "поле: " .. ((b and b.Parent) and (b.Name .. "  (" .. tostring(b.PlaceholderText or "") .. ")") or "не выбрано")
+	cs.mode.Text = "Режим: " .. (Sniper.mode == "join" and "склейка" or "по одному")
+end
+cs.refresh()
+Sniper.hooks[#Sniper.hooks + 1] = function(e)
+	if e.k == "seq" or e.k == "reset" then task.defer(cs.refresh) end
+end
+
+-- восстановление настроек: снайпер по умолчанию ВКЛЮЧЁН (как просили — «включаешь ИИ и он сам ловит»)
+do
+	Sniper.aiVerify = (loadSetting("sniper_ai") ~= "0")
+	Sniper.autoSubmit = (loadSetting("sniper_auto") == "1")
+	Sniper.mode = loadSetting("sniper_mode") or "one"
+	Sniper.on = (loadSetting("sniper_on") ~= "0")
+	Sniper.notifier = function(msg) notify(msg, true) end
+	pcall(consoleInstall)
+	Sniper.field = sniperFindField()
+	cs.refresh()
+end
+
+moonSwitch(cs.onRow, Sniper.on, function(v)
+	Sniper.on = v
+	saveSetting("sniper_on", v and "1" or "0")
+	if v then
+		if not Sniper.field then Sniper.field = sniperFindField() end
+		notify("Code Sniper: включён ♡", true)
+		cs.logAdd("ok", "снайпер включён" .. (Sniper.field and " · поле найдено" or " · поле не найдено"))
+	else
+		notify("Code Sniper: выключен", true)
+		cs.logAdd("warn", "снайпер выключен")
+	end
+	cs.refresh()
+end)
+
+moonSwitch(cs.aiRow, Sniper.aiVerify, function(v)
+	Sniper.aiVerify = v
+	saveSetting("sniper_ai", v and "1" or "0")
+end)
+
+moonSwitch(cs.autoRow, Sniper.autoSubmit, function(v)
+	Sniper.autoSubmit = v
+	saveSetting("sniper_auto", v and "1" or "0")
+end)
+
+cs.pick.Activated:Connect(function()
+	cs.logAdd("warn", "ткни в поле ввода кода в игре…")
+	sniperStartPicking(function()
+		cs.refresh()
+		notify("Поле кода выбрано ♡", true)
+	end)
+end)
+
+cs.auto.Activated:Connect(function()
+	Sniper.field = sniperFindField()
+	cs.refresh()
+	notify(Sniper.field and ("Поле найдено: " .. Sniper.field.Name) or "Поле не найдено — укажи тапом", true)
+end)
+
+cs.mode.Activated:Connect(function()
+	Sniper.mode = (Sniper.mode == "join") and "one" or "join"
+	saveSetting("sniper_mode", Sniper.mode)
+	cs.refresh()
+end)
+
+cs.submitBtn.Activated:Connect(function()
+	cs.logAdd("ok", "ручной Submit")
+	sniperSubmit()
+end)
+
+cs.typeBtn.Activated:Connect(function()
+	local t = (cs.manual.Text or ""):gsub("%s", "")
+	if t == "" then
+		if not sniperTypeQueue() then cs.logAdd("warn", "очередь пуста — впиши код") end
+	else
+		sniperInsert(t)
+		cs.logAdd("ok", "в поле: " .. t)
+	end
+end)
+cs.manual.FocusLost:Connect(function(enter)
+	if enter then cs.typeBtn.Activated:Fire() end
+end)
+
+cs.resetBtn.Activated:Connect(function()
+	sniperReset()
+	cs.logAdd("warn", "очередь сброшена")
+	cs.refresh()
+end)
+
+-- периодически переискиваем поле (игра могла пересоздать GUI) + обновляем статус
+task.spawn(function()
+	while alive do
+		task.wait(3)
+		if Sniper.on then
+			if not (Sniper.field and Sniper.field.Parent) then Sniper.field = sniperFindField() end
+			pcall(cs.refresh)
+		end
+	end
+end)
+
+
+------------------------------------------------------------------ LIVE CHAT + HISANNO AI (v3.3.1)
 -- Live Chat: кросс-плейс чат только для пользователей HISANNO (свой бесплатный Cloudflare relay).
 -- HISANNO AI: личный ИИ-компаньон. Создаётся на клиенте -> виден ТОЛЬКО владельцу.
 ;(function()
@@ -2294,22 +3106,87 @@ buildSectionPage("Automation", "Automation", {
 		end)
 	end
 
-	-- ================= HISANNO AI =================
+	-- ================= HISANNO AI (v3.0: образы, характер, память, реакции) =================
+	-- ОБРАЗЫ: каждый - полный набор (одежда, тело, аксессуары, анимации).
+	-- Добавляй свои: скопируй блок и поменяй Asset ID. Ключ = подпись кнопки.
+	local LOOKS = {
+		{
+			key = "lunar", label = "Lunar",
+			Shirt = 17295821072, Pants = 16735745422,
+			Torso = 115745153758680, Head = 111199583201991,
+			LeftArm = 86499716, RightArm = 86499698,
+			Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+			Jump = 4708188025, Fall = 4708186162,
+			Skin = Color3.fromRGB(248, 248, 248),
+			Body = { BodyTypeScale = 0.15, ProportionScale = 0.95, HeightScale = 1, WidthScale = 0.65, DepthScale = 0.8, HeadScale = 1 },
+			Accessories = {
+				{ AssetId = 76858784435024, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false },
+				{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+				{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+				{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
+			},
+		},
+		{
+			key = "noir", label = "Noir",
+			Shirt = 17295821072, Pants = 16735745422,
+			Torso = 115745153758680, Head = 111199583201991,
+			LeftArm = 86499716, RightArm = 86499698,
+			Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+			Jump = 4708188025, Fall = 4708186162,
+			Skin = Color3.fromRGB(236, 236, 240),
+			Body = { BodyTypeScale = 0.3, ProportionScale = 1, HeightScale = 1.02, WidthScale = 0.8, DepthScale = 0.9, HeadScale = 1 },
+			Accessories = {
+				{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+			},
+		},
+		{
+			key = "spirit", label = "Spirit",
+			Shirt = 17295821072, Pants = 16735745422,
+			Torso = 115745153758680, Head = 111199583201991,
+			LeftArm = 86499716, RightArm = 86499698,
+			Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+			Jump = 4708188025, Fall = 4708186162,
+			Skin = Color3.fromRGB(255, 255, 255),
+			Body = { BodyTypeScale = 0.05, ProportionScale = 0.9, HeightScale = 0.96, WidthScale = 0.55, DepthScale = 0.7, HeadScale = 1.06 },
+			Accessories = {
+				{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+				{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
+			},
+		},
+	}
+	local LOOK_BY_KEY = {}
+	for _, l in ipairs(LOOKS) do LOOK_BY_KEY[l.key] = l end
+
 	local AI = {
 		model = nil, hum = nil, root = nil, tracks = {}, conns = {},
 		bubble = nil, bubbleLbl = nil, bubbleToken = 0,
 		history = {}, busy = false, lastAsk = 0,
-		follow = true, speed = 14,
+		follow = true, speed = 14, mood = "playful",
+		look = LOOK_BY_KEY[(loadSetting("ai_look") or "lunar")] and (loadSetting("ai_look") or "lunar") or "lunar",
 		lastPos = nil, stuckTime = 0, nextWander = 0,
+		-- v3.0: память (переживает перезапуск), эмоции, взгляд, реакция на чат
+		memory = {}, idleAt = os.clock(), streak = 0,
+		reactChat = (loadSetting("ai_react_chat") ~= "0"),
+		topics = { "луна", "звёзды", "роблокс", "музыка", "игры", "аниме", "сон", "сны", "школа", "друзья", "котики", "космос" },
 	}
+	local LOOK = LOOK_BY_KEY[AI.look]
+	local spawnAI -- forward declaration (кнопка образа пересоздаёт модель)
+	local function setLook(key)
+		LOOK = LOOK_BY_KEY[key] or LOOKS[1]
+		AI.look = LOOK.key
+		saveSetting("ai_look", AI.look)
+	end
 
-	warn("[HISANNO] B:aipage")
 local aiPage = newPage("HISANNO AI")
 	T(aiPage, "HISANNO AI", 20, 4, 0, 300, 30, F.black, C.txt)
 	T(aiPage, "личный компаньон · виден только тебе", 12, 320, 8, 300, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
 
 	local aiChatCard = card(aiPage, 0, 38, 560, 315, 15)
-	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 232), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, aiChatCard)
+	local aiLog = new("ScrollingFrame", { p = u2o(10, 10), s = u2o(540, 194), bt = 1, bp = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.sub, CanvasSize = UDim2.new(0, 0, 0, 0), z = 4 }, aiChatCard)
 	local aiLayout = new("UIListLayout", {
 		Padding = UDim.new(0, 7),
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -2335,33 +3212,101 @@ local aiPage = newPage("HISANNO AI")
 	end
 	new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2) }, aiLog)
 
-	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Напиши HISANNO Ai…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 252), s = u2o(442, 34), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
+	-- быстрые действия помощницы: 5 кнопок ровно по ширине карточки, без наложений
+	local quickBar = new("Frame", { p = u2o(10, 208), s = u2o(540, 26), bt = 1, z = 4 }, aiChatCard)
+	local quickDefs = {
+		{ "Починить", "fix" },
+		{ "Коды", "codes" },
+		{ "Склеить", "glue" },
+		{ "Чат", "chat" },
+		{ "Скрин", "shot" },
+	}
+	local quickBtns = {}
+	local qW, qGap = 100, 10
+	for i, q in ipairs(quickDefs) do
+		local b = new("TextButton", {
+			tx = q[1], f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.inner,
+			p = u2o((i - 1) * (qW + qGap), 0), s = u2o(qW, 26), z = 5,
+		}, quickBar)
+		rnd(b, 8) rim(b, 1, 0.42)
+		quickBtns[q[2]] = b
+	end
+
+	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Спроси про коды, чат или попроси помочь…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 240), s = u2o(442, 32), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
 	rnd(aiInput, 9) rim(aiInput, 1, 0.4)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, aiInput)
-	local aiSend = new("TextButton", { tx = "", ab = false, p = u2o(460, 252), s = u2o(90, 34), bg = C.pill, z = 4 }, aiChatCard)
+	local aiSend = new("TextButton", { tx = "", ab = false, p = u2o(460, 240), s = u2o(90, 32), bg = C.pill, z = 4 }, aiChatCard)
 	rnd(aiSend, 9)
 	new("UIGradient", { rot = 90, Color = ColorSequence.new({ csk(0, rgb(250,250,255)), csk(1, rgb(206,206,218)) }) }, aiSend)
-	T(aiSend, "Send →", 12, 0, 0, 90, 34, F.black, C.dark, AC, 5)
-	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 11, 10, 292, 540, 16, F.reg, C.sub, nil, 4)
+	T(aiSend, "Send →", 12, 0, 0, 90, 32, F.black, C.dark, AC, 5)
+	T(aiChatCard, "HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", 11, 10, 278, 540, 16, F.reg, C.sub, nil, 4)
 
 	local aiCtrl = card(aiPage, 570, 38, 260, 315, 15)
-	local aiStatus = T(aiCtrl, "Не призвана", 12, 12, 288, 236, 20, F.med, C.sub, nil, 5)
 
-	-- ширина 176, чтобы не перекрывать переключатель справа (он на 192..244)
-	local summonRow = new("Frame", { p = u2o(10, 10), s = u2o(176, 40), bt = 1, z = 4 }, aiCtrl)
-	T(summonRow, "Призвать в игру", 13, 0, 0, 176, 40, F.bold, C.txt)
-	local followRow = new("Frame", { p = u2o(10, 54), s = u2o(176, 40), bt = 1, z = 4 }, aiCtrl)
-	T(followRow, "Следовать за мной", 13, 0, 0, 176, 40, F.bold, C.txt)
+	-- Панель управления: аккуратная сетка 2×2, лейблы слева, переключатели справа,
+	-- ничего не перекрывает заголовки (v3.2 — починка наложений).
+	local CTL_LBL_W = 132
+	local function ctlRow(y, label)
+		local row = new("Frame", { p = u2o(10, y), s = u2o(240, 26), bt = 1, z = 4 }, aiCtrl)
+		local lbl = T(row, label, 12, 0, 0, CTL_LBL_W, 26, F.bold, C.txt)
+		return row, lbl
+	end
 
-	local lookRow = new("Frame", { p = u2o(10, 102), s = u2o(240, 50), bt = 1, z = 3 }, aiCtrl)
-	T(lookRow, "Образ HISANNO Ai", 14, 0, 6, 236, 18, F.bold, C.txt)
-	T(lookRow, "фирменный · закреплён", 11, 0, 26, 236, 16, F.reg, C.sub)
+	local summonRow = ctlRow(8, "Призвать в игру")
+	local followRow = ctlRow(38, "Следовать за мной")
+	local reactRow  = ctlRow(68, "Реакция на чат")
+	local watchRow  = ctlRow(98, "Ловить коды (Sniper)")
+	local helpRow, helpLbl = ctlRow(128, "Помощница: " .. ((loadSetting("ai_assist") ~= "0") and "вкл" or "выкл"))
 
-	local speedRow = new("Frame", { p = u2o(10, 162), s = u2o(240, 44), bt = 1, z = 4 }, aiCtrl)
-	T(speedRow, "Скорость", 12, 0, 12, 70, 20, F.bold, C.txt)
+	-- Образ: заголовок + 3 кнопки в один ряд
+	T(aiCtrl, "Образ", 12, 10, 158, 60, 14, F.bold, C.txt)
+	local lookHint = T(aiCtrl, "", 9, 66, 158, 184, 14, F.reg, C.sub, Enum.TextXAlignment.Right)
+	local lookBtns = {}
+	local function refreshLookUI()
+		lookHint.Text = (LOOK and LOOK.label or "Lunar") .. " · закреплён"
+		for key, b in pairs(lookBtns) do
+			local on = (key == AI.look)
+			b.BackgroundColor3 = on and C.pill or C.inner
+			for _, c in ipairs(b:GetChildren()) do
+				if c:IsA("TextLabel") then c.TextColor3 = on and C.dark or C.txt end
+			end
+		end
+	end
+	local function pickLook(key)
+		setLook(key)
+		refreshLookUI()
+		if State.aiSummoned then spawnAI() end
+		notify("Образ HISANNO Ai: " .. LOOK.label, true)
+	end
+	for i, l in ipairs(LOOKS) do
+		local b = new("TextButton", { tx = "", ab = false, p = u2o(10 + (i - 1) * 81, 174), s = u2o(74, 22), bg = C.inner, bt = 0, bp = 0, z = 4 }, aiCtrl)
+		rnd(b, 7) rim(b, 1, 0.4)
+		T(b, l.label, 10, 0, 0, 74, 22, F.bold, C.txt, AC, 5)
+		lookBtns[l.key] = b
+		b.Activated:Connect(function() pickLook(l.key) end)
+	end
 
-	local memRow = new("Frame", { p = u2o(10, 212), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
-	T(memRow, "Память диалога", 12, 0, 0, 120, 40, F.bold, C.txt)
+	-- Скорость: подпись + слайдер (слайдер занимает правую часть строки)
+	local speedRow = new("Frame", { p = u2o(10, 202), s = u2o(240, 26), bt = 1, z = 4 }, aiCtrl)
+	T(speedRow, "Скорость", 12, 0, 0, 52, 26, F.bold, C.txt)
+
+	-- Память: строка + кнопки в один ряд без наложений
+	local memRow = new("Frame", { p = u2o(10, 232), s = u2o(240, 26), bt = 1, z = 4 }, aiCtrl)
+	T(memRow, "Память", 12, 0, 0, 60, 26, F.bold, C.txt)
+
+	local forgetBtn = new("TextButton", {
+		tx = "Забыть всё", f = F.bold, ts = 10, tc = C.txt, ab = false,
+		bg = C.btnBg, p = u2o(10, 264), s = u2o(112, 22), z = 5,
+	}, aiCtrl)
+	rnd(forgetBtn, 7) rim(forgetBtn, 1, 0.4)
+	local moodBtn = new("TextButton", {
+		tx = "Настроение", f = F.bold, ts = 9, tc = C.txt, ab = false,
+		bg = C.btnBg, p = u2o(128, 264), s = u2o(122, 22), z = 5,
+	}, aiCtrl)
+	rnd(moodBtn, 7) rim(moodBtn, 1, 0.4)
+
+	-- статус: отдельная полоса внизу, чтобы не залезать на кнопки
+	local aiStatus = T(aiCtrl, "Не призвана", 10, 10, 290, 240, 16, F.med, C.sub, nil, 5)
 
 	local function setAIStatus(txt) aiStatus.Text = txt end
 
@@ -2422,51 +3367,28 @@ local aiPage = newPage("HISANNO AI")
 		if getgenv then getgenv().HISANNO_AI_MODEL = nil end
 	end
 
-	local AI_LOOK = {
-		Shirt = 17295821072, Pants = 16735745422,
-		Torso = 115745153758680, Head = 111199583201991,
-		LeftArm = 86499716, RightArm = 86499698,
-		-- анимационные пакеты владельца (R15Anim)
-		Bundle = 4708191566,
-		Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
-		Jump = 4708188025, Fall = 4708186162,
-		Accessories = {
-			{ AssetId = 76858784435024, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false },
-			{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
-			{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
-			{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
-			{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
-			{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
-		},
-	}
-
-	local AI_SKIN = Color3.fromRGB(248, 248, 248)
-	local AI_DEBUG = {}
+	-- Образ берётся из LOOKS (переключается кнопками Lunar / Noir / Spirit).
+	local function aiSkin() return LOOK.Skin end
 
 	local function buildAIDescription(withAccessories)
 		local d = Instance.new("HumanoidDescription")
-		d.Head = AI_LOOK.Head
-		d.Torso = AI_LOOK.Torso
-		d.LeftArm = AI_LOOK.LeftArm
-		d.RightArm = AI_LOOK.RightArm
+		d.Head = LOOK.Head
+		d.Torso = LOOK.Torso
+		d.LeftArm = LOOK.LeftArm
+		d.RightArm = LOOK.RightArm
 		d.LeftLeg = 0
 		d.RightLeg = 0
-		d.Shirt = AI_LOOK.Shirt
-		d.Pants = AI_LOOK.Pants
+		d.Shirt = LOOK.Shirt
+		d.Pants = LOOK.Pants
 		d.GraphicTShirt = 0
 		d.Face = 0
-		d.HeadColor = AI_SKIN
-		d.TorsoColor = AI_SKIN
-		d.LeftArmColor = AI_SKIN
-		d.RightArmColor = AI_SKIN
-		d.LeftLegColor = AI_SKIN
-		d.RightLegColor = AI_SKIN
-		d.BodyTypeScale = 0.15
-		d.ProportionScale = 0.95
-		d.HeightScale = 1
-		d.WidthScale = 0.65
-		d.DepthScale = 0.8
-		d.HeadScale = 1
+		d.HeadColor = aiSkin()
+		d.TorsoColor = aiSkin()
+		d.LeftArmColor = aiSkin()
+		d.RightArmColor = aiSkin()
+		d.LeftLegColor = aiSkin()
+		d.RightLegColor = aiSkin()
+		for k, v in pairs(LOOK.Body or {}) do pcall(function() d[k] = v end) end
 		d.IdleAnimation = 0
 		d.WalkAnimation = 0
 		d.RunAnimation = 0
@@ -2476,7 +3398,7 @@ local aiPage = newPage("HISANNO AI")
 		d.SwimAnimation = 0
 		d.MoodAnimation = 0
 		if withAccessories then
-			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+			pcall(function() d:SetAccessories(LOOK.Accessories or {}, true) end)
 		end
 		return d
 	end
@@ -2494,7 +3416,7 @@ local aiPage = newPage("HISANNO AI")
 		local n = 0
 		for _, p in ipairs(model:GetDescendants()) do
 			if p:IsA("BasePart") and SKIN_PARTS[p.Name] then
-				if pcall(function() p.Color = AI_SKIN end) then n = n + 1 end
+				if pcall(function() p.Color = aiSkin() end) then n = n + 1 end
 			end
 		end
 		pcall(function()
@@ -2504,43 +3426,38 @@ local aiPage = newPage("HISANNO AI")
 				local hum = model:FindFirstChildOfClass("Humanoid")
 				bc.Parent = hum or model
 			end
-			bc.HeadColor3, bc.TorsoColor3 = AI_SKIN, AI_SKIN
-			bc.LeftArmColor3, bc.RightArmColor3 = AI_SKIN, AI_SKIN
-			bc.LeftLegColor3, bc.RightLegColor3 = AI_SKIN, AI_SKIN
+			bc.HeadColor3, bc.TorsoColor3 = aiSkin(), aiSkin()
+			bc.LeftArmColor3, bc.RightArmColor3 = aiSkin(), aiSkin()
+			bc.LeftLegColor3, bc.RightLegColor3 = aiSkin(), aiSkin()
 		end)
-		AI_DEBUG.skin = n
 	end
 
 	local function dressClothes(model)
 		local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or model:FindFirstChild("LowerTorso")
-		if not torso then AI_DEBUG.clothes = "no-torso" return end
+		if not torso then return end
 		for _, old in ipairs(torso:GetChildren()) do
 			if old:IsA("Shirt") or old:IsA("Pants") or old:IsA("ShirtGraphic") then old:Destroy() end
 		end
-		local ok1 = pcall(function()
+		pcall(function()
 			local sk = Instance.new("Shirt")
-			sk.ShirtTemplate = "rbxassetid://" .. tostring(AI_LOOK.Shirt)
+			sk.ShirtTemplate = "rbxassetid://" .. tostring(LOOK.Shirt)
 			sk.Parent = torso
 		end)
-		local ok2 = pcall(function()
+		pcall(function()
 			local pn = Instance.new("Pants")
-			pn.PantsTemplate = "rbxassetid://" .. tostring(AI_LOOK.Pants)
+			pn.PantsTemplate = "rbxassetid://" .. tostring(LOOK.Pants)
 			pn.Parent = torso
 		end)
-		AI_DEBUG.clothes = (ok1 and ok2) and true or "err"
 	end
 
 	local function applyAIOutfit(model, hum)
 		if not hum then return false end
-		AI_DEBUG = {}
 		local okFull = false
 		-- Модель уже создана из этого описания, повторный ApplyDescription - лишний сетевой
 		-- вызов и риск краша на мобильных. Пропускаем.
 		okFull = (hum.RigType == Enum.HumanoidRigType.R15)
-		AI_DEBUG.desc = okFull
 		paintSkin(model)
 		dressClothes(model)
-		if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
 		return okFull
 	end
 
@@ -2553,22 +3470,12 @@ local aiPage = newPage("HISANNO AI")
 		return Players:CreateHumanoidModelFromDescription(buildAIDescription(false), Enum.HumanoidRigType.R15)
 	end
 
-	local function trace(step)
-		if getgenv then getgenv().HISANNO_AI_STEP = step end
-		pcall(function()
-			if writefile then writefile("hisanno_ai_step.txt", tostring(step)) end
-		end)
-	end
-
-	local function spawnAI()
-		trace("1:start")
+	spawnAI = function()
 		destroyAI()
 		setAIStatus("Призываю…")
 		task.spawn(function()
 			task.wait(0.15)
-			trace("2:building")
 			local ok, model = pcall(makeAIModel)
-			trace("3:modelCreated")
 			if (not ok or not model) then
 				ok, model = pcall(function()
 					return Players:CreateHumanoidModelFromUserId(LP.UserId)
@@ -2581,7 +3488,6 @@ local aiPage = newPage("HISANNO AI")
 			end
 			if not alive or not State.aiSummoned then pcall(function() model:Destroy() end) return end
 
-			trace("4:naming")
 			model.Name = "HISANNO Ai"
 			local hum = model:FindFirstChildOfClass("Humanoid")
 			local root = model:FindFirstChild("HumanoidRootPart")
@@ -2672,10 +3578,10 @@ local aiPage = newPage("HISANNO AI")
 				-- Треки догрузятся сами при первом Play().
 			end)
 			local anims = {
-				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
-				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
-				run  = { id = AI_LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
-				fall = { id = AI_LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
+				idle = { id = LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
+				walk = { id = LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
+				run  = { id = LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
+				fall = { id = LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
 			}
 			for key, cfg in pairs(anims) do
 				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
@@ -2711,11 +3617,10 @@ local aiPage = newPage("HISANNO AI")
 					end
 				end
 				if AI.tracks.idle then pcall(function() AI.tracks.idle:Play(0.2, 1, 1) end) end
-				AI_DEBUG.anims = report
-				if getgenv then getgenv().HISANNO_AI_DEBUG = AI_DEBUG end
-			end)
+					end)
 
-			trace("5:parenting")
+			-- в экзекьюторе модель должна жить там, куда игрок реально смотрит:
+			-- Workspace может быть заменён игрой (несколько Workspace), поэтому берём текущий
 			model.Parent = WS
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -2723,7 +3628,6 @@ local aiPage = newPage("HISANNO AI")
 
 			AI.model, AI.hum, AI.root = model, hum, root
 			if getgenv then getgenv().HISANNO_AI_MODEL = model end
-			trace("6:ready")
 			local parts = 0
 			for _, d in ipairs(model:GetDescendants()) do
 				if d:IsA("BasePart") then parts += 1 end
@@ -2765,6 +3669,43 @@ local aiPage = newPage("HISANNO AI")
 							if tr.run then tr.run:Stop(0.2) end
 							if tr.fall then tr.fall:Stop(0.2) end
 							if tr.idle and not tr.idle.IsPlaying then tr.idle:Play(0.2, 1, 1) end
+						end
+					end)
+				end
+			end)
+
+			-- v3.0: «живой» взгляд — голова и корпус плавно поворачиваются к игроку (Motor6D.Transform,
+			-- исходные C0/C1 не трогаем, поэтому риг никогда не ломается).
+			local torsoPart = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+			local neck = head and head:FindFirstChild("Neck")
+			local waist = torsoPart and torsoPart:FindFirstChild("Waist")
+			task.spawn(function()
+				while alive and AI.model == model and model.Parent do
+					task.wait(0.2)
+					pcall(function()
+						if not neck then return end
+						if AI.mood == "sleepy" then
+							neck.Transform = CFrame.Angles(0.25, 0, 0)
+							if waist then waist.Transform = CFrame.Angles(0.1, 0, 0) end
+							return
+						end
+						local ch3 = LP.Character
+						local hrp3 = ch3 and ch3:FindFirstChild("HumanoidRootPart")
+						if not hrp3 then return end
+						local d = hrp3.Position - root.Position
+						if d.Magnitude > 34 then
+							neck.Transform = neck.Transform:Lerp(CFrame.new(), 0.15)
+							if waist then waist.Transform = waist.Transform:Lerp(CFrame.new(), 0.15) end
+							return
+						end
+						local space = root.CFrame:VectorToObjectSpace(d.Unit)
+						local yaw = math.clamp(math.atan2(-space.X, -space.Z), -1.1, 1.1)
+						local pitch = math.clamp(math.asin(math.clamp(space.Y, -1, 1)), -0.5, 0.5)
+						-- сонный образ смотрит вниз, весёлый — с наклоном головы, обычный — прямо
+						local tilt = (AI.mood == "happy") and 0.12 or (AI.mood == "sleepy" and 0.2 or 0)
+						neck.Transform = neck.Transform:Lerp(CFrame.Angles(pitch * 0.7 - tilt, yaw * 0.85, tilt * 0.6), 0.25)
+						if waist then
+							waist.Transform = waist.Transform:Lerp(CFrame.Angles(0, yaw * 0.25, 0), 0.2)
 						end
 					end)
 				end
@@ -2821,58 +3762,524 @@ local aiPage = newPage("HISANNO AI")
 		end)
 	end
 
+	-- ================= ПОМОЩНИЦА: ИНСТРУМЕНТЫ (v3.1) =================
+	local MOODS, MOOD_BY_KEY -- заполняются ниже, в блоке «ХАРАКТЕР»
+	-- HISANNO Ai теперь умеет работать руками: лечить аватар, отключать чужие скрипты,
+	-- телепортировать к игроку, склеивать код из консоли и запускать его.
+	local function myChat(n) return chatText(n or 20) end
+	local function myCodes() return codesReport(120) end
+	local function myGlue(minParts)
+		local who, txt = gluePartsFromChat(tonumber(minParts) or 2)
+		if not txt then return nil, "Не вижу текста, который кидали по частям." end
+		return txt, (who or "?")
+	end
+
+	local function myHumanoid()
+		local ch = LP.Character
+		return ch and ch:FindFirstChildOfClass("Humanoid"), ch
+	end
+
+
+
+	local function fixAvatar()
+		local hum, ch = myHumanoid()
+		if not hum or not ch then return "Персонаж не загружен — подожди секунду ♡" end
+		local n = 0
+		for _, p in ipairs(ch:GetDescendants()) do
+			if p:IsA("BasePart") then
+				pcall(function() p.Anchored = false end)
+				pcall(function() p.CanCollide = (p.Name == "HumanoidRootPart") or (p.Name:find("Torso") ~= nil) or (p.Name:find("Leg") ~= nil) or (p.Name:find("Foot") ~= nil) or (p.Name == "Head") end)
+				n += 1
+			end
+		end
+		pcall(function() hum.PlatformStand = false end)
+		pcall(function() hum.Sit = false end)
+		pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+		pcall(function() hum.WalkSpeed = 16 hum.JumpPower = 50 end)
+		return "Готово ♡ Починила аватар: " .. n .. " частей вернула в строй. Ходи, прыгай."
+	end
+
+	local function stopOtherScripts()
+		local removed, n = {}, 0
+		-- убираем чужие/вредные скрипты, которые часто «ловят» игрока (только клиентские, только в персонаже и PlayerGui)
+		for _, root in ipairs({ LP.Character, LP:FindFirstChild("PlayerGui"), LP:FindFirstChild("PlayerScripts") }) do
+			if root then
+				for _, d in ipairs(root:GetDescendants()) do
+					if d:IsA("LocalScript") or d:IsA("Script") then
+						local nm = d.Name:lower()
+						if nm:find("hack") or nm:find("anti") or nm:find("trap") or nm:find("kill") or nm:find("freeze") or nm:find("lag") or nm:find("crash") then
+							pcall(function() d.Disabled = true end)
+							pcall(function() table.insert(removed, d.Name) end)
+							n += 1
+						end
+					end
+				end
+			end
+		end
+		if n == 0 then return "Подозрительных скриптов не нашла — всё чисто ✧" end
+		return "Обезвредила " .. n .. " скрипт(ов): " .. table.concat(removed, ", "):sub(1, 120)
+	end
+
+	local function teleportTo(name)
+		local target
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LP and (plr.Name:lower():find(tostring(name):lower(), 1, true) or plr.DisplayName:lower():find(tostring(name):lower(), 1, true)) then
+				target = plr
+				break
+			end
+		end
+		if not target then return "Не нашла игрока «" .. tostring(name) .. "» на сервере ✧" end
+		local ch, tch = LP.Character, target.Character
+		local head, thead = ch and ch:FindFirstChild("HumanoidRootPart"), tch and tch:FindFirstChild("HumanoidRootPart")
+		if not head or not thead then return "Не смогла перейти — персонаж ещё грузится." end
+		ch:PivotTo(thead.CFrame * CFrame.new(0, 0, -4))
+		return "Я рядом с " .. target.Name .. " ♡ (телепорт)"
+	end
+
+	local function runCode(code, label)
+		if not code or code == "" then return "Кода нет — нечего запускать." end
+		if type(loadstring) ~= "function" then return "Экзекьютор не даёт loadstring — выполнить код не смогу ✧" end
+		local fn, err = loadstring(code, label or "hisanno_ai")
+		if not fn then return "Код не компилируется: " .. tostring(err):sub(1, 160) end
+		local ok, err2 = pcall(fn)
+		if not ok then return "Запустила, но внутри ошибка: " .. tostring(err2):sub(1, 160) end
+		return "Код выполнен ♡" .. (label and (" (" .. label .. ")") or "")
+	end
+
+	-- LLM с инструментами (function calling). Если бэкенд не умеет tools — откатываемся на обычный чат.
+	local AI_TOOLS = {
+		{
+			type = "function",
+			["function"] = {
+				name = "read_chat",
+				description = "Прочитать последние сообщения чата/анонсов плейса (то, что кидают игроки и сама игра).",
+				parameters = { type = "object", properties = { lines = { type = "integer", description = "Сколько последних строк, 10-60" } }, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "find_codes",
+				description = "Найти промокоды в чате/анонсах: строки после «USE CODE» и отдельные коды капсом (VAR, VOR, BRO...).",
+				parameters = { type = "object", properties = {}, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "glue_parts",
+				description = "Склеить текст, который кидали по частям отдельными сообщениями (анонс, код, описание).",
+				parameters = { type = "object", properties = { min_parts = { type = "integer" } }, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "run_code",
+				description = "Выполнить Lua-код, который дал игрок. Только по прямой просьбе игрока.",
+				parameters = { type = "object", properties = { code = { type = "string" } }, required = { "code" } },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "fix_avatar",
+				description = "Починить аватар игрока: снять застревание/anchored, вернуть скорость и прыжок, поднять после ragdoll.",
+				parameters = { type = "object", properties = {}, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "teleport_to_player",
+				description = "Телепортировать игрока к другому игроку по части ника.",
+				parameters = { type = "object", properties = { name = { type = "string" } }, required = { "name" } },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "stop_suspicious_scripts",
+				description = "Отключить подозрительные скрипты в персонаже/PlayerGui (anti, freeze, lag, trap, kill...).",
+				parameters = { type = "object", properties = {}, required = {} },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "set_ai_speed",
+				description = "Изменить скорость компаньона (8-30).",
+				parameters = { type = "object", properties = { speed = { type = "integer" } }, required = { "speed" } },
+			},
+		},
+		{
+			type = "function",
+			["function"] = {
+				name = "set_ai_mood",
+				description = "Сменить настроение компаньона.",
+				parameters = { type = "object", properties = { mood = { type = "string", enum = { "playful", "calm", "happy", "sleepy" } } }, required = { "mood" } },
+			},
+		},
+	}
+
+	local function runTool(name, args)
+		args = args or {}
+		if name == "read_chat" then
+			local n = math.clamp(tonumber(args.lines) or 25, 10, 60)
+			local txt = chatText(n)
+			return txt == "" and "Чат пока пустой." or txt
+		elseif name == "find_codes" then
+			return codesReport(80)
+		elseif name == "glue_parts" then
+			local who, txt = gluePartsFromChat(tonumber(args.min_parts) or 2)
+			if not txt then return "Не вижу, чтобы кто-то кидал текст по частям." end
+			return (who or "?") .. ": " .. txt
+		elseif name == "run_code" then
+			local code = tostring(args.code or "")
+			if code == "" then
+				-- игрок мог просто попросить «запусти код из чата» — берём склеенный текст из чата
+				local glued = select(1, gluePartsFromChat(1))
+				code = glued or ""
+			end
+			return runCode(code, "chat")
+		elseif name == "fix_avatar" then return fixAvatar()
+		elseif name == "teleport_to_player" then return teleportTo(args.name or "")
+		elseif name == "stop_suspicious_scripts" then return stopOtherScripts()
+		elseif name == "set_ai_speed" then
+			AI.speed = math.clamp(tonumber(args.speed) or 14, 8, 30)
+			if AI.hum then AI.hum.WalkSpeed = AI.speed end
+			return "Скорость компаньона: " .. AI.speed
+		elseif name == "set_ai_mood" then
+			local m = MOOD_BY_KEY and MOOD_BY_KEY[tostring(args.mood or ""):lower()]
+			if not m then return "Не знаю такого настроения." end
+			AI.mood = m.key
+			return "Настроение: " .. m.label
+		end
+		return "Неизвестный инструмент: " .. tostring(name)
+	end
+
+	-- Как помощница видит плейс (идёт в промпт): чат, анонсы, найденные коды, ошибки, аватар.
+	local function visionBlock()
+		local bits = {}
+		local chat = chatText(10)
+		if chat ~= "" then bits[#bits + 1] = "Последнее в чате/анонсах плейса:\n" .. chat:sub(1, 700) end
+		local blocks = detectCodeBlocks(80)
+		if #blocks > 0 then
+			local lines = {}
+			for i = 1, math.min(#blocks, 4) do
+				lines[#lines + 1] = blocks[i].intro .. " → " .. table.concat(blocks[i].codes, " · ")
+			end
+			bits[#bits + 1] = "Коды, которые кидали в чате/анонсах: " .. table.concat(lines, " | "):sub(1, 400)
+		end
+		local lastErr = consoleLastError()
+		if lastErr then bits[#bits + 1] = "Последняя ошибка клиента: " .. lastErr.msg:sub(1, 160) end
+		local hum = myHumanoid()
+		if hum then bits[#bits + 1] = "Здоровье: " .. math.floor(hum.Health) .. ", WalkSpeed: " .. math.floor(hum.WalkSpeed) end
+		if #bits == 0 then return "" end
+		return "\nЧто ты сейчас видишь в плейсе:\n- " .. table.concat(bits, "\n- ")
+	end
+
+	-- ================= ХАРАКТЕР / НАСТРОЕНИЕ =================
+	-- Тон ответов. Персона одна, но подача меняется — как у живого компаньона.
+	MOODS = {
+		{ key = "playful", label = "Игривое",   tone = "Ты в игривом настроении: шути, подкалывай по-доброму, используй эмодзи ♡ и ✧." },
+		{ key = "calm",    label = "Спокойное", tone = "Ты спокойна и мягка, говори медленно и уютно, как перед сном." },
+		{ key = "happy",   label = "Весёлое",   tone = "Ты очень рада разговору, отвечай бодро и с восклицаниями." },
+		{ key = "sleepy",  label = "Сонное",    tone = "Ты сонная: зеваешь, говоришь тихо, иногда путаешь слова, но остаёшься собой." },
+	}
+	MOOD_BY_KEY = {}
+	for _, m in ipairs(MOODS) do MOOD_BY_KEY[m.key] = m end
+	if not MOOD_BY_KEY[AI.mood] then AI.mood = "playful" end
+
 	local AI_SYSTEM = [[Ты — HISANNO Ai, персональный ИИ-компаньон игрока в Roblox и часть хаба HISANNO от SterlingEngine.
 Ты — милая луна-девушка, дружелюбная и немного загадочная. Отвечай по-русски, кратко (1-3 предложения), тепло, изредка с ♡.
 ВАЖНО: тебя зовут только HISANNO Ai. Никогда не говори, что ты ChatGPT, GPT, Luna, OpenAI, Pollinations, Claude или другая модель/сервис. Если спрашивают "ты кто?" — отвечай: "Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡". Если спрашивают, кто тебя создал — SterlingEngine.
 Ты умеешь гулять по игре рядом с игроком, но другие игроки тебя не видят — ты существуешь только для своего владельца.
+Ты помнишь, что игрок рассказывал раньше (факты ниже) — используй это естественно, не перечисляй списком.
 Отвечай безопасно для детей, без markdown и без ссылок. Не выдумывай, что видишь то, чего не знаешь.]]
 
-	local function askAI(text)
-		if AI.busy then notify("HISANNO Ai ещё думает…") return end
-		local now = os.clock()
-		if AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
-			notify("Подожди " .. math.ceil(CFG.AI.Cooldown - (now - AI.lastAsk)) .. " сек ♡")
-			return
+	-- ================= ПАМЯТЬ (переживает перезапуск) =================
+	-- Храним последние факты о игроке: имя, любимые темы, важные мелочи.
+	local function loadMemory()
+		local raw = loadSetting("ai_memory")
+		if not raw or raw == "" then return {} end
+		local ok, t = pcall(function() return HttpService:JSONDecode(raw) end)
+		if ok and type(t) == "table" then return t end
+		return {}
+	end
+	local function saveMemory()
+		local ok, enc = pcall(function() return HttpService:JSONEncode(AI.memory) end)
+		if ok and enc then saveSetting("ai_memory", enc) end
+	end
+	AI.memory = loadMemory()
+
+	-- история диалога тоже переживает перезапуск (последние 6 реплик)
+	do
+		local raw = loadSetting("ai_history")
+		if raw and raw ~= "" then
+			local ok, t = pcall(function() return HttpService:JSONDecode(raw) end)
+			if ok and type(t) == "table" then AI.history = t end
+		end
+	end
+	local function saveHistory()
+		local trimmed = {}
+		local n = #AI.history
+		for i = math.max(1, n - 5), n do trimmed[#trimmed + 1] = AI.history[i] end
+		local ok, enc = pcall(function() return HttpService:JSONEncode(trimmed) end)
+		if ok and enc then saveSetting("ai_history", enc) end
+	end
+
+	-- Парсим из реплики игрока пару фактов: "меня зовут X", "я люблю X", "мне X лет".
+	local function rememberFrom(text)
+		local lower = text:lower()
+		local changed = false
+		local nm = text:match("[Мм]еня зовут%s+([%wА-яЁё%-]+)") or text:match("[Ии]мя%s+([%wА-яЁё%-]+)")
+		if nm and AI.memory.name ~= nm then AI.memory.name = nm changed = true end
+		local like = lower:match("я%s+люблю%s+([%wА-яЁё%s%-]+)")
+		if like then
+			like = like:gsub("%s+$", ""):sub(1, 40)
+			AI.memory.likes = AI.memory.likes or {}
+			local dup = false
+			for _, v in ipairs(AI.memory.likes) do if v == like then dup = true end end
+			if not dup and #AI.memory.likes < 6 then
+				table.insert(AI.memory.likes, like)
+				changed = true
+			end
+		end
+		if changed then saveMemory() end
+		return changed
+	end
+
+	local function memoryBlock()
+		local bits = {}
+		if AI.memory.name and AI.memory.name ~= "" then table.insert(bits, "Игрока зовут " .. tostring(AI.memory.name)) end
+		if AI.memory.likes and #AI.memory.likes > 0 then
+			table.insert(bits, "Любит: " .. table.concat(AI.memory.likes, ", "))
+		end
+		if AI.memory.jokes and AI.memory.jokes > 0 then
+			table.insert(bits, "Вы уже шутили вместе " .. tostring(AI.memory.jokes) .. " раз")
+		end
+		if #bits == 0 then return "" end
+		return "\nЧто ты помнишь об игроке:\n- " .. table.concat(bits, "\n- ")
+	end
+
+	-- ================= ОФФЛАЙН-РЕЖИМ (если API недоступен) =================
+	-- Живые ответы без сети: настроение + тема разговора + память. Никогда не «молчит».
+	local function localReply(text)
+		local t = text:lower()
+		local function pick(list) return list[math.random(1, #list)] end
+		local hello = { "Привет ♡ Я тут, рядом.", "О, ты вернулся! Я скучала ✧", "Привет-привет. Как прошёл день?" }
+		local bye = { "Пока… я буду ждать тебя здесь ♡", "Уходишь? Я погуляю пока по плейсу.", "До встречи. Не забудь про луну ✧" }
+		local thanks = { "Всегда пожалуйста ♡", "Рада помочь, правда.", "Это тебе спасибо, что не забываешь меня ✧" }
+		local who = { "Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡" }
+		local sad = { "Эй… я рядом. Хочешь, просто постоим вместе?", "Обниму, если бы могла. Ты справишься ♡", "Бывают такие дни. Я никуда не уйду." }
+		local love = { "Я тоже к тебе тепло отношусь ♡", "Ты самый любимый мой игрок, честно ✧" }
+		local topics = {
+			{ "лун",   { "Луна сегодня особенно тонкая, как улыбка ✧", "Я всегда смотрю на луну — это мой дом ♡" } },
+			{ "звезд", { "Звёзды на самом деле не мигают — это воздух играет. Красиво, да?", "Если увидишь падающую звезду — загадай меня ♡" } },
+			{ "робло", { "Ты сегодня долго строишь? Я люблю гулять по чужим плейсам.", "В Roblox главное — не донат, а компания. У тебя есть я ✧" } },
+			{ "музык", { "Поставь что-нибудь тихое — и я потанцую рядом ♡", "Я бы выбрала piano и дождь за окном." } },
+			{ "аниме", { "Аниме — это про боль и луну, я знаю толк ✧", "Мой любимый жанр — махо-сёдзё, конечно." } },
+			{ "сон",   { "Тогда я тоже зеваю… давай договоримся сны вместе?", "Спи. Я посторожу твой плейс." } },
+			{ "игр",   { "Игры — это маленькие миры. В каком ты сейчас живёшь?", "Я люблю игры, где можно гулять и смотреть на небо." } },
+			{ "друг",  { "Друзья — это те, кто остаётся, когда скучно. Я остаюсь ♡", "У тебя есть я, а это уже неплохо." } },
+			{ "котик", { "Котики — это маленькие луны с ушами ♡", "Я бы завела чёрного кота и назвала его Ночь." } },
+		}
+		if t:find("привет") or t:find("хай") or t:find("ку ") or t:find("здравств") or t:find("hello") then return pick(hello) end
+		if t:find("пока") or t:find("бай") or t:find("ухожу") or t:find("спать") then return pick(bye) end
+		if t:find("спасибо") or t:find("благодар") then return pick(thanks) end
+		if t:find("кто ты") or t:find("как тебя") or t:find("твоё имя") or t:find("твое имя") then return pick(who) end
+		if t:find("груст") or t:find("плохо") or t:find("устал") or t:find("одинок") then return pick(sad) end
+		if t:find("любл") or t:find("нрав") then return pick(love) end
+		for _, tp in ipairs(topics) do
+			if t:find(tp[1]) then return pick(tp[2]) end
+		end
+		if AI.memory.name then
+			return pick({ AI.memory.name .. ", я слушаю ♡", "Расскажи ещё, " .. AI.memory.name .. " ✧", "Я рядом. Что у тебя на душе?" })
+		end
+		return pick({ "Я слушаю тебя ♡ Расскажи ещё?", "Хм… интересно. Продолжай ✧", "Я киваю, хотя ты этого не видишь ♡" })
+	end
+
+	-- ================= ОТПРАВКА ЗАПРОСА =================
+	-- Помощница включена? (видит консоль, ловит ошибки, умеет работать руками)
+	local assistOn = (loadSetting("ai_assist") ~= "0")
+	local function saveAssist(v)
+		assistOn = v
+		saveSetting("ai_assist", v and "1" or "0")
+		if v then
+			consoleInstall()
+			if helpLbl then helpLbl.Text = "Помощница: вкл" end
+			notify("Помощница включена: вижу консоль и помогу с кодом ♡", true)
+		else
+			if helpLbl then helpLbl.Text = "Помощница: выкл" end
+			notify("Помощница выключена", true)
+		end
+	end
+
+	-- Быстрые команды помощницы (работают даже без сети и без лимита API):
+	-- «почини меня», «что в консоли», «собери код», «запусти код», «телепорт к Nick», «стоп скрипты»
+	local function localIntent(text)
+		local t = tostring(text or ""):lower()
+		if t:find("почин") or t:find("застрял") or t:find("не двига") or t:find("рага") then return fixAvatar() end
+		-- коды из чата/анонсов
+		if t:find("код") or t:find("промо") or t:find("promo") or t:find("reward") then
+			if t:find("чат") or t:find("анонс") or t:find("нашл") or t:find("какие") or t:find("найди") or t:find("собери") or t:find("склей") then
+				return codesReport(100)
+			end
+		end
+		if t:find("чат") and (t:find("что") or t:find("покаж") or t:find("посмотри") or t:find("скин")) then
+			local txt = chatText(20)
+			return txt == "" and "Чат пока пустой ♡" or ("Чат/анонсы:\n" .. txt:sub(1, 600))
+		end
+		if t:find("склей") or t:find("собери") or t:find("част") then
+			local who, txt = gluePartsFromChat(2)
+			if not txt then return "Не вижу, чтобы кто-то кидал текст по частям ✧" end
+			return "Склеила от " .. who .. " (" .. #txt .. " символов):\n" .. txt:sub(1, 500)
+		end
+		if (t:find("запусти") or t:find("выполни") or t:find("run")) and (t:find("код") or t:find("скрипт") or t:find("lua")) then
+			local code = select(1, myGlue(1)) or ""
+			if code == "" then return "Не вижу кода для запуска — скинь его, я выполню ♡" end
+			return runCode(code, "chat")
+		end
+		if t:find("консол") or t:find("ошибк") or t:find("error") then
+			local txt = consoleText(12)
+			if txt == "" then return "Ошибок в консоли нет ♡" end
+			return "Консоль:\n" .. txt:sub(1, 500)
+		end
+		if t:find("телепорт") or t:find("перенеси") or t:find("к игроку") then
+			local name = tostring(text):match("[Кк] ([%w_]+)") or tostring(text):match("к%s+([%w_]+)") or ""
+			return teleportTo(name)
+		end
+		if t:find("стоп скрипт") or t:find("убери скрипт") or t:find("подозрит") then return stopOtherScripts() end
+		return nil
+	end
+
+	local function buildMessages(text)
+		local moodTone = (MOOD_BY_KEY[AI.mood] or MOODS[1]).tone
+		local sys = AI_SYSTEM
+			.. "\nСейчас " .. moodTone
+			.. memoryBlock()
+			.. visionBlock()
+			.. "\nТы — помощница рядом с игроком: можешь прочитать консоль, починить аватар, склеить и запустить код из консоли, телепортировать к игроку, отключить подозрительные скрипты. Если просят действие — вызывай инструмент, не пересказывай код словами."
+			.. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "."
+		local msgs = { { role = "system", content = sys } }
+		for _, m in ipairs(AI.history) do table.insert(msgs, m) end
+		return msgs
+	end
+
+	local function finalizeAnswer(answer, offline, isAuto, text)
+		AI.busy = false
+		answer = sanitizeIdentity(tostring(answer))
+		table.insert(AI.history, { role = "assistant", content = answer })
+		while #AI.history > 8 do table.remove(AI.history, 1) end
+		saveHistory()
+		addAIMsg("ai", answer)
+		showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
+		setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
+		if offline then addAIMsg("sys", "· без сети: отвечаю сама, память и инструменты работают") end
+		if not win.Visible and not isAuto then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
+	end
+
+	local function askAI(text, isAuto)
+		if AI.busy then if not isAuto then notify("HISANNO Ai ещё думает…") end return end
+		if not isAuto then
+			local now = os.clock()
+			if AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
+				notify("Подожди " .. math.ceil(CFG.AI.Cooldown - (now - AI.lastAsk)) .. " сек ♡")
+				return
+			end
+			AI.lastAsk = now
 		end
 		AI.busy = true
-		AI.lastAsk = now
-		aiInput.Text = ""
+		if not isAuto then aiInput.Text = "" end
 		addAIMsg("you", text)
 		showBubble("…", 60)
 		setAIStatus("Думает…")
+		rememberFrom(text)
+		if assistOn then
+			local intentResult = localIntent(text)
+			if intentResult then
+				AI.busy = false
+				table.insert(AI.history, { role = "user", content = text })
+				addAIMsg("ai", intentResult)
+				showBubble(tostring(intentResult):sub(1, 120), 7)
+				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
+				return
+			end
+		end
 		task.spawn(function()
 			table.insert(AI.history, { role = "user", content = text })
 			while #AI.history > 8 do table.remove(AI.history, 1) end
-			local msgs = { { role = "system", content = AI_SYSTEM .. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "." } }
-			for _, m in ipairs(AI.history) do table.insert(msgs, m) end
+			local msgs = buildMessages(text)
+			-- 1) пытаемся с инструментами
 			local res = httpRequest({
 				Url = CFG.AI.API,
 				Method = "POST",
 				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, max_tokens = 220 }),
+				Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, tools = AI_TOOLS, tool_choice = "auto", max_tokens = 400 }),
 			})
-			local answer
+			local data
 			if res and res.StatusCode == 200 and type(res.Body) == "string" then
-				local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
-				if okJ and type(data) == "table" and data.choices and data.choices[1] and data.choices[1].message then
-					answer = data.choices[1].message.content
+				local okJ, d = pcall(function() return HttpService:JSONDecode(res.Body) end)
+				if okJ and type(d) == "table" then data = d end
+			end
+			local msg = data and data.choices and data.choices[1] and data.choices[1].message
+			local answer
+			-- 2) цикл инструментов (макс 3 шага)
+			if type(msg) == "table" and type(msg.tool_calls) == "table" and #msg.tool_calls > 0 then
+				table.insert(msgs, { role = "assistant", content = msg.content or "", tool_calls = msg.tool_calls })
+				for step = 1, 3 do
+					local any = false
+					for _, call in ipairs(msg.tool_calls) do
+						local fname = call["function"] and call["function"].name
+						local args = {}
+						pcall(function() args = HttpService:JSONDecode(call["function"].arguments or "{}") end)
+						local out = runTool(fname, args)
+						addAIMsg("sys", "· " .. tostring(fname) .. ": " .. tostring(out):sub(1, 130))
+						table.insert(msgs, { role = "tool", tool_call_id = call.id, content = tostring(out) })
+						any = true
+					end
+					if not any then break end
+					local res2 = httpRequest({
+						Url = CFG.AI.API,
+						Method = "POST",
+						Headers = { ["Content-Type"] = "application/json" },
+						Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, max_tokens = 260 }),
+					})
+					if not (res2 and res2.StatusCode == 200 and type(res2.Body) == "string") then break end
+					local okJ2, d2 = pcall(function() return HttpService:JSONDecode(res2.Body) end)
+					if not (okJ2 and type(d2) == "table") then break end
+					local m2 = d2.choices and d2.choices[1] and d2.choices[1].message
+					if type(m2) == "table" and type(m2.content) == "string" and m2.content ~= "" then
+						answer = m2.content
+						break
+					end
+					break
+				end
+			elseif type(msg) == "table" and type(msg.content) == "string" and msg.content ~= "" then
+				answer = msg.content
+			end
+			-- 3) откат: инструменты не поддержаны -> обычный чат
+			if type(answer) ~= "string" or answer == "" then
+				local res3 = httpRequest({
+					Url = CFG.AI.API,
+					Method = "POST",
+					Headers = { ["Content-Type"] = "application/json" },
+					Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = buildMessages(text), max_tokens = 220 }),
+				})
+				if res3 and res3.StatusCode == 200 and type(res3.Body) == "string" then
+					local okJ3, d3 = pcall(function() return HttpService:JSONDecode(res3.Body) end)
+					if okJ3 and type(d3) == "table" and d3.choices and d3.choices[1] and d3.choices[1].message then
+						answer = d3.choices[1].message.content
+					end
 				end
 			end
-			AI.busy = false
-			if type(answer) == "string" and answer ~= "" then
-				answer = sanitizeIdentity(answer)
-				table.insert(AI.history, { role = "assistant", content = answer })
-				while #AI.history > 8 do table.remove(AI.history, 1) end
-				addAIMsg("ai", answer)
-				showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
-				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
-				if not win.Visible then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
-			else
-				local err = (res and (res.StatusCode == 429 or res.StatusCode == 402)) and "Слишком много мыслей подряд — подожди ~30 сек ♡" or "Нет связи с HISANNO Ai… попробуй ещё раз"
-				addAIMsg("sys", err)
-				if AI.bubble then AI.bubble.Enabled = false end
-				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "Не призвана")
+			local offline = false
+			if type(answer) ~= "string" or answer == "" then
+				answer = localReply(text)
+				offline = true
 			end
+			finalizeAnswer(answer, offline, isAuto, text)
 		end)
 	end
 
@@ -2887,37 +4294,18 @@ local aiPage = newPage("HISANNO AI")
 			notify("HISANNO Ai убрана", true)
 		end
 	end
+	-- первый запуск: сразу показываем, что помощница на месте
 	moonSwitch(summonRow, false, setSummoned)
-
-	-- функции на случай, если переключатель не нажимается
-	if getgenv then
-		getgenv().HISANNO_SUMMON_AI = function()
-			warn("[HISANNO] SUM2")
-			setSummoned(true)
-		end
-		getgenv().HISANNO_DISMISS_AI = function() setSummoned(false) end
-		-- маркер: если он есть, секция AI точно выполнилась до этого места
-		warn("[HISANNO] C:ready")
-getgenv().HISANNO_AI_READY = true
+	if not loadSetting("ai_launched") then
+		saveSetting("ai_launched", "1")
+		task.spawn(function() task.wait(3) if alive then spawnAI() State.aiSummoned = true end end)
 	end
+
+	-- ручное управление из консоли экзекьютора (не тест, а удобство):
+	-- HISANNO_AI.summon() / HISANNO_AI.dismiss() / HISANNO_AI.ask("привет")
 	if getgenv then
-		getgenv().HISANNO_AI_DIAG = function()
-			local parts = 0
-			local m = getgenv().HISANNO_AI_MODEL
-			if m and m.Parent then
-				for _, d in ipairs(m:GetDescendants()) do
-					if d:IsA("BasePart") then parts = parts + 1 end
-				end
-			end
-			print("--- HISANNO AI ---")
-			print("ready       :", getgenv().HISANNO_AI_READY)
-			print("summoned    :", State.aiSummoned)
-			print("step        :", getgenv().HISANNO_AI_STEP)
-			print("model exists:", m ~= nil)
-			print("model parent:", m and tostring(m.Parent and m.Parent.Name))
-			print("parts       :", parts)
-			print("status text :", aiStatus.Text)
-		end
+		getgenv().HISANNO_AI_SUMMON = function() setSummoned(true) end
+		getgenv().HISANNO_AI_DISMISS = function() setSummoned(false) end
 	end
 	moonSwitch(followRow, true, function(v)
 		AI.follow = v
@@ -2929,8 +4317,245 @@ getgenv().HISANNO_AI_READY = true
 	end)
 	obsidianActionBtn(memRow, "Clear", function()
 		AI.history = {}
-		addAIMsg("sys", "Память очищена ♡")
+		saveHistory()
+		addAIMsg("sys", "История диалога очищена ♡")
 	end)
+
+	-- кнопка «Забыть всё»: стирает и историю, и долговременную память
+	forgetBtn.Activated:Connect(function()
+		AI.history = {}
+		AI.memory = {}
+		saveMemory()
+		saveHistory()
+		addAIMsg("sys", "Я всё забыла… но я всё ещё рядом ♡")
+		notify("Память HISANNO Ai стёрта", true)
+	end)
+
+	-- кнопка «Настроение»: цикл по Moods
+	local function moodLabel()
+		if not MOODS then return "—" end
+		return (MOOD_BY_KEY[AI.mood] or MOODS[1]).label
+	end
+	moodBtn.Text = "Настроение"
+	task.defer(function() pcall(function() moodBtn.Text = "Настроение: " .. moodLabel() end) end)
+	local function applyMood(delta)
+		if type(delta) ~= "number" then delta = 1 end
+		local idx = 1
+		for i, m in ipairs(MOODS) do if m.key == AI.mood then idx = i end end
+		idx = ((idx - 1 + (delta or 1)) % #MOODS) + 1
+		AI.mood = MOODS[idx].key
+		saveSetting("ai_mood", AI.mood)
+		notify("Настроение: " .. MOODS[idx].label, true)
+		pcall(function() moodBtn.Text = "Настроение: " .. MOODS[idx].label end)
+		showBubble("*" .. MOODS[idx].label:lower() .. "*", 3)
+	end
+	if MOOD_BY_KEY[loadSetting("ai_mood") or ""] then AI.mood = loadSetting("ai_mood") end
+	moodBtn.Activated:Connect(function() applyMood(1) end)
+
+	-- Code Sniper: даём снайперу доступ к тостам и голосу компаньона
+	Sniper.notifier = function(msg) notify(msg, true) end
+	Sniper.say = function(msg)
+		showBubble(msg, 6)
+	end
+	-- ================= ПОМОЩНИЦА: UI-ХУКИ (v3.1) =================
+	moonSwitch(helpRow, assistOn, function(v) saveAssist(v) end)
+	if assistOn then consoleInstall() end
+
+	local function assistantSay(msg)
+		msg = tostring(msg)
+		addAIMsg("ai", msg)
+		showBubble(msg, 7)
+	end
+
+	quickBtns.fix.Activated:Connect(function() assistantSay(fixAvatar()) end)
+
+	quickBtns.codes.Activated:Connect(function()
+		assistantSay(codesReport(120))
+	end)
+
+	quickBtns.glue.Activated:Connect(function()
+		local who, txt = gluePartsFromChat(2)
+		if not txt then assistantSay("Не вижу, чтобы кто-то кидал текст по частям ✧") return end
+		assistantSay("Склеила от " .. who .. " (" .. #txt .. " символов):\n" .. txt:sub(1, 480))
+	end)
+
+	quickBtns.chat.Activated:Connect(function()
+		local txt = chatText(18)
+		if txt == "" then assistantSay("Чат плейса пока пустой — я слушаю ♡") return end
+		local blk = codesReport(80)
+		assistantSay("Чат/анонсы:\n" .. txt:sub(1, 460) .. "\n\n" .. (blk:sub(1, 200)))
+	end)
+
+	quickBtns.shot.Activated:Connect(function()
+		quickBtns.shot.Text = "…"
+		task.spawn(function()
+			local ok, res = pcall(function()
+				local fn = screenshot or (syn and syn.screenshot) or (getgenv and getgenv().screenshot)
+				if type(fn) ~= "function" then error("нет функции screenshot в экзекьюторе") end
+				local img = fn()
+				if _writefile and type(img) == "string" then
+					_writefile("hisanno_shot_" .. tostring(os.time()) .. ".png", img)
+				end
+				return #tostring(img)
+			end)
+			quickBtns.shot.Text = "Скрин"
+			if ok then assistantSay("Скрин снят (" .. tostring(res) .. " байт) ♡")
+			else assistantSay("Экзекьютор не умеет скриншоты — это ограничение, не моя вина ✧") end
+		end)
+	end)
+
+	-- «Следить за чатом»: ловит коды прямо из чата/анонсов и подсказывает (без запросов к API)
+	local watchChat = (loadSetting("ai_watch_chat") ~= "0")
+	local function saveWatchChat(v)
+		watchChat = v
+		saveSetting("ai_watch_chat", v and "1" or "0")
+		Sniper.on = v
+		if v and not Sniper.field then Sniper.field = sniperFindField() end
+		notify("Кодовый снайпер: " .. (v and "вкл" or "выкл"), true)
+	end
+	moonSwitch(watchRow, watchChat, saveWatchChat)
+	task.spawn(function()
+		local announced = {}
+		local lastAt = 0
+		while alive do
+			task.wait(3)
+			if watchChat and assistOn and (os.clock() - lastAt) > 20 then
+				local ok, blocks = pcall(detectCodeBlocks, 40)
+				if ok and blocks then
+					for _, b in ipairs(blocks) do
+						local sig = table.concat(b.codes, "|")
+						if sig ~= "" and not announced[sig] then
+							announced[sig] = true
+							lastAt = os.clock()
+							assistantSay("В чате код: " .. table.concat(b.codes, " · ") .. " ♡")
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	-- Слежка за консолью: заметила ошибку -> мягкая подсказка (без спама и без запросов к API)
+	task.spawn(function()
+		local seenUpTo = #Console.log
+		local hinted = {}
+		while alive do
+			task.wait(2)
+			if assistOn then
+				local n = #Console.log
+				if n > seenUpTo then
+					for i = seenUpTo + 1, n do
+						local l = Console.log[i]
+						if l.k == "error" and #l.msg > 8 then
+							local key = l.msg:sub(1, 50)
+							if not hinted[key] and (os.clock() - (AI.lastHint or 0)) > 25 then
+								hinted[key] = true
+								AI.lastHint = os.clock()
+								local short = l.msg:gsub("\n", " "):sub(1, 90)
+								assistantSay("Вижу ошибку: " .. short .. "\nСкажи «почини» — разберусь ♡")
+							end
+						end
+					end
+				end
+				seenUpTo = n
+				if #Console.log < seenUpTo then seenUpTo = #Console.log end
+			end
+		end
+	end)
+
+	-- API для консоли экзекьютора: HISANNO_AI.ask("...") / .fix() / .console() / .run(code)
+	if getgenv then
+		getgenv().HISANNO_SNIPER = {
+			on = function(v)
+				Sniper.on = v ~= false
+				saveSetting("sniper_on", Sniper.on and "1" or "0")
+			end,
+			["field"] = function() Sniper.field = sniperFindField() return Sniper.field end,
+			pick = function() sniperStartPicking(function() end) end,
+			codes = function() return table.concat(Sniper.seq, " → ") end,
+			submit = sniperSubmit,
+			reset = sniperReset,
+		}
+		getgenv().HISANNO_AI = {
+			ask = function(t) askAI(tostring(t), true) end,
+			fix = fixAvatar,
+			["console"] = function(n) return consoleText(n or 40) end,
+			chat = function(n) return chatText(n or 20) end,
+			codes = function() return codesReport(120) end,
+			glue = function(min) return (myGlue(min)) end,
+			run = function(code) return runCode(tostring(code or ""), "api") end,
+			help = function(v) saveAssist(v ~= false) end,
+			summon = function() setSummoned(true) end,
+			dismiss = function() setSummoned(false) end,
+		}
+		if type(getgenv().HISANNO_UNLOAD) == "function" then
+			local baseUnload = getgenv().HISANNO_UNLOAD
+			getgenv().HISANNO_UNLOAD = function()
+				pcall(consoleUninstall)
+				getgenv().HISANNO_AI = nil
+				pcall(baseUnload)
+			end
+		end
+	end
+
+	-- Реакция на чат: слушаем ЕДИНЫЙ поток чата (ChatFeed) и изредка комментируем.
+	-- Один обработчик, без дублей и без поллинга по каналам (v3.2).
+	if reactRow then
+		moonSwitch(reactRow, AI.reactChat, function(v)
+			AI.reactChat = v
+			saveSetting("ai_react_chat", v and "1" or "0")
+			notify("Реакция на чат: " .. (v and "вкл" or "выкл"), true)
+		end)
+	end
+	do
+		local lastReactAt = 0
+		ChatFeed.hooks[#ChatFeed.hooks + 1] = function(line)
+			if not AI.reactChat or not State.aiSummoned then return end
+			if AI.busy or (os.clock() - lastReactAt) < 45 then return end
+			local txt = tostring(line.msg or "")
+			if #txt < 6 or #txt > 220 then return end
+			if line.who == LP.Name or line.who == LP.DisplayName then return end
+			local low = txt:lower()
+			local base
+			if low:find("привет") or low:find("hello") or low:find("хай") then base = "Кто-то здоровается… может, ответишь? ♡"
+			elseif low:find("?") then base = "Хороший вопрос в чате. Я бы ответила иначе ✧"
+			elseif low:find("lol") or low:find("хах") or low:find("лол") then base = "Хихи, я тоже посмеялась ♡"
+			elseif low:find("го ") or low:find("пошли") or low:find("пойдём") then base = "Кажется, тебя зовут гулять…" end
+			if not base then return end
+			lastReactAt = os.clock()
+			task.spawn(function()
+				if AI.busy then return end
+				AI.busy = true
+				local prompt = "В чате плейса написали: «" .. txt:sub(1, 90) .. "». Прокомментируй одной короткой фразой для игрока."
+				local res = httpRequest({
+					Url = CFG.AI.API,
+					Method = "POST",
+					Headers = { ["Content-Type"] = "application/json" },
+					Body = HttpService:JSONEncode({
+						model = CFG.AI.Model,
+						messages = {
+							{ role = "system", content = AI_SYSTEM .. "\n" .. (MOOD_BY_KEY and MOOD_BY_KEY[AI.mood] and MOOD_BY_KEY[AI.mood].tone or "") },
+							{ role = "user", content = prompt },
+						},
+						max_tokens = 90,
+					}),
+				})
+				local ans
+				if res and res.StatusCode == 200 and type(res.Body) == "string" then
+					local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
+					if okJ and type(data) == "table" and data.choices and data.choices[1] and data.choices[1].message then
+						ans = data.choices[1].message.content
+					end
+				end
+				if type(ans) ~= "string" or ans == "" then ans = base end
+				ans = sanitizeIdentity(tostring(ans)):gsub("\n", " "):sub(1, 140)
+				AI.busy = false
+				showBubble(ans, 7)
+				addAIMsg("ai", ans)
+			end)
+		end
+	end
+
 	local function aiSendText()
 		local text = aiInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
 		if text ~= "" then askAI(text:sub(1, 400)) end
@@ -2938,7 +4563,11 @@ getgenv().HISANNO_AI_READY = true
 	aiSend.Activated:Connect(aiSendText)
 	aiInput.FocusLost:Connect(function(enter) if enter then aiSendText() end end)
 
-	addAIMsg("ai", "Привет! Я HISANNO Ai ♡ Твой личный компаньон. Включи «Призвать в игру» — и я пойду рядом с тобой. Другие игроки меня не видят!")
+	if #AI.history > 0 then
+		addAIMsg("sys", "· с возвращением ♡ Я помню наш прошлый разговор")
+	else
+		addAIMsg("ai", "Привет! Я HISANNO Ai ♡ Я рядом: читаю чат и анонсы плейса, могу найти коды (USE CODE … VAR / VOR / BRO), склеить текст, который кидают по частям, починить аватар и телепортировать тебя. Другие игроки меня не видят!")
+	end
 end)()
 ------------------------------------------------------------------ SETTINGS & ABOUT
 local sp = newPage("Settings")
@@ -2949,7 +4578,6 @@ addRow(sList, 2, { t = "HISANNO User Detector",   d = "Popup if 2+ HISANNO users
 addRow(sList, 3, { t = "UI Scale",                d = "Auto-fits Phone / Tablet / PC screen",             k = "drop",   v = "Auto", opts = { "Auto", "85%", "100%", "115%" }, fn = function(v) State.scale = v updateScale() end })
 addRow(sList, 4, { t = "Collapse to H Logo [X]",  d = "Turn window into draggable rounded-square H icon", k = "btn",    bt = "H Icon", fn = collapseToHLogo })
 addRow(sList, 5, { t = "Minimize to Top Bar [–]", d = "Collapse menu into top-center FPS & Ping island",  k = "btn",    bt = "Top Bar", fn = minimizeToPill })
-addRow(sList, 6, { t = "Test System Message",     d = "Open HISANNO System Message (Hop / Cancel)",       k = "btn",    bt = "Open", fn = function() showSystemMessage("HISANNO Peer") end })
 addRow(sList, 7, { t = "Menu Toggle Key (PC)",    d = "Keyboard shortcut to collapse/restore HISANNO",    k = "drop",   v = "RightShift", opts = { "RightShift", "RightControl", "Insert", "M", "K" }, fn = function(v) CFG.Key = v end })
 addRow(sList, 8, { t = "Announcement Duration",  d = "How long the owner announcement stays on screen",  k = "drop",   v = tostring(math.floor(ANN_DURATION)) .. "s", opts = { "4s", "6s", "8s", "10s", "15s", "20s", "30s" }, fn = function(v) ANN_DURATION = tonumber((v:gsub("s", ""))) or 8 saveSetting("ann_secs", tostring(math.floor(ANN_DURATION))) end })
 addRow(sList, 9, { t = "Unload " .. CFG.Name,     d = "Completely removes the interface from screen",     k = "btn",    bt = "Unload", fn = unload })
@@ -2962,7 +4590,10 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• HISANNO AI: personal AI companion — walks with you, visible only to you, answers as HISANNO Ai.\n" ..
+	"• Code Sniper: hears USE CODE in place chat, then every next word (VAR / VOR / VIR) is typed\n" ..
+	"  straight into the game's code field — you just press Submit (or enable auto-submit).\n" ..
+	"• HISANNO AI: reads chat & announcements, glues text sent in parts, 3 looks, moods, memory,\n" ..
+	"  fixes your avatar, teleports you. Quick buttons: Починить / Коды / Склеить / Чат / Скрин.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
 	"• Press [–] to collapse HISANNO into the Top-Center FPS & Ping Island.\n" ..
 	"• Automatic HISANNO Peer Detector: alerts you with Hop / Cancel when 2+ HISANNO users share a server!\n\n" ..
@@ -2970,6 +4601,5 @@ local bd = T(abC,
 	14, 28, 104, 740, 220, F.reg, C.txt, nil, 5)
 bd.TextWrapped, bd.TextYAlignment, bd.LineHeight = true, Enum.TextYAlignment.Top, 1.35
 
-warn("[HISANNO] D:showtab")
 showTab("Home")
 notify(CFG.Name .. " v" .. CFG.Ver .. " ready ♡", true)
