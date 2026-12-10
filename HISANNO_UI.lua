@@ -2799,6 +2799,8 @@ local aiPage = newPage("HISANNO AI")
 			end)
 
 			trace("5:parenting")
+			-- в экзекьюторе модель должна жить там, куда игрок реально смотрит:
+			-- Workspace может быть заменён игрой (несколько Workspace), поэтому берём текущий
 			model.Parent = WS
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
