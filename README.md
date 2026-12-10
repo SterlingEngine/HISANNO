@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.3.0
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.3.1
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -15,7 +15,21 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 
 ---
 
-## 🆕 v3.3.0 — отдельный UI «Code Sniper» 🎯
+## 🩹 v3.3.1 — hotfix: скрипт не загружался
+
+Причина: **превышен лимит локальных переменных Luau (200)** — скрипт падал ещё на компиляции
+(`too many local variables`), поэтому в экзекьюторе не появлялось вообще ничего.
+Что сделано:
+- UI Code Sniper переведён на одну таблицу `cs.*` вместо ~22 отдельных `local` — запас по лимиту вернулся.
+- Убран недопустимый в Roblox `news.Activated = nil` (присвоение сигналу).
+- Проверено настоящим прогоном: скрипт компилируется и выполняется целиком; снайпер ловит
+  `USE CODE` → `VAR` → `VOR` → `VIR` (очередь `VAR → VOR → VIR`), человеческий чат игнорируется.
+- В Code Sniper добавлено **ручное поле**: впиши код и нажми «→ в поле» (если авто-поиск не нашёл).
+- Выбор поля теперь запоминается (`fieldOverride`) и не сбрасывается.
+
+---
+
+## v3.3.0 — отдельный UI «Code Sniper» 🎯
 
 Новый раздел в меню (и плитка на Home): снайпер кодов из чата плейса.
 

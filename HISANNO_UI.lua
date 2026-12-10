@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.3.0 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.3.1 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -68,7 +68,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.3.0",
+	Ver     = "3.3.1",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -988,6 +988,8 @@ local function sniperFindField()
 		end
 	end
 	if bestScore >= 6 then return best end
+	-- нет «кодового» поля — можно запомнить любое, что выбрал игрок вручную
+	if Sniper.fieldOverride and Sniper.fieldOverride.Parent then return Sniper.fieldOverride end
 	return nil
 end
 
@@ -996,6 +998,7 @@ local function sniperStartPicking(callback)
 	Sniper.picking = true
 	sniperLog("warn", "Ткни в поле ввода кода в игре…")
 	if Sniper.pickConn then pcall(function() Sniper.pickConn:Disconnect() end) end
+	-- основной путь: InputBegan + GetGuiObjectsAtPosition
 	Sniper.pickConn = UIS.InputBegan:Connect(function(input)
 		if not Sniper.picking then return end
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
@@ -1007,12 +1010,37 @@ local function sniperStartPicking(callback)
 				if obj:IsA("TextBox") then picked = obj break end
 			end
 		end)
-		if not picked then return end
+		if not picked then
+			sniperLog("warn", "Тут нет TextBox — ткни ещё раз или используй «Найти поле»")
+			return
+		end
 		Sniper.field = picked
+		Sniper.fieldOverride = picked
 		Sniper.picking = false
 		pcall(function() Sniper.pickConn:Disconnect() end)
 		sniperLog("ok", "Поле выбрано: " .. picked.Name)
 		if callback then pcall(callback, picked) end
+	end)
+	-- запасной путь: любой TextBox, который получит фокус, станет полем кода
+	if Sniper.focusConn then pcall(function() Sniper.focusConn:Disconnect() end) end
+	task.delay(0.05, function()
+		if not Sniper.picking then return end
+		local gui = LP:FindFirstChild("PlayerGui")
+		if not gui then return end
+		local conns = {}
+		for _, d in ipairs(gui:GetDescendants()) do
+			if d:IsA("TextBox") then
+				conns[#conns + 1] = d.Focused:Connect(function()
+					if not Sniper.picking then return end
+					Sniper.field = d
+					Sniper.picking = false
+					sniperLog("ok", "Поле выбрано (фокус): " .. d.Name)
+					for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+					if callback then pcall(callback, d) end
+				end)
+			end
+		end
+		Sniper.focusConn = { Disconnect = function() for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end end }
 	end)
 end
 
@@ -1027,6 +1055,7 @@ local function sniperInsert(text)
 		return false
 	end
 	Sniper.field = box
+	Sniper.fieldOverride = box
 	local ok = pcall(function()
 		box:CaptureFocus()
 		box.Text = text
@@ -1040,14 +1069,20 @@ local function sniperInsert(text)
 		pcall(function() box:GetPropertyChangedSignal("Text") end)
 	end)
 	if setclipboard then pcall(setclipboard, text) end
-	Sniper.compiles += 1
+	Sniper.compiles = (Sniper.compiles or 0) + 1
 	sniperLog("ok", "Вставлено: " .. text .. " (" .. Sniper.compiles .. ")")
-	if Sniper.notifier then pcall(Sniper.notifier, "Code Sniper: " .. text) end
-	if Sniper.notifier then pcall(Sniper.notifier, "Код «" .. text .. "» уже в поле — жми Submit ♡") end
+	if Sniper.notifier then pcall(Sniper.notifier, "Код " .. text .. " в поле — жми Submit") end
 	return true
 end
 
 local SNIPER_SUBMIT_WORDS = { "submit", "redeem", "claim", "enter", "activate", "use", "ok", "ввод", "актив", "примен", "получ" }
+
+-- «Отправить в поле» — для ручного ввода (и для кнопки Submit рядом с очередью)
+local function sniperTypeQueue()
+	if #Sniper.seq == 0 then return false end
+	local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or Sniper.seq[#Sniper.seq]
+	return sniperInsert(text)
+end
 
 local function sniperSubmit()
 	local box = Sniper.field
@@ -1092,6 +1127,9 @@ local function sniperSubmit()
 		end
 	end
 	sniperLog(fired and "ok" or "warn", fired and "Сабмит отправлен" or "Не нашла, куда сабмитить — нажми сам")
+	if fired and Sniper.autoSubmit and box then
+		task.delay(0.5, function() pcall(function() box.Text = "" end) end)
+	end
 	return fired
 end
 
@@ -2012,7 +2050,6 @@ local news = card(home, 618, 226, 212, 60, 15)
 icon(news, "Mega", 12, 9, 16, C.txt, 4)
 T(news, "News · v" .. CFG.Ver, 12, 34, 8, 150, 18, F.bold, C.txt)
 T(news, os.date("%d.%m.%Y") .. "  ·  thanks for using HISANNO ♡", 9, 12, 30, 188, 22, F.reg, C.sub).TextWrapped = true
-news.Activated = nil
 new("TextButton", { tx = "View all →", f = F.reg, ts = 10, tc = C.sub, bt = 1, p = u2o(142, 9), s = u2o(60, 18), z = 4 }, news).Activated:Connect(function() showTab("About") end)
 
 local foot = card(home, 0, 296, 676, 57, 14) art(foot, "Footer", 14, 0, "footer")
@@ -2253,12 +2290,13 @@ buildSectionPage("Automation", "Automation", {
 })
 
 ------------------------------------------------------------------ CODE SNIPER UI (v3.3)
-local csPage = newPage("Code Sniper")
-T(csPage, "Code Sniper", 20, 4, 0, 300, 30, F.black, C.txt)
-T(csPage, "ловит USE CODE · вставляет код в поле игры", 12, 300, 8, 320, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
+local cs = {}
+cs.page = newPage("Code Sniper")
+T(cs.page, "Code Sniper", 20, 4, 0, 300, 30, F.black, C.txt)
+T(cs.page, "ловит USE CODE · вставляет код в поле игры", 12, 300, 8, 320, 18, F.reg, C.sub, Enum.TextXAlignment.Right)
 
-local csLeft = card(csPage, 0, 38, 452, 315, 15)
-local csRight = card(csPage, 464, 38, 366, 315, 15)
+cs.left = card(cs.page, 0, 38, 452, 315, 15)
+cs.right = card(cs.page, 464, 38, 366, 315, 15)
 
 -- строка с лейблом + переключателем
 local function csRow(par, y, label, w)
@@ -2267,83 +2305,97 @@ local function csRow(par, y, label, w)
 	return row
 end
 
-local csOnRow = csRow(csLeft, 10, "Снайпер")
-local csAiRow = csRow(csLeft, 42, "AI-проверка")
-local csAutoRow = csRow(csLeft, 74, "Авто-сабмит")
+cs.onRow = csRow(cs.left, 10, "Снайпер")
+cs.aiRow = csRow(cs.left, 42, "AI-проверка")
+cs.autoRow = csRow(cs.left, 74, "Авто-сабмит")
 
-local csStatus = T(csLeft, "выключен", 11, 12, 106, 428, 16, F.med, C.sub, nil, 5)
+cs.status = T(cs.left, "выключен", 11, 12, 106, 428, 16, F.med, C.sub, nil, 5)
 
 -- кнопки управления
-local csPick = new("TextButton", { tx = "Указать поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(12, 126), s = u2o(136, 26), z = 5 }, csLeft)
-rnd(csPick, 8) rim(csPick, 1, 0.42)
-local csAuto = new("TextButton", { tx = "Найти поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(156, 126), s = u2o(136, 26), z = 5 }, csLeft)
-rnd(csAuto, 8) rim(csAuto, 1, 0.42)
-local csMode = new("TextButton", { tx = "Режим: по одному", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(300, 126), s = u2o(140, 26), z = 5 }, csLeft)
-rnd(csMode, 8) rim(csMode, 1, 0.42)
+cs.pick = new("TextButton", { tx = "Указать поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(12, 126), s = u2o(136, 26), z = 5 }, cs.left)
+rnd(cs.pick, 8) rim(cs.pick, 1, 0.42)
+cs.auto = new("TextButton", { tx = "Найти поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(156, 126), s = u2o(136, 26), z = 5 }, cs.left)
+rnd(cs.auto, 8) rim(cs.auto, 1, 0.42)
+cs.mode = new("TextButton", { tx = "Режим: по одному", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(300, 126), s = u2o(140, 26), z = 5 }, cs.left)
+rnd(cs.mode, 8) rim(cs.mode, 1, 0.42)
 
-local csField = T(csLeft, "поле: не выбрано", 11, 12, 156, 428, 16, F.reg, C.sub, nil, 5)
+cs.field = T(cs.left, "поле: не выбрано", 11, 12, 156, 428, 16, F.reg, C.sub, nil, 5)
 
 -- журнал снайпера
-local csLog = new("ScrollingFrame", {
+cs.log = new("ScrollingFrame", {
 	p = u2o(12, 176), s = u2o(428, 100), bt = 1, bp = 0,
 	ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub,
 	CanvasSize = UDim2.new(0, 0, 0, 0), z = 4,
 	ScrollingDirection = Enum.ScrollingDirection.Y,
-}, csLeft)
-local csLayout = new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, csLog)
-local csLogN = 0
-local function csLogAdd(kind, text)
-	csLogN += 1
+}, cs.left)
+cs.layout = new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cs.log)
+cs.logN = 0
+function cs.logAdd(kind, text)
+	cs.logN = cs.logN + 1
 	local col = (kind == "code") and C.pill or (kind == "warn" and rgb(235, 190, 120) or C.sub)
-	local lb = T(csLog, nowStamp() .. "  " .. tostring(text), 11, 0, 0, 420, 14, F.reg, col, nil, 4)
-	lb.LayoutOrder, lb.TextTruncate = csLogN, Enum.TextTruncate.AtEnd
-	pcall(function() csLog.CanvasSize = UDim2.new(0, 420, 0, csLayout.AbsoluteContentSize.Y + 6) end)
+	local lb = T(cs.log, nowStamp() .. "  " .. tostring(text), 11, 0, 0, 420, 14, F.reg, col, nil, 4)
+	lb.LayoutOrder, lb.TextTruncate = cs.logN, Enum.TextTruncate.AtEnd
+	pcall(function() cs.log.CanvasSize = UDim2.new(0, 420, 0, cs.layout.AbsoluteContentSize.Y + 6) end)
 	task.defer(function()
-		pcall(function() csLog.CanvasPosition = Vector2.new(0, math.max(0, csLog.AbsoluteCanvasSize.Y - csLog.AbsoluteWindowSize.Y)) end)
+		pcall(function() cs.log.CanvasPosition = Vector2.new(0, math.max(0, cs.log.AbsoluteCanvasSize.Y - cs.log.AbsoluteWindowSize.Y)) end)
 	end)
 end
 Sniper.hooks[#Sniper.hooks + 1] = function(e)
 	if e.k == "seq" then return end
-	csLogAdd(e.k, e.msg)
+	cs.logAdd(e.k, e.msg)
 end
 
 -- вторая колонка: очередь кодов
-T(csRight, "Очередь кодов", 13, 14, 10, 200, 18, F.bold, C.txt)
-local csQueueBox = new("Frame", { p = u2o(14, 32), s = u2o(338, 60), bg = C.inner, bt = 0.06, bp = 0, z = 4 }, csRight)
-rnd(csQueueBox, 10) rim(csQueueBox, 1, 0.45)
-local csQueue = T(csQueueBox, "—", 14, 10, 4, 318, 52, F.bold, C.txt, nil, 5)
-csQueue.TextWrapped = true
-local csQueueHint = T(csRight, "VAR → VOR → VIR (по одному слову)", 10, 14, 96, 338, 14, F.reg, C.sub)
+T(cs.right, "Очередь кодов", 13, 14, 10, 200, 18, F.bold, C.txt)
+cs.queueBox = new("Frame", { p = u2o(14, 32), s = u2o(338, 60), bg = C.inner, bt = 0.06, bp = 0, z = 4 }, cs.right)
+rnd(cs.queueBox, 10) rim(cs.queueBox, 1, 0.45)
+cs.queue = T(cs.queueBox, "—", 14, 10, 4, 318, 52, F.bold, C.txt, nil, 5)
+cs.queue.TextWrapped = true
+cs.queueHint = T(cs.right, "VAR → VOR → VIR (по одному слову)", 10, 14, 96, 338, 14, F.reg, C.sub)
 
-local csSubmitBtn = new("TextButton", { tx = "Submit", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(14, 116), s = u2o(164, 30), z = 5 }, csRight)
-rnd(csSubmitBtn, 9)
-local csResetBtn = new("TextButton", { tx = "Сброс", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(188, 116), s = u2o(164, 30), z = 5 }, csRight)
-rnd(csResetBtn, 9) rim(csResetBtn, 1, 0.4)
+cs.submitBtn = new("TextButton", { tx = "Submit", f = F.bold, ts = 13, tc = C.dark, ab = false, bg = C.pill, p = u2o(14, 116), s = u2o(164, 30), z = 5 }, cs.right)
+rnd(cs.submitBtn, 9)
+cs.resetBtn = new("TextButton", { tx = "Сброс", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.btnBg, p = u2o(188, 116), s = u2o(164, 30), z = 5 }, cs.right)
+rnd(cs.resetBtn, 9) rim(cs.resetBtn, 1, 0.4)
 
-local csHelp = T(csRight,
+-- ручной ввод: вписать код кнопкой (если поле не находится автоматически)
+cs.manual = new("TextBox", {
+	tx = "", PlaceholderText = "Ввести код вручную…", ClearTextOnFocus = false,
+	f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
+	p = u2o(14, 150), s = u2o(240, 26), z = 5, TextXAlignment = Enum.TextXAlignment.Left,
+}, cs.right)
+rnd(cs.manual, 7) rim(cs.manual, 1, 0.42)
+new("UIPadding", { PaddingLeft = UDim.new(0, 8) }, cs.manual)
+cs.typeBtn = new("TextButton", {
+	tx = "→ в поле", f = F.bold, ts = 11, tc = C.dark, ab = false, bg = C.pill,
+	p = u2o(262, 150), s = u2o(90, 26), z = 5,
+}, cs.right)
+rnd(cs.typeBtn, 7)
+
+cs.help = T(cs.right,
 	"Как это работает:\n" ..
 	"1. Включи «Снайпер».\n" ..
 	"2. Сидишь в поле ввода кода игры (или нажми «Указать поле» и ткни в него).\n" ..
 	"3. Кто-то пишет USE CODE — дальше каждое слово (VAR, VOR, VIR) сразу вставляется в поле.\n" ..
 	"4. Нажимаешь Submit — или включи «Авто-сабмит».\n\n" ..
 	"AI-проверка отсеивает обычный чат: в поле попадают только коды.",
-	10, 14, 156, 338, 130, F.reg, C.sub, nil, 5)
-csHelp.TextWrapped, csHelp.TextYAlignment, csHelp.LineHeight = true, Enum.TextYAlignment.Top, 1.25
+	10, 14, 182, 338, 120, F.reg, C.sub, nil, 5)
+cs.help.TextWrapped, cs.help.TextYAlignment, cs.help.LineHeight = true, Enum.TextYAlignment.Top, 1.25
 
 -- ---------- ПОДКЛЮЧЕНИЕ ----------
-local function csRefresh()
-	csStatus.Text = (Sniper.on and "слушаю чат" or "выключен")
+function cs.refresh()
+	cs.status.Text = (Sniper.on and "слушаю чат" or "выключен")
 		.. (Sniper.armedUntil > os.clock() and " · жду код" or "")
 	local words = {}
 	for _, w in ipairs(Sniper.seq) do words[#words + 1] = w end
-	csQueue.Text = (#words > 0) and table.concat(words, "  →  ") or "—"
+	cs.queue.Text = (#words > 0) and table.concat(words, "  →  ") or "—"
 	local b = Sniper.field
-	csField.Text = "поле: " .. ((b and b.Parent) and (b.Name .. "  (" .. tostring(b.PlaceholderText or "") .. ")") or "не выбрано")
-	csMode.Text = "Режим: " .. (Sniper.mode == "join" and "склейка" or "по одному")
+	cs.field.Text = "поле: " .. ((b and b.Parent) and (b.Name .. "  (" .. tostring(b.PlaceholderText or "") .. ")") or "не выбрано")
+	cs.mode.Text = "Режим: " .. (Sniper.mode == "join" and "склейка" or "по одному")
 end
-csRefresh()
+cs.refresh()
 Sniper.hooks[#Sniper.hooks + 1] = function(e)
-	if e.k == "seq" or e.k == "reset" then task.defer(csRefresh) end
+	if e.k == "seq" or e.k == "reset" then task.defer(cs.refresh) end
 end
 
 -- восстановление настроек: снайпер по умолчанию ВКЛЮЧЁН (как просили — «включаешь ИИ и он сам ловит»)
@@ -2355,62 +2407,75 @@ do
 	Sniper.notifier = function(msg) notify(msg, true) end
 	pcall(consoleInstall)
 	Sniper.field = sniperFindField()
-	csRefresh()
+	cs.refresh()
 end
 
-moonSwitch(csOnRow, Sniper.on, function(v)
+moonSwitch(cs.onRow, Sniper.on, function(v)
 	Sniper.on = v
 	saveSetting("sniper_on", v and "1" or "0")
 	if v then
 		if not Sniper.field then Sniper.field = sniperFindField() end
 		notify("Code Sniper: включён ♡", true)
-		csLogAdd("ok", "снайпер включён" .. (Sniper.field and " · поле найдено" or " · поле не найдено"))
+		cs.logAdd("ok", "снайпер включён" .. (Sniper.field and " · поле найдено" or " · поле не найдено"))
 	else
 		notify("Code Sniper: выключен", true)
-		csLogAdd("warn", "снайпер выключен")
+		cs.logAdd("warn", "снайпер выключен")
 	end
-	csRefresh()
+	cs.refresh()
 end)
 
-moonSwitch(csAiRow, Sniper.aiVerify, function(v)
+moonSwitch(cs.aiRow, Sniper.aiVerify, function(v)
 	Sniper.aiVerify = v
 	saveSetting("sniper_ai", v and "1" or "0")
 end)
 
-moonSwitch(csAutoRow, Sniper.autoSubmit, function(v)
+moonSwitch(cs.autoRow, Sniper.autoSubmit, function(v)
 	Sniper.autoSubmit = v
 	saveSetting("sniper_auto", v and "1" or "0")
 end)
 
-csPick.Activated:Connect(function()
-	csLogAdd("warn", "ткни в поле ввода кода в игре…")
+cs.pick.Activated:Connect(function()
+	cs.logAdd("warn", "ткни в поле ввода кода в игре…")
 	sniperStartPicking(function()
-		csRefresh()
+		cs.refresh()
 		notify("Поле кода выбрано ♡", true)
 	end)
 end)
 
-csAuto.Activated:Connect(function()
+cs.auto.Activated:Connect(function()
 	Sniper.field = sniperFindField()
-	csRefresh()
+	cs.refresh()
 	notify(Sniper.field and ("Поле найдено: " .. Sniper.field.Name) or "Поле не найдено — укажи тапом", true)
 end)
 
-csMode.Activated:Connect(function()
+cs.mode.Activated:Connect(function()
 	Sniper.mode = (Sniper.mode == "join") and "one" or "join"
 	saveSetting("sniper_mode", Sniper.mode)
-	csRefresh()
+	cs.refresh()
 end)
 
-csSubmitBtn.Activated:Connect(function()
-	csLogAdd("ok", "ручной Submit")
+cs.submitBtn.Activated:Connect(function()
+	cs.logAdd("ok", "ручной Submit")
 	sniperSubmit()
 end)
 
-csResetBtn.Activated:Connect(function()
+cs.typeBtn.Activated:Connect(function()
+	local t = (cs.manual.Text or ""):gsub("%s", "")
+	if t == "" then
+		if not sniperTypeQueue() then cs.logAdd("warn", "очередь пуста — впиши код") end
+	else
+		sniperInsert(t)
+		cs.logAdd("ok", "в поле: " .. t)
+	end
+end)
+cs.manual.FocusLost:Connect(function(enter)
+	if enter then cs.typeBtn.Activated:Fire() end
+end)
+
+cs.resetBtn.Activated:Connect(function()
 	sniperReset()
-	csLogAdd("warn", "очередь сброшена")
-	csRefresh()
+	cs.logAdd("warn", "очередь сброшена")
+	cs.refresh()
 end)
 
 -- периодически переискиваем поле (игра могла пересоздать GUI) + обновляем статус
@@ -2419,13 +2484,13 @@ task.spawn(function()
 		task.wait(3)
 		if Sniper.on then
 			if not (Sniper.field and Sniper.field.Parent) then Sniper.field = sniperFindField() end
-			pcall(csRefresh)
+			pcall(cs.refresh)
 		end
 	end
 end)
 
 
------------------------------------------------------------------- LIVE CHAT + HISANNO AI (v3.3.0)
+------------------------------------------------------------------ LIVE CHAT + HISANNO AI (v3.3.1)
 -- Live Chat: кросс-плейс чат только для пользователей HISANNO (свой бесплатный Cloudflare relay).
 -- HISANNO AI: личный ИИ-компаньон. Создаётся на клиенте -> виден ТОЛЬКО владельцу.
 ;(function()
@@ -4292,17 +4357,6 @@ local aiPage = newPage("HISANNO AI")
 	Sniper.say = function(msg)
 		showBubble(msg, 6)
 	end
-	if getgenv then
-		getgenv().HISANNO_SNIPER = {
-			on = function(v) Sniper.on = v ~= false end,
-			["field"] = function() Sniper.field = sniperFindField() return Sniper.field end,
-			pick = function() sniperStartPicking(function() end) end,
-			codes = function() return table.concat(Sniper.seq, " → ") end,
-			submit = sniperSubmit,
-			reset = sniperReset,
-		}
-	end
-
 	-- ================= ПОМОЩНИЦА: UI-ХУКИ (v3.1) =================
 	moonSwitch(helpRow, assistOn, function(v) saveAssist(v) end)
 	if assistOn then consoleInstall() end
@@ -4411,6 +4465,17 @@ local aiPage = newPage("HISANNO AI")
 
 	-- API для консоли экзекьютора: HISANNO_AI.ask("...") / .fix() / .console() / .run(code)
 	if getgenv then
+		getgenv().HISANNO_SNIPER = {
+			on = function(v)
+				Sniper.on = v ~= false
+				saveSetting("sniper_on", Sniper.on and "1" or "0")
+			end,
+			["field"] = function() Sniper.field = sniperFindField() return Sniper.field end,
+			pick = function() sniperStartPicking(function() end) end,
+			codes = function() return table.concat(Sniper.seq, " → ") end,
+			submit = sniperSubmit,
+			reset = sniperReset,
+		}
 		getgenv().HISANNO_AI = {
 			ask = function(t) askAI(tostring(t), true) end,
 			fix = fixAvatar,
