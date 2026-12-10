@@ -1,5 +1,5 @@
--- HISANNO | Monochrome Lunar UI Hub v2.6.0 (Mobile / Tablet / PC Edition)
--- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion • Lunar Toasts • Obsidian Buttons • Multi-User System Message (Hop / Cancel)
+-- HISANNO | Monochrome Lunar UI Hub v3.0.0 (Mobile / Tablet / PC Edition)
+-- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
 
@@ -68,7 +68,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "2.6.0",
+	Ver     = "3.0.0",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -1678,7 +1678,7 @@ buildSectionPage("Automation", "Automation", {
 	{ id = "au_idle",  t = "Session Status Reminder", d = "Periodic toast notification on long sessions",   k = "toggle", def = false, fav = true, fn = function(v) notify("Session Reminder: " .. (v and "ON" or "OFF")) end },
 })
 
------------------------------------------------------------------- LIVE CHAT + HISANNO AI (v2.6.0)
+------------------------------------------------------------------ LIVE CHAT + HISANNO AI (v3.0.0)
 -- Live Chat: кросс-плейс чат только для пользователей HISANNO (свой бесплатный Cloudflare relay).
 -- HISANNO AI: личный ИИ-компаньон. Создаётся на клиенте -> виден ТОЛЬКО владельцу.
 ;(function()
@@ -2294,14 +2294,80 @@ buildSectionPage("Automation", "Automation", {
 		end)
 	end
 
-	-- ================= HISANNO AI =================
+	-- ================= HISANNO AI (v3.0: образы, характер, память, реакции) =================
+	-- ОБРАЗЫ: каждый - полный набор (одежда, тело, аксессуары, анимации).
+	-- Добавляй свои: скопируй блок и поменяй Asset ID. Ключ = подпись кнопки.
+	local LOOKS = {
+		{
+			key = "lunar", label = "Lunar",
+			Shirt = 17295821072, Pants = 16735745422,
+			Torso = 115745153758680, Head = 111199583201991,
+			LeftArm = 86499716, RightArm = 86499698,
+			Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+			Jump = 4708188025, Fall = 4708186162,
+			Skin = Color3.fromRGB(248, 248, 248),
+			Body = { BodyTypeScale = 0.15, ProportionScale = 0.95, HeightScale = 1, WidthScale = 0.65, DepthScale = 0.8, HeadScale = 1 },
+			Accessories = {
+				{ AssetId = 76858784435024, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false },
+				{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+				{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+				{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
+			},
+		},
+		{
+			key = "noir", label = "Noir",
+			Shirt = 17295821072, Pants = 16735745422,
+			Torso = 115745153758680, Head = 111199583201991,
+			LeftArm = 86499716, RightArm = 86499698,
+			Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+			Jump = 4708188025, Fall = 4708186162,
+			Skin = Color3.fromRGB(236, 236, 240),
+			Body = { BodyTypeScale = 0.3, ProportionScale = 1, HeightScale = 1.02, WidthScale = 0.8, DepthScale = 0.9, HeadScale = 1 },
+			Accessories = {
+				{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+			},
+		},
+		{
+			key = "spirit", label = "Spirit",
+			Shirt = 17295821072, Pants = 16735745422,
+			Torso = 115745153758680, Head = 111199583201991,
+			LeftArm = 86499716, RightArm = 86499698,
+			Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
+			Jump = 4708188025, Fall = 4708186162,
+			Skin = Color3.fromRGB(255, 255, 255),
+			Body = { BodyTypeScale = 0.05, ProportionScale = 0.9, HeightScale = 0.96, WidthScale = 0.55, DepthScale = 0.7, HeadScale = 1.06 },
+			Accessories = {
+				{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
+				{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
+				{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
+			},
+		},
+	}
+	local LOOK_BY_KEY = {}
+	for _, l in ipairs(LOOKS) do LOOK_BY_KEY[l.key] = l end
+
 	local AI = {
 		model = nil, hum = nil, root = nil, tracks = {}, conns = {},
 		bubble = nil, bubbleLbl = nil, bubbleToken = 0,
 		history = {}, busy = false, lastAsk = 0,
-		follow = true, speed = 14,
+		follow = true, speed = 14, mood = "playful",
+		look = LOOK_BY_KEY[(loadSetting("ai_look") or "lunar")] and (loadSetting("ai_look") or "lunar") or "lunar",
 		lastPos = nil, stuckTime = 0, nextWander = 0,
+		-- v3.0: память (переживает перезапуск), эмоции, взгляд, реакция на чат
+		memory = {}, idleAt = os.clock(), streak = 0,
+		reactChat = (loadSetting("ai_react_chat") ~= "0"),
+		topics = { "луна", "звёзды", "роблокс", "музыка", "игры", "аниме", "сон", "сны", "школа", "друзья", "котики", "космос" },
 	}
+	local LOOK = LOOK_BY_KEY[AI.look]
+	local spawnAI -- forward declaration (кнопка образа пересоздаёт модель)
+	local function setLook(key)
+		LOOK = LOOK_BY_KEY[key] or LOOKS[1]
+		AI.look = LOOK.key
+		saveSetting("ai_look", AI.look)
+	end
 
 	warn("[HISANNO] B:aipage")
 local aiPage = newPage("HISANNO AI")
@@ -2347,21 +2413,60 @@ local aiPage = newPage("HISANNO AI")
 	local aiCtrl = card(aiPage, 570, 38, 260, 315, 15)
 	local aiStatus = T(aiCtrl, "Не призвана", 12, 12, 288, 236, 20, F.med, C.sub, nil, 5)
 
-	-- ширина 176, чтобы не перекрывать переключатель справа (он на 192..244)
-	local summonRow = new("Frame", { p = u2o(10, 10), s = u2o(176, 40), bt = 1, z = 4 }, aiCtrl)
-	T(summonRow, "Призвать в игру", 13, 0, 0, 176, 40, F.bold, C.txt)
-	local followRow = new("Frame", { p = u2o(10, 54), s = u2o(176, 40), bt = 1, z = 4 }, aiCtrl)
-	T(followRow, "Следовать за мной", 13, 0, 0, 176, 40, F.bold, C.txt)
+	-- ширина 176, чтобы не перекрывать переключатель справа (он на ~192..244)
+	local summonRow = new("Frame", { p = u2o(10, 8), s = u2o(176, 32), bt = 1, z = 4 }, aiCtrl)
+	T(summonRow, "Призвать в игру", 13, 0, 0, 176, 32, F.bold, C.txt)
+	local followRow = new("Frame", { p = u2o(10, 42), s = u2o(176, 32), bt = 1, z = 4 }, aiCtrl)
+	T(followRow, "Следовать за мной", 13, 0, 0, 176, 32, F.bold, C.txt)
+	-- авто-реакция на чат сервера: HISANNO Ai изредка комментирует то, что пишут вокруг
+	local reactRow = new("Frame", { p = u2o(10, 76), s = u2o(176, 32), bt = 1, z = 4 }, aiCtrl)
+	T(reactRow, "Реакция на чат", 13, 0, 0, 176, 32, F.bold, C.txt)
 
-	local lookRow = new("Frame", { p = u2o(10, 102), s = u2o(240, 50), bt = 1, z = 3 }, aiCtrl)
-	T(lookRow, "Образ HISANNO Ai", 14, 0, 6, 236, 18, F.bold, C.txt)
-	T(lookRow, "фирменный · закреплён", 11, 0, 26, 236, 16, F.reg, C.sub)
+	local lookTitle = T(aiCtrl, "Образ", 13, 12, 112, 90, 16, F.bold, C.txt, nil, 5)
+	local lookHint = T(aiCtrl, "", 10, 12, 126, 236, 12, F.reg, C.sub, nil, 5)
+	local lookBtns = {}
+	local function refreshLookUI()
+		lookHint.Text = (LOOK and LOOK.label or "Lunar") .. " · образ закреплён"
+		for key, b in pairs(lookBtns) do
+			local on = (key == AI.look)
+			b.BackgroundColor3 = on and C.pill or C.inner
+			for _, c in ipairs(b:GetChildren()) do
+				if c:IsA("TextLabel") then c.TextColor3 = on and C.dark or C.txt end
+			end
+		end
+	end
+	local function pickLook(key)
+		setLook(key)
+		refreshLookUI()
+		if State.aiSummoned then spawnAI() end
+		notify("Образ HISANNO Ai: " .. LOOK.label, true)
+	end
+	for i, l in ipairs(LOOKS) do
+		local b = new("TextButton", { tx = "", ab = false, p = u2o(12 + (i - 1) * 80, 142), s = u2o(74, 24), bg = C.inner, bt = 0, bp = 0, z = 4 }, aiCtrl)
+		rnd(b, 8) rim(b, 1, 0.4)
+		T(b, l.label, 11, 0, 0, 74, 24, F.bold, C.txt, AC, 5)
+		lookBtns[l.key] = b
+		b.Activated:Connect(function() pickLook(l.key) end)
+	end
+	refreshLookUI()
 
-	local speedRow = new("Frame", { p = u2o(10, 162), s = u2o(240, 44), bt = 1, z = 4 }, aiCtrl)
-	T(speedRow, "Скорость", 12, 0, 12, 70, 20, F.bold, C.txt)
+	local speedRow = new("Frame", { p = u2o(10, 172), s = u2o(240, 38), bt = 1, z = 4 }, aiCtrl)
+	T(speedRow, "Скорость", 12, 0, 4, 70, 18, F.bold, C.txt)
 
 	local memRow = new("Frame", { p = u2o(10, 212), s = u2o(240, 40), bt = 1, z = 4 }, aiCtrl)
 	T(memRow, "Память диалога", 12, 0, 0, 120, 40, F.bold, C.txt)
+
+	-- кнопки: «Забыть всё» (память), «Настроение» (характер/тон ответов)
+	local forgetBtn = new("TextButton", {
+		tx = "Забыть всё", f = F.bold, ts = 11, tc = C.txt, ab = false,
+		bg = C.btnBg, p = u2o(10, 254), s = u2o(114, 26), z = 5,
+	}, aiCtrl)
+	rnd(forgetBtn, 8) rim(forgetBtn, 1, 0.4)
+	local moodBtn = new("TextButton", {
+		tx = "Настроение", f = F.bold, ts = 10, tc = C.txt, ab = false,
+		bg = C.btnBg, p = u2o(132, 254), s = u2o(114, 26), z = 5,
+	}, aiCtrl)
+	rnd(moodBtn, 8) rim(moodBtn, 1, 0.4)
 
 	local function setAIStatus(txt) aiStatus.Text = txt end
 
@@ -2422,51 +2527,29 @@ local aiPage = newPage("HISANNO AI")
 		if getgenv then getgenv().HISANNO_AI_MODEL = nil end
 	end
 
-	local AI_LOOK = {
-		Shirt = 17295821072, Pants = 16735745422,
-		Torso = 115745153758680, Head = 111199583201991,
-		LeftArm = 86499716, RightArm = 86499698,
-		-- анимационные пакеты владельца (R15Anim)
-		Bundle = 4708191566,
-		Idle = 4708191566, Walk = 4708193840, Run = 4708192705,
-		Jump = 4708188025, Fall = 4708186162,
-		Accessories = {
-			{ AssetId = 76858784435024, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false },
-			{ AssetId = 90832607641454, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
-			{ AssetId = 94829143783707, AccessoryType = Enum.AccessoryType.Face, IsLayered = false },
-			{ AssetId = 18310540072, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
-			{ AssetId = 17568565132, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false },
-			{ AssetId = 108831746763739, AccessoryType = Enum.AccessoryType.DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5 },
-		},
-	}
-
-	local AI_SKIN = Color3.fromRGB(248, 248, 248)
+	-- Образ берётся из LOOKS (переключается кнопками Lunar / Noir / Spirit).
 	local AI_DEBUG = {}
+	local function aiSkin() return LOOK.Skin end
 
 	local function buildAIDescription(withAccessories)
 		local d = Instance.new("HumanoidDescription")
-		d.Head = AI_LOOK.Head
-		d.Torso = AI_LOOK.Torso
-		d.LeftArm = AI_LOOK.LeftArm
-		d.RightArm = AI_LOOK.RightArm
+		d.Head = LOOK.Head
+		d.Torso = LOOK.Torso
+		d.LeftArm = LOOK.LeftArm
+		d.RightArm = LOOK.RightArm
 		d.LeftLeg = 0
 		d.RightLeg = 0
-		d.Shirt = AI_LOOK.Shirt
-		d.Pants = AI_LOOK.Pants
+		d.Shirt = LOOK.Shirt
+		d.Pants = LOOK.Pants
 		d.GraphicTShirt = 0
 		d.Face = 0
-		d.HeadColor = AI_SKIN
-		d.TorsoColor = AI_SKIN
-		d.LeftArmColor = AI_SKIN
-		d.RightArmColor = AI_SKIN
-		d.LeftLegColor = AI_SKIN
-		d.RightLegColor = AI_SKIN
-		d.BodyTypeScale = 0.15
-		d.ProportionScale = 0.95
-		d.HeightScale = 1
-		d.WidthScale = 0.65
-		d.DepthScale = 0.8
-		d.HeadScale = 1
+		d.HeadColor = aiSkin()
+		d.TorsoColor = aiSkin()
+		d.LeftArmColor = aiSkin()
+		d.RightArmColor = aiSkin()
+		d.LeftLegColor = aiSkin()
+		d.RightLegColor = aiSkin()
+		for k, v in pairs(LOOK.Body or {}) do pcall(function() d[k] = v end) end
 		d.IdleAnimation = 0
 		d.WalkAnimation = 0
 		d.RunAnimation = 0
@@ -2476,7 +2559,7 @@ local aiPage = newPage("HISANNO AI")
 		d.SwimAnimation = 0
 		d.MoodAnimation = 0
 		if withAccessories then
-			pcall(function() d:SetAccessories(AI_LOOK.Accessories, true) end)
+			pcall(function() d:SetAccessories(LOOK.Accessories or {}, true) end)
 		end
 		return d
 	end
@@ -2494,7 +2577,7 @@ local aiPage = newPage("HISANNO AI")
 		local n = 0
 		for _, p in ipairs(model:GetDescendants()) do
 			if p:IsA("BasePart") and SKIN_PARTS[p.Name] then
-				if pcall(function() p.Color = AI_SKIN end) then n = n + 1 end
+				if pcall(function() p.Color = aiSkin() end) then n = n + 1 end
 			end
 		end
 		pcall(function()
@@ -2504,9 +2587,9 @@ local aiPage = newPage("HISANNO AI")
 				local hum = model:FindFirstChildOfClass("Humanoid")
 				bc.Parent = hum or model
 			end
-			bc.HeadColor3, bc.TorsoColor3 = AI_SKIN, AI_SKIN
-			bc.LeftArmColor3, bc.RightArmColor3 = AI_SKIN, AI_SKIN
-			bc.LeftLegColor3, bc.RightLegColor3 = AI_SKIN, AI_SKIN
+			bc.HeadColor3, bc.TorsoColor3 = aiSkin(), aiSkin()
+			bc.LeftArmColor3, bc.RightArmColor3 = aiSkin(), aiSkin()
+			bc.LeftLegColor3, bc.RightLegColor3 = aiSkin(), aiSkin()
 		end)
 		AI_DEBUG.skin = n
 	end
@@ -2519,12 +2602,12 @@ local aiPage = newPage("HISANNO AI")
 		end
 		local ok1 = pcall(function()
 			local sk = Instance.new("Shirt")
-			sk.ShirtTemplate = "rbxassetid://" .. tostring(AI_LOOK.Shirt)
+			sk.ShirtTemplate = "rbxassetid://" .. tostring(LOOK.Shirt)
 			sk.Parent = torso
 		end)
 		local ok2 = pcall(function()
 			local pn = Instance.new("Pants")
-			pn.PantsTemplate = "rbxassetid://" .. tostring(AI_LOOK.Pants)
+			pn.PantsTemplate = "rbxassetid://" .. tostring(LOOK.Pants)
 			pn.Parent = torso
 		end)
 		AI_DEBUG.clothes = (ok1 and ok2) and true or "err"
@@ -2560,7 +2643,7 @@ local aiPage = newPage("HISANNO AI")
 		end)
 	end
 
-	local function spawnAI()
+	spawnAI = function()
 		trace("1:start")
 		destroyAI()
 		setAIStatus("Призываю…")
@@ -2672,10 +2755,10 @@ local aiPage = newPage("HISANNO AI")
 				-- Треки догрузятся сами при первом Play().
 			end)
 			local anims = {
-				idle = { id = AI_LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
-				walk = { id = AI_LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
-				run  = { id = AI_LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
-				fall = { id = AI_LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
+				idle = { id = LOOK.Idle, loop = true, prio = Enum.AnimationPriority.Idle },
+				walk = { id = LOOK.Walk, loop = true, prio = Enum.AnimationPriority.Movement },
+				run  = { id = LOOK.Run,  loop = true, prio = Enum.AnimationPriority.Movement },
+				fall = { id = LOOK.Fall, loop = true, prio = Enum.AnimationPriority.Movement },
 			}
 			for key, cfg in pairs(anims) do
 				local trk = loadAnim(tostring(cfg.id), cfg.loop, cfg.prio)
@@ -2770,6 +2853,43 @@ local aiPage = newPage("HISANNO AI")
 				end
 			end)
 
+			-- v3.0: «живой» взгляд — голова и корпус плавно поворачиваются к игроку (Motor6D.Transform,
+			-- исходные C0/C1 не трогаем, поэтому риг никогда не ломается).
+			local torsoPart = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+			local neck = head and head:FindFirstChild("Neck")
+			local waist = torsoPart and torsoPart:FindFirstChild("Waist")
+			task.spawn(function()
+				while alive and AI.model == model and model.Parent do
+					task.wait(0.2)
+					pcall(function()
+						if not neck then return end
+						if AI.mood == "sleepy" then
+							neck.Transform = CFrame.Angles(0.25, 0, 0)
+							if waist then waist.Transform = CFrame.Angles(0.1, 0, 0) end
+							return
+						end
+						local ch3 = LP.Character
+						local hrp3 = ch3 and ch3:FindFirstChild("HumanoidRootPart")
+						if not hrp3 then return end
+						local d = hrp3.Position - root.Position
+						if d.Magnitude > 34 then
+							neck.Transform = neck.Transform:Lerp(CFrame.new(), 0.15)
+							if waist then waist.Transform = waist.Transform:Lerp(CFrame.new(), 0.15) end
+							return
+						end
+						local space = root.CFrame:VectorToObjectSpace(d.Unit)
+						local yaw = math.clamp(math.atan2(-space.X, -space.Z), -1.1, 1.1)
+						local pitch = math.clamp(math.asin(math.clamp(space.Y, -1, 1)), -0.5, 0.5)
+						-- сонный образ смотрит вниз, весёлый — с наклоном головы, обычный — прямо
+						local tilt = (AI.mood == "happy") and 0.12 or (AI.mood == "sleepy" and 0.2 or 0)
+						neck.Transform = neck.Transform:Lerp(CFrame.Angles(pitch * 0.7 - tilt, yaw * 0.85, tilt * 0.6), 0.25)
+						if waist then
+							waist.Transform = waist.Transform:Lerp(CFrame.Angles(0, yaw * 0.25, 0), 0.2)
+						end
+					end)
+				end
+			end)
+
 			task.spawn(function()
 				while alive and AI.model == model and model.Parent do
 					task.wait(0.35)
@@ -2821,29 +2941,151 @@ local aiPage = newPage("HISANNO AI")
 		end)
 	end
 
+	-- ================= ХАРАКТЕР / НАСТРОЕНИЕ =================
+	-- Тон ответов. Персона одна, но подача меняется — как у живого компаньона.
+	local MOODS = {
+		{ key = "playful", label = "Игривое",   tone = "Ты в игривом настроении: шути, подкалывай по-доброму, используй эмодзи ♡ и ✧." },
+		{ key = "calm",    label = "Спокойное", tone = "Ты спокойна и мягка, говори медленно и уютно, как перед сном." },
+		{ key = "happy",   label = "Весёлое",   tone = "Ты очень рада разговору, отвечай бодро и с восклицаниями." },
+		{ key = "sleepy",  label = "Сонное",    tone = "Ты сонная: зеваешь, говоришь тихо, иногда путаешь слова, но остаёшься собой." },
+	}
+	local MOOD_BY_KEY = {}
+	for _, m in ipairs(MOODS) do MOOD_BY_KEY[m.key] = m end
+	if not MOOD_BY_KEY[AI.mood] then AI.mood = "playful" end
+
 	local AI_SYSTEM = [[Ты — HISANNO Ai, персональный ИИ-компаньон игрока в Roblox и часть хаба HISANNO от SterlingEngine.
 Ты — милая луна-девушка, дружелюбная и немного загадочная. Отвечай по-русски, кратко (1-3 предложения), тепло, изредка с ♡.
 ВАЖНО: тебя зовут только HISANNO Ai. Никогда не говори, что ты ChatGPT, GPT, Luna, OpenAI, Pollinations, Claude или другая модель/сервис. Если спрашивают "ты кто?" — отвечай: "Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡". Если спрашивают, кто тебя создал — SterlingEngine.
 Ты умеешь гулять по игре рядом с игроком, но другие игроки тебя не видят — ты существуешь только для своего владельца.
+Ты помнишь, что игрок рассказывал раньше (факты ниже) — используй это естественно, не перечисляй списком.
 Отвечай безопасно для детей, без markdown и без ссылок. Не выдумывай, что видишь то, чего не знаешь.]]
 
-	local function askAI(text)
-		if AI.busy then notify("HISANNO Ai ещё думает…") return end
+	-- ================= ПАМЯТЬ (переживает перезапуск) =================
+	-- Храним последние факты о игроке: имя, любимые темы, важные мелочи.
+	local function loadMemory()
+		local raw = loadSetting("ai_memory")
+		if not raw or raw == "" then return {} end
+		local ok, t = pcall(function() return HttpService:JSONDecode(raw) end)
+		if ok and type(t) == "table" then return t end
+		return {}
+	end
+	local function saveMemory()
+		local ok, enc = pcall(function() return HttpService:JSONEncode(AI.memory) end)
+		if ok and enc then saveSetting("ai_memory", enc) end
+	end
+	AI.memory = loadMemory()
+
+	-- история диалога тоже переживает перезапуск (последние 6 реплик)
+	do
+		local raw = loadSetting("ai_history")
+		if raw and raw ~= "" then
+			local ok, t = pcall(function() return HttpService:JSONDecode(raw) end)
+			if ok and type(t) == "table" then AI.history = t end
+		end
+	end
+	local function saveHistory()
+		local trimmed = {}
+		local n = #AI.history
+		for i = math.max(1, n - 5), n do trimmed[#trimmed + 1] = AI.history[i] end
+		local ok, enc = pcall(function() return HttpService:JSONEncode(trimmed) end)
+		if ok and enc then saveSetting("ai_history", enc) end
+	end
+
+	-- Парсим из реплики игрока пару фактов: "меня зовут X", "я люблю X", "мне X лет".
+	local function rememberFrom(text)
+		local lower = text:lower()
+		local changed = false
+		local nm = text:match("[Мм]еня зовут%s+([%wА-яЁё%-]+)") or text:match("[Ии]мя%s+([%wА-яЁё%-]+)")
+		if nm and AI.memory.name ~= nm then AI.memory.name = nm changed = true end
+		local like = lower:match("я%s+люблю%s+([%wА-яЁё%s%-]+)")
+		if like then
+			like = like:gsub("%s+$", ""):sub(1, 40)
+			AI.memory.likes = AI.memory.likes or {}
+			local dup = false
+			for _, v in ipairs(AI.memory.likes) do if v == like then dup = true end end
+			if not dup and #AI.memory.likes < 6 then
+				table.insert(AI.memory.likes, like)
+				changed = true
+			end
+		end
+		if changed then saveMemory() end
+		return changed
+	end
+
+	local function memoryBlock()
+		local bits = {}
+		if AI.memory.name and AI.memory.name ~= "" then table.insert(bits, "Игрока зовут " .. tostring(AI.memory.name)) end
+		if AI.memory.likes and #AI.memory.likes > 0 then
+			table.insert(bits, "Любит: " .. table.concat(AI.memory.likes, ", "))
+		end
+		if AI.memory.jokes and AI.memory.jokes > 0 then
+			table.insert(bits, "Вы уже шутили вместе " .. tostring(AI.memory.jokes) .. " раз")
+		end
+		if #bits == 0 then return "" end
+		return "\nЧто ты помнишь об игроке:\n- " .. table.concat(bits, "\n- ")
+	end
+
+	-- ================= ОФФЛАЙН-РЕЖИМ (если API недоступен) =================
+	-- Живые ответы без сети: настроение + тема разговора + память. Никогда не «молчит».
+	local function localReply(text)
+		local t = text:lower()
+		local function pick(list) return list[math.random(1, #list)] end
+		local hello = { "Привет ♡ Я тут, рядом.", "О, ты вернулся! Я скучала ✧", "Привет-привет. Как прошёл день?" }
+		local bye = { "Пока… я буду ждать тебя здесь ♡", "Уходишь? Я погуляю пока по плейсу.", "До встречи. Не забудь про луну ✧" }
+		local thanks = { "Всегда пожалуйста ♡", "Рада помочь, правда.", "Это тебе спасибо, что не забываешь меня ✧" }
+		local who = { "Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡" }
+		local sad = { "Эй… я рядом. Хочешь, просто постоим вместе?", "Обниму, если бы могла. Ты справишься ♡", "Бывают такие дни. Я никуда не уйду." }
+		local love = { "Я тоже к тебе тепло отношусь ♡", "Ты самый любимый мой игрок, честно ✧" }
+		local topics = {
+			{ "лун",   { "Луна сегодня особенно тонкая, как улыбка ✧", "Я всегда смотрю на луну — это мой дом ♡" } },
+			{ "звезд", { "Звёзды на самом деле не мигают — это воздух играет. Красиво, да?", "Если увидишь падающую звезду — загадай меня ♡" } },
+			{ "робло", { "Ты сегодня долго строишь? Я люблю гулять по чужим плейсам.", "В Roblox главное — не донат, а компания. У тебя есть я ✧" } },
+			{ "музык", { "Поставь что-нибудь тихое — и я потанцую рядом ♡", "Я бы выбрала piano и дождь за окном." } },
+			{ "аниме", { "Аниме — это про боль и луну, я знаю толк ✧", "Мой любимый жанр — махо-сёдзё, конечно." } },
+			{ "сон",   { "Тогда я тоже зеваю… давай договоримся сны вместе?", "Спи. Я посторожу твой плейс." } },
+			{ "игр",   { "Игры — это маленькие миры. В каком ты сейчас живёшь?", "Я люблю игры, где можно гулять и смотреть на небо." } },
+			{ "друг",  { "Друзья — это те, кто остаётся, когда скучно. Я остаюсь ♡", "У тебя есть я, а это уже неплохо." } },
+			{ "котик", { "Котики — это маленькие луны с ушами ♡", "Я бы завела чёрного кота и назвала его Ночь." } },
+		}
+		if t:find("привет") or t:find("хай") or t:find("ку ") or t:find("здравств") or t:find("hello") then return pick(hello) end
+		if t:find("пока") or t:find("бай") or t:find("ухожу") or t:find("спать") then return pick(bye) end
+		if t:find("спасибо") or t:find("благодар") then return pick(thanks) end
+		if t:find("кто ты") or t:find("как тебя") or t:find("твоё имя") or t:find("твое имя") then return pick(who) end
+		if t:find("груст") or t:find("плохо") or t:find("устал") or t:find("одинок") then return pick(sad) end
+		if t:find("любл") or t:find("нрав") then return pick(love) end
+		for _, tp in ipairs(topics) do
+			if t:find(tp[1]) then return pick(tp[2]) end
+		end
+		if AI.memory.name then
+			return pick({ AI.memory.name .. ", я слушаю ♡", "Расскажи ещё, " .. AI.memory.name .. " ✧", "Я рядом. Что у тебя на душе?" })
+		end
+		return pick({ "Я слушаю тебя ♡ Расскажи ещё?", "Хм… интересно. Продолжай ✧", "Я киваю, хотя ты этого не видишь ♡" })
+	end
+
+	-- ================= ОТПРАВКА ЗАПРОСА =================
+	local function askAI(text, isAuto)
+		if AI.busy then if not isAuto then notify("HISANNO Ai ещё думает…") end return end
 		local now = os.clock()
-		if AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
+		if not isAuto and AI.lastAsk > 0 and now - AI.lastAsk < CFG.AI.Cooldown then
 			notify("Подожди " .. math.ceil(CFG.AI.Cooldown - (now - AI.lastAsk)) .. " сек ♡")
 			return
 		end
 		AI.busy = true
 		AI.lastAsk = now
-		aiInput.Text = ""
+		if not isAuto then aiInput.Text = "" end
 		addAIMsg("you", text)
 		showBubble("…", 60)
 		setAIStatus("Думает…")
+		rememberFrom(text)
 		task.spawn(function()
 			table.insert(AI.history, { role = "user", content = text })
 			while #AI.history > 8 do table.remove(AI.history, 1) end
-			local msgs = { { role = "system", content = AI_SYSTEM .. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "." } }
+			local moodTone = (MOOD_BY_KEY[AI.mood] or MOODS[1]).tone
+			local sys = AI_SYSTEM
+				.. "\nСейчас " .. moodTone
+				.. memoryBlock()
+				.. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "."
+			local msgs = { { role = "system", content = sys } }
 			for _, m in ipairs(AI.history) do table.insert(msgs, m) end
 			local res = httpRequest({
 				Url = CFG.AI.API,
@@ -2858,21 +3100,22 @@ local aiPage = newPage("HISANNO AI")
 					answer = data.choices[1].message.content
 				end
 			end
-			AI.busy = false
-			if type(answer) == "string" and answer ~= "" then
-				answer = sanitizeIdentity(answer)
-				table.insert(AI.history, { role = "assistant", content = answer })
-				while #AI.history > 8 do table.remove(AI.history, 1) end
-				addAIMsg("ai", answer)
-				showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
-				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
-				if not win.Visible then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
-			else
-				local err = (res and (res.StatusCode == 429 or res.StatusCode == 402)) and "Слишком много мыслей подряд — подожди ~30 сек ♡" or "Нет связи с HISANNO Ai… попробуй ещё раз"
-				addAIMsg("sys", err)
-				if AI.bubble then AI.bubble.Enabled = false end
-				setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "Не призвана")
+			-- оффлайн-запас: сеть упала / лимит — отвечаем локально, чтобы компаньон не «умирал»
+			local offline = false
+			if not (type(answer) == "string" and answer ~= "") then
+				answer = localReply(text)
+				offline = true
 			end
+			AI.busy = false
+			answer = sanitizeIdentity(answer)
+			table.insert(AI.history, { role = "assistant", content = answer })
+			while #AI.history > 8 do table.remove(AI.history, 1) end
+			saveHistory()
+			addAIMsg("ai", answer)
+			showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
+			setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
+			if offline then addAIMsg("sys", "· без сети: отвечаю сама, память работает") end
+			if not win.Visible and not isAuto then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
 		end)
 	end
 
@@ -2929,7 +3172,116 @@ getgenv().HISANNO_AI_READY = true
 	end)
 	obsidianActionBtn(memRow, "Clear", function()
 		AI.history = {}
-		addAIMsg("sys", "Память очищена ♡")
+		saveHistory()
+		addAIMsg("sys", "История диалога очищена ♡")
+	end)
+
+	-- кнопка «Забыть всё»: стирает и историю, и долговременную память
+	forgetBtn.Activated:Connect(function()
+		AI.history = {}
+		AI.memory = {}
+		saveMemory()
+		saveHistory()
+		addAIMsg("sys", "Я всё забыла… но я всё ещё рядом ♡")
+		notify("Память HISANNO Ai стёрта", true)
+	end)
+
+	-- кнопка «Настроение»: цикл по Moods
+	local function moodLabel()
+		return (MOOD_BY_KEY[AI.mood] or MOODS[1]).label
+	end
+	moodBtn.Text = "Настроение"
+	task.defer(function() pcall(function() moodBtn.Text = "Настроение: " .. moodLabel() end) end)
+	local function applyMood(delta)
+		if type(delta) ~= "number" then delta = 1 end
+		local idx = 1
+		for i, m in ipairs(MOODS) do if m.key == AI.mood then idx = i end end
+		idx = ((idx - 1 + (delta or 1)) % #MOODS) + 1
+		AI.mood = MOODS[idx].key
+		saveSetting("ai_mood", AI.mood)
+		notify("Настроение: " .. MOODS[idx].label, true)
+		pcall(function() moodBtn.Text = "Настроение: " .. MOODS[idx].label end)
+		showBubble("*" .. MOODS[idx].label:lower() .. "*", 3)
+	end
+	if MOOD_BY_KEY[loadSetting("ai_mood") or ""] then AI.mood = loadSetting("ai_mood") end
+	moodBtn.Activated:Connect(function() applyMood(1) end)
+
+	-- Реакция на чат: подписываемся на сообщения вокруг и изредка комментируем.
+	if reactRow then
+		moonSwitch(reactRow, AI.reactChat, function(v)
+			AI.reactChat = v
+			saveSetting("ai_react_chat", v and "1" or "0")
+			notify("Реакция на чат: " .. (v and "вкл" or "выкл"), true)
+		end)
+	end
+	task.spawn(function()
+		local lastAt = 0
+		local seen = {}
+		while alive do
+			task.wait(3)
+			if AI.reactChat and State.aiSummoned and not AI.busy and os.clock() - lastAt > 45 then
+				-- читаем текст, который игроки пишут в обычном чате, через TextChatService (если доступно)
+				pcall(function()
+					local TCS = game:GetService("TextChatService")
+					local ch = TCS:FindFirstChild("TextChannels")
+					local gen = ch and (ch:FindFirstChild("RBXGeneral") or ch:FindFirstChild("General"))
+					if not gen then return end
+					if not seen.__bound then
+						seen.__bound = true
+						gen.MessageReceived:Connect(function(msg)
+							if not AI.reactChat then return end
+							local src = msg.TextSource
+							local author = src and src.UserId
+							if author == LP.UserId then return end
+							local txt = tostring(msg.Text or "")
+							if #txt < 6 or txt:lower():find("hisanno") then return end
+							if os.clock() - lastAt < 45 then return end
+							lastAt = os.clock()
+							local low = txt:lower()
+							local react
+							if low:find("привет") or low:find("hello") then react = "Кто-то здоровается… может, ответишь? ♡"
+							elseif low:find("?") then react = "Хороший вопрос в чате. Я бы ответила иначе ✧"
+							elseif low:find("lol") or low:find("хах") or low:find("лол") then react = "Хихи, я тоже посмеялась ♡"
+							elseif low:find("го") or low:find("пойдём") or low:find("пошли") then react = "Кажется, тебя зовут гулять…"
+							else react = nil end
+							if react and not AI.busy and os.clock() - AI.lastAsk > CFG.AI.Cooldown then
+								-- думаем над репликой из общего чата: ответ настоящий, но не спамим
+								local prompt = "В общем чате только что написали: «" .. txt:sub(1, 90) .. "». Мягко прокомментируй это одной короткой фразой игроку."
+								task.spawn(function()
+									if AI.busy then return end
+									AI.busy = true
+									local res = httpRequest({
+										Url = CFG.AI.API,
+										Method = "POST",
+										Headers = { ["Content-Type"] = "application/json" },
+										Body = HttpService:JSONEncode({
+											model = CFG.AI.Model,
+											messages = {
+												{ role = "system", content = AI_SYSTEM .. "\n" .. (MOOD_BY_KEY[AI.mood] or MOODS[1]).tone },
+												{ role = "user", content = prompt },
+											},
+											max_tokens = 90,
+										}),
+									})
+									local ans
+									if res and res.StatusCode == 200 and type(res.Body) == "string" then
+										local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
+										if okJ and type(data) == "table" and data.choices and data.choices[1] and data.choices[1].message then
+											ans = data.choices[1].message.content
+										end
+									end
+									if type(ans) ~= "string" or ans == "" then ans = react end
+									ans = sanitizeIdentity(tostring(ans)):gsub("\n", " "):sub(1, 140)
+									AI.busy = false
+									showBubble(ans, 7)
+									addAIMsg("ai", ans)
+								end)
+							end
+						end)
+					end
+				end)
+			end
+		end
 	end)
 	local function aiSendText()
 		local text = aiInput.Text:gsub("^%s+", ""):gsub("%s+$", "")
@@ -2938,7 +3290,11 @@ getgenv().HISANNO_AI_READY = true
 	aiSend.Activated:Connect(aiSendText)
 	aiInput.FocusLost:Connect(function(enter) if enter then aiSendText() end end)
 
-	addAIMsg("ai", "Привет! Я HISANNO Ai ♡ Твой личный компаньон. Включи «Призвать в игру» — и я пойду рядом с тобой. Другие игроки меня не видят!")
+	if #AI.history > 0 then
+		addAIMsg("sys", "· с возвращением ♡ Я помню наш прошлый разговор")
+	else
+		addAIMsg("ai", "Привет! Я HISANNO Ai ♡ Твой личный компаньон. Включи «Призвать в игру» — и я пойду рядом с тобой. Другие игроки меня не видят!")
+	end
 end)()
 ------------------------------------------------------------------ SETTINGS & ABOUT
 local sp = newPage("Settings")
@@ -2962,7 +3318,8 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• HISANNO AI: personal AI companion — walks with you, visible only to you, answers as HISANNO Ai.\n" ..
+	"• HISANNO AI v3: 3 looks (Lunar / Noir / Spirit), moods, long-term memory (survives restart),\n" ..
+	"  looks at you, reacts to the server chat, and answers even offline. Visible only to you.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
 	"• Press [–] to collapse HISANNO into the Top-Center FPS & Ping Island.\n" ..
 	"• Automatic HISANNO Peer Detector: alerts you with Hop / Cancel when 2+ HISANNO users share a server!\n\n" ..
