@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.2 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.4.3 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -69,7 +69,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.2",
+	Ver     = "3.4.3",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -663,7 +663,7 @@ local function consolePush(kind, text)
 end
 
 -- ---------- ЧАТ ПЛЕЙСА ----------
-local function chatPush(author, text, channel)
+local function chatPush(author, text, channel, stamp)
 	text = tostring(text or "")
 	if #text == 0 then return end
 	-- дедуп только по СВЕЖИМ сообщениям (6 с) и в пределах одного источника:
@@ -677,7 +677,7 @@ local function chatPush(author, text, channel)
 		local k = table.remove(ChatFeed.seenOrder, 1)
 		if k and ChatFeed.seen[k] and (os.clock() - ChatFeed.seen[k]) >= 6 then ChatFeed.seen[k] = nil end
 	end
-	local line = { who = tostring(author or "?"), msg = text, time = nowStamp(), ch = channel or "chat", t = os.clock() }
+	local line = { who = tostring(author or "?"), msg = text, time = nowStamp(), ch = channel or "chat", t = os.clock(), stamp = stamp }
 	ChatFeed.msgs[#ChatFeed.msgs + 1] = line
 	while #ChatFeed.msgs > ChatFeed.max do table.remove(ChatFeed.msgs, 1) end
 	for _, fn in ipairs(ChatFeed.hooks) do pcall(fn, line) end
@@ -773,7 +773,7 @@ local function bindAnnouncements()
 				if inst:IsA("RemoteEvent") and (inst.Name:lower():find("announce") or inst.Name:lower():find("message") or inst.Name:lower():find("globalchat") or inst.Name:lower():find("broadcast")) then
 					inst.OnClientEvent:Connect(function(...)
 						for _, v in ipairs({ ... }) do
-							if type(v) == "string" and #v >= 3 then chatPush("ANNOUNCE", v, inst.Name) end
+							if type(v) == "string" and #v >= 3 then chatPush("ANNOUNCE", v, inst.Name, "fresh") end
 						end
 					end)
 				end
@@ -923,11 +923,11 @@ local function dumpHookRemotes()
 					local v = select(i, ...)
 					-- код может быть коротким (VAR / VOR / BRO) — берём строки от 3 символов
 					if type(v) == "string" and #v >= 3 and #v < 600 then
-						chatPush("ANNOUNCE", v, inst.Name)
+						chatPush("ANNOUNCE", v, inst.Name, "fresh")
 					elseif type(v) == "table" then
 						for _, key in ipairs({ "text", "Text", "message", "Message", "code", "Code", "title", "Title", "content" }) do
 							if type(v[key]) == "string" and #v[key] > 1 then
-								chatPush("ANNOUNCE", v[key], inst.Name)
+								chatPush("ANNOUNCE", v[key], inst.Name, "fresh")
 							end
 						end
 					end
@@ -951,7 +951,7 @@ local function dumpWatchLabels()
 			lbl:GetPropertyChangedSignal("Text"):Connect(function()
 				local t = lbl.Text
 				if type(t) == "string" and #t >= 3 and #t < 400 then
-					chatPush("BANNER", t, lbl.Name)
+					chatPush("BANNER", t, lbl.Name, "screen")
 				end
 			end)
 		end)
@@ -1076,10 +1076,6 @@ local function gluePartsFromChat(minParts)
 end
 
 -- совместимость с прошлой версией: «код из консоли»
-local function glueCodeFromConsole()
-	local _, txt = gluePartsFromChat(2)
-	return txt or ""
-end
 
 ------------------------------------------------------------------ CODE SNIPER (v3.3)
 -- Отдельный «снайпер кодов»: слушает чат/анонсы плейса, ловит «USE CODE»,
@@ -1121,20 +1117,69 @@ local function sniperScoreBox(box)
 	return score
 end
 
+local function sniperNearbyWord(box)
+	-- рядом с полем часто написано «CODE» / «REDEEM» — это лучший признак кодового поля
+	local node = box
+	for _ = 1, 3 do
+		node = node and node.Parent
+		if node then
+			local ok, txt = pcall(function() return node:GetDescendants() end)
+			if ok and type(txt) == "table" then
+				for _, d in ipairs(txt) do
+					if d:IsA("TextLabel") then
+						local t = tostring(d.Text or ""):lower() .. " " .. tostring(d.Name or ""):lower()
+						for _, w in ipairs(G.CODE_FIELD_WORDS) do
+							if t:find(w, 1, true) then return true end
+						end
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function sniperFindField()
 	local gui = LP:FindFirstChild("PlayerGui")
 	if not gui then return nil end
 	local best, bestScore = nil, -1
+	local only, onlyScore = nil, -1
+	local count = 0
 	for _, d in ipairs(gui:GetDescendants()) do
 		if d:IsA("TextBox") then
+			count = count + 1
 			local sc = sniperScoreBox(d)
+			if sc > onlyScore then only, onlyScore = d, sc end
+			if sc < 6 and sniperNearbyWord(d) then sc = sc + 6 end   -- «CODE» рядом
 			if sc > bestScore then best, bestScore = d, sc end
 		end
 	end
 	if bestScore >= 6 then return best end
+	-- в игре всего одно поле ввода — значит это оно
+	if count == 1 and only then return only end
 	-- нет «кодового» поля — можно запомнить любое, что выбрал игрок вручную
 	if Sniper.fieldOverride and Sniper.fieldOverride.Parent then return Sniper.fieldOverride end
 	return nil
+end
+
+-- ЛЮБОЕ поле, в которое игрок встал сам, считаем кодовым (кроме чата) —
+-- это самый надёжный способ: он сидит в поле кода и ждёт. Нужно только один раз подключить.
+local function sniperTrackFocus()
+	if Sniper.focusTracked then return end
+	Sniper.focusTracked = true
+	pcall(function()
+		UIS.TextBoxFocused:Connect(function(box)
+			if not box then return end
+			local n = tostring(box.Name or ""):lower()
+			if n:find("chat") or n:find("чат") then return end
+			if not Sniper.field or not Sniper.field.Parent or box ~= Sniper.field then
+				Sniper.field = box
+				Sniper.fieldOverride = box
+				sniperLog("ok", "Поле кода: " .. box.Name .. " (встал сам)")
+				if Sniper.hooks then for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "field", msg = box.Name }) end end
+			end
+		end)
+	end)
 end
 
 -- «Указать поле» — следующий тап/клик игрока по TextBox станет полем кода
@@ -1195,22 +1240,28 @@ local function sniperInsert(text)
 	if box and not box.Parent then box = nil Sniper.field = nil end
 	box = box or sniperFindField()
 	if not box then
-		sniperLog("warn", "Поле кода не найдено — нажми «Указать поле»")
+		sniperLog("warn", "Поле кода не найдено — ткни в поле ввода кода в игре")
+		if Sniper.notifier then pcall(Sniper.notifier, "Код " .. tostring(text) .. " есть, но поле не найдено — ткни в поле кода") end
+		if not Sniper.picking then
+			local ok, fn = pcall(function() return sniperStartPicking end)
+			if ok and type(fn) == "function" then pcall(fn, nil) end
+		end
 		return false
 	end
 	Sniper.field = box
 	Sniper.fieldOverride = box
-	local ok = pcall(function()
-		box:CaptureFocus()
-		box.Text = text
-	end)
-	if not ok then ok = pcall(function() box.Text = text end) end
+	-- 1) обычное присвоение; 2) текстовый ввод (так видят игру скрипты, читающие InputObject);
+	-- 3) ещё раз через кадр и через 0.25 с — некоторые игры перезаписывают Text в тот же кадр
+	pcall(function() box:CaptureFocus() end)
+	pcall(function() box.Text = text end)
+	local function write()
+		pcall(function() box.Text = text end)
+		pcall(function() box.CursorPosition = #text + 1 end)
+	end
+	-- некоторые игры перезаписывают Text в тот же кадр — дописываем ещё раз
 	task.defer(function()
-		pcall(function()
-			box.Text = text
-			box.CursorPosition = #text + 1
-		end)
-		pcall(function() box:GetPropertyChangedSignal("Text") end)
+		write()
+		task.delay(0.3, write)
 	end)
 	if setclipboard then pcall(setclipboard, text) end
 	Sniper.compiles = (Sniper.compiles or 0) + 1
@@ -1303,6 +1354,26 @@ G.USE_CODE_PATTERNS = {
 	"[Пп]ромо%s*код",
 }
 -- слова, которые НЕ являются кодами (мусор из анонсов и обычной речи)
+-- слова, которые встречаются ВНУТРИ фразы «use code …» и кодом не являются
+G.USE_SKIP = {
+	["the"] = true, ["this"] = true, ["that"] = true, ["a"] = true, ["an"] = true, ["now"] = true,
+	["here"] = true, ["below"] = true, ["above"] = true, ["in"] = true, ["on"] = true, ["at"] = true,
+	["for"] = true, ["to"] = true, ["and"] = true, ["or"] = true,
+	["code"] = true, ["codes"] = true, ["promo"] = true, ["promocode"] = true, ["redeem"] = true,
+	["enter"] = true, ["use"] = true,
+	["get"] = true, ["free"] = true, ["gift"] = true, ["reward"] = true, ["new"] = true,
+	["only"] = true, ["today"] = true,
+	["код"] = true, ["коды"] = true, ["промокод"] = true, ["введи"] = true, ["ниже"] = true,
+	["этот"] = true, ["это"] = true, ["сейчас"] = true, ["получи"] = true,
+}
+-- частые слова из анонсов/чата, которые кодом не бывают
+for _, w in ipairs({
+	"hello","hi","hey","coming","more","soon","below","above","today","boss","thanks","please","guys",
+	"player","players","everyone","ready","wait","check","look","again","update","event","first","last",
+	"next","best","good","great","lucky","enjoy","congrats","welcome","happy","join","stay","come","play",
+	"прив","привет","всем","ребята","игроки","удачи","скоро","ниже","выше","сегодня","снова","ждем","ждите",
+}) do G.USE_SKIP[w] = true end
+
 G.NOT_CODES = {
 	intro = true, note = true, use = true, using = true, the = true, this = true, that = true, your = true,
 	you = true, new = true, free = true, get = true, got = true, here = true, now = true, all = true,
@@ -1326,17 +1397,6 @@ G.NOT_CODES = {
 -- поэтому «Boss» (заглавная + строчные) кодом НЕ считаем — такие слова всплывают из фраз.
 local function sniperSetTruthy(set, k) return type(set) == "table" and set[k] == true end
 
-local function sniperCodeQuality(tok)
-	if tok == nil or tok == "" then return 0 end
-	if #tok < 2 or #tok > 24 then return 0 end
-	if not tok:match("^[%w_%-]+$") or not tok:match("%a") then return 0 end
-	local low = tok:lower()
-	if sniperSetTruthy(G.NOT_CODES, low) or sniperSetTruthy(G.STOPWORDS, low) then return 0 end
-	if tok:match("^%u[%u%d_%-]+$") then return 3 end            -- VAR / BOSS2026 — точно код
-	if tok:match("%d") and tok:match("%a") then return 3 end     -- X7B2Q
-	if tok:match("^%u%l+%u") then return 0 end                   -- McCode / iPhone — слово
-	return 0
-end
 
 -- кто автор: в анонсе ник часто внутри текста — «[JUMPSCARE] USE CODE …», «JUMPSCARE: VAR»
 local function sniperGuessAuthor(msg, fallback)
@@ -1384,19 +1444,8 @@ local function isServerNick(tok)
 	return false
 end
 
--- «похоже на код»: КАПС, или буквы+цифры, или смешанный регистр
-local function tokenIsCodeLike(tok)
-	if #tok < 2 or #tok > 24 then return false end
-	if not tok:match("^[%w_%-]+$") or not tok:match("%a") then return false end
-	local low = tok:lower()
-	if G.NOT_CODES[low] or G.STOPWORDS[low] then return false end
-	if sniperCodeQuality(tok) > 0 then return true end
-	if tok:match("^%u%l+%u") or (tok:match("%u") and tok:match("%l")) then
-		-- «Boss» / «Hello» — это слова из фразы, а не код; ники тоже отсекаем
-		return false
-	end
-	return false
-end
+-- «похоже на код»: КАПС, буквы+цифры или смешанный регистр (FeverDream, Dr4g0n)
+-- Внутри окна после «USE CODE» код может быть ЛЮБЫМ: игроки пишут FeverDream, x_mas и т.п.
 
 local function isUseCodeText(low)
 	for _, pat in ipairs(G.USE_CODE_PATTERNS) do
@@ -1408,135 +1457,13 @@ local function isUseCodeText(low)
 	return false
 end
 
-local function titleWalk(s)
-	-- "SnOw" -> true (капс+строчные), "VAR" -> false
-	return s:match("%u") ~= nil and s:match("%l") ~= nil
-end
 
 -- Возвращает tokens: { phrase=..., codes={...} }
-local function sniperExtractFromMessage(rawIn, whoIn)
-	local raw = tostring(rawIn or ""):gsub("\r", ""):gsub("%s+$", "")
-	if raw == "" then return nil end
-	local low = raw:lower()
-	local hasUse = isUseCodeText(low)
-	-- STRICT: ники и болтовня в чате не должны приниматься за коды — только после «USE CODE»
-	if Sniper.strict and not hasUse then return nil end
-	local out = { codes = {}, sawUseCode = hasUse, who = tostring(whoIn or "") }
-
-	local function pushCode(tok)
-		if sniperCodeQuality(tok) == 0 and not tokenIsCodeLike(tok) then return end
-		for _, c in ipairs(out.codes) do if c:upper() == tok:upper() then return end end
-		out.codes[#out.codes + 1] = tok
-	end
-
-	-- 1) если есть «USE CODE» — всё, что ПОСЛЕ него (вплоть до следующего такого же паттерна)
-	if hasUse then
-		local pos = 1
-		while true do
-			local bestStart, bestEnd
-			for _, pat in ipairs(G.USE_CODE_PATTERNS) do
-				local s1, e1 = raw:find(pat, pos)
-				if s1 and (not bestStart or s1 < bestStart) then bestStart, bestEnd = s1, e1 end
-			end
-			if not bestStart then break end
-			-- границы следующего INTRO-блока
-			local nextStart = #raw + 1
-			for _, pat in ipairs(G.USE_CODE_PATTERNS) do
-				local s2 = raw:find(pat, bestEnd + 1)
-				if s2 and s2 < nextStart then nextStart = s2 end
-			end
-			local chunk = raw:sub(bestEnd + 1, nextStart - 1)
-			-- режем на токены, но фразу сохраняем целиком
-			for tok in chunk:gmatch("[%w_%-]+") do pushCode(tok) end
-			pos = nextStart
-			if pos > #raw then break end
-		end
-	end
-
-	-- 2) коды капсом где угодно в тексте (VAR, BOSS2026...) — но не обычные слова
-	-- и НЕ ники игроков (иначе «JUMPSCARE» из анонса попадёт в код)
-	for tok in raw:gmatch("[%w_%-]+") do
-		if tok:match("^%u") and not isServerNick(tok) and tokenIsCodeLike(tok) then pushCode(tok) end
-	end
-
-	-- 3) фразы вида "Use code: <text>" / "Код: <text>" — сохраняем как «фразу» для показа
-	local ph = raw:match("[Cc]ode%s*[:%-=]%s*(.+)$") or raw:match("[Кк]од%s*[:%-=]%s*(.+)$")
-	if ph then out.phrase = ph:gsub("%s+$", ""):sub(1, 120) end
-	if hasUse and #out.codes == 0 then out.phrase = out.phrase or raw:sub(1, 120) end
-
-	if #out.codes > 0 or out.phrase then return out end
-	return nil
-end
 
 -- Проверка «это код?» по одному слову — как раньше, но мягче (для построчного режима)
-local function sniperLooksLikeCode(tok)
-	if not tokenIsCodeLike(tok) then return false end
-	if #tok < 2 or #tok > 24 then return false end
-	if not tok:match("^[%w_%-]+$") or not tok:match("%a") then return false end
-	if G.STOPWORDS[tok:lower()] then return false end
-	if G.NOT_CODES[tok:lower()] then return false end
-	if tok:match("^%u[%u%d_%-]+$") then return true end
-	return titleWalk(tok) and #tok <= 12
-end
 
-local function sniperClassify(rawIn)
-	local raw = tostring(rawIn or ""):gsub("^%s+", ""):gsub("%s+$", "")
-	if #raw == 0 or #raw > 60 then return nil end
-	local low = raw:lower()
-	-- приглашение ввести код (может идти сразу с кодом: "USE CODE VAR")
-	if isFunctionLine(low) then
-		local tail = raw:gsub("^.-[Cc][Oo][Dd][Ee]%s*[:%-=]?%s*", "")
-		if tail ~= raw and isCodeLine(tail:gsub("%s+$", ""), tail:lower():gsub("%s+$", "")) then
-			return "arm+code", tail:gsub("%s+$", "")
-		end
-		return "arm", nil
-	end
-	if isCodeLine(raw, low) then
-		if not G.STOPWORDS[low] then return "code", raw end
-		return nil
-	end
-	-- одно «слово» 3..24 символов, без пробелов — вероятный код, но не капс/цифры
-	if raw:match("^[%w_%-]+$") and #raw >= 3 and #raw <= 24 and raw:match("%a") then
-		if G.STOPWORDS[low] then return nil end
-		if raw:match("%d") and raw:match("%a") then return "maybe", raw end
-		if #raw <= 12 and raw:match("%u") then return "maybe", raw end
-	end
-	return nil
-end
 
 -- Опциональная AI-проверка «может быть кодом» (1 запрос, не чаще раза в 4 сек)
-local function sniperAiVerify(candidate)
-	if Sniper.busy or (os.clock() - (Sniper.lastAi or 0)) < 4 then return end
-	Sniper.busy = true
-	Sniper.lastAi = os.clock()
-	task.spawn(function()
-		local okRes, res = pcall(function()
-			local reqFn = request or http_request or (getgenv and (getgenv().request or getgenv().http_request))
-			local body = game:GetService("HttpService"):JSONEncode({
-				model = "openai-fast",
-				messages = {
-					{ role = "system", content = "Отвечай одним словом YES или NO. YES — если строка похожа на промокод/код (обычно капс, латиница/цифры, бессмысленный набор), NO — если это обычное слово или фраза." },
-					{ role = "user", content = tostring(candidate) },
-				},
-				max_tokens = 4,
-			})
-			if reqFn then
-				local r = reqFn({ Url = "https://text.pollinations.ai/openai", Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = body })
-				if r and r.Body then return r.Body end
-			end
-			return game:HttpPost("https://text.pollinations.ai/openai", body, Enum.HttpContentType.ApplicationJson, false)
-		end)
-		Sniper.busy = false
-		if not okRes or type(res) ~= "string" then return end
-		local up = res:upper()
-		if up:find("YES", 1, true) then
-			Sniper.seq[#Sniper.seq + 1] = tostring(candidate)
-			sniperInsert(tostring(candidate))
-			sniperLog("code", "AI подтвердила код: " .. tostring(candidate))
-			if Sniper.autoSubmit then task.delay(0.7, sniperSubmit) end
-		end
-	end)
-end
 
 -- ---------- ОСНОВНОЙ ОБРАБОТЧИК СООБЩЕНИЙ ----------
 local function sniperOnLine(line)
@@ -1549,84 +1476,121 @@ local function sniperOnLine(line)
 	local src = tostring(line.ch or "chat")
 	local isAnnounce = sniperSourceIsAnnounce(src)
 
-	-- взведены ли мы: только что был «USE CODE» (тогда ждём код отдельными сообщениями)
-	local armed = (os.clock() <= (Sniper.armedUntil or 0))
 	-- то же сообщение может прийти дважды (poll истории + Totals): второй раз не обрабатываем
 	if ChatFeed.lastHandled == msg then return end
 	ChatFeed.lastHandled = msg
 
-	-- Обычный чат не трогаем: реагируем только на анонсы, на строку с «USE CODE»
-	-- или на сообщения внутри окна после USE CODE.
-	if not isAnnounce and not armed and not isUseCodeText(low) then return end
+	-- взведены ли мы: только что был «USE CODE»
+	local armed = (os.clock() <= (Sniper.armedUntil or 0))
+	local hasUse = isUseCodeText(low)
+
+	-- Обычный чат не трогаем: анонсы + строки с «USE CODE» + всё, что пришло в окне после него
+	if not isAnnounce and not armed and not hasUse then return end
+
+	-- баннер на экране: старый текст (тот же самый, что уже висит) трогать не нужно
+	if line.stamp == "screen" and ChatFeed.lastScreen == msg and not isUseCodeText(low) then return end
+	if line.stamp == "screen" then ChatFeed.lastScreen = msg end
 
 	local author = sniperGuessAuthor(msg, who)
 	if author ~= "" then Sniper.authors[author:lower()] = true end
-	local ex = sniperExtractFromMessage(msg, author)
-	if ex and #ex.codes > 0 and author ~= "" then
-		for i = #ex.codes, 1, -1 do
-			if ex.codes[i]:lower() == author:lower() then table.remove(ex.codes, i) end
-		end
-	end
 
-	-- 1) «USE CODE» — запоминаем КТО написал, откуда и что там было дальше
-	if isUseCodeText(low) or (ex and ex.sawUseCode) then
+	local clean = msg:gsub("[^%w_%s%-%.%(%)%[%]]", " ")
+	local raw = msg:gsub("^%s+", ""):gsub("%s+$", "")
+
+	-- 1) «USE CODE» — запоминаем КТО написал, откуда, и обнуляем очередь
+	if hasUse then
 		Sniper.armAt = os.clock()
-		Sniper.armedUntil = os.clock() + 60
+		Sniper.armedUntil = os.clock() + 120
 		Sniper.armWho = author
 		Sniper.armSrc = src
 		Sniper.armSeen = {}
+		Sniper.seq = {}
 		local txt = msg:gsub("%s+", " "):sub(1, 120)
 		Sniper.armChunk = txt
 		sniperLog("arm", "USE CODE от " .. (author ~= "" and author or "?") .. " · " .. (isAnnounce and ("анонс/" .. src) or "чат") .. " · «" .. txt .. "»")
 		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "arm", msg = txt, who = author }) end
+		armed = true
 	end
 
-	-- 2) коды из этого же сообщения (иногда всё в одной строке: «USE CODE: VAR, VOR»)
-	if ex and #ex.codes > 0 then
-		Sniper.armedUntil = os.clock() + 60
-		for _, c in ipairs(ex.codes) do
-			if not Sniper.armSeen[c:upper()] then
-				Sniper.armSeen[c:upper()] = true
-				Sniper.seq[#Sniper.seq + 1] = c
-				local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or c
-				if sniperInsert(text) then
-					sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. c .. (author ~= "" and (" · от " .. author) or ""))
-					for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = c, who = author }) end
-				end
-			end
+	-- 2) берём «хвост» после USE CODE (или всё сообщение, если это анонс/окно)
+	local tail = clean
+	if hasUse then
+		local _, e = low:find("use%s*code")
+		if e then tail = clean:sub(e + 1) end
+		tail = tail:gsub("^[%s:%-=,%.!]+", "")
+	end
+
+	-- что НЕ может быть кодом в хвосте: служебные слова и ник автора
+	local function okTok(tok, allowLower)
+		if tok == nil or tok == "" then return false end
+		if #tok < 2 or #tok > 24 then return false end
+		if not tok:match("%a") then return false end
+		local l = tok:lower()
+		if G.NOT_CODES[l] or G.STOPWORDS[l] or (G.USE_SKIP or {})[l] then return false end
+		if author ~= "" and l == author:lower() then return false end
+		if Sniper.armSeen[tok:upper()] then return false end
+		if isServerNick(tok) then return false end
+		-- код обычно КАПС / с цифрами / со смешанным регистром;
+		-- слово из одних строчных букв берём только если оно идёт сразу за «USE CODE»
+		local strong = tok:match("^%u[%u%d_%-]+$") or (tok:match("%d") and tok:match("%a")) or (tok:match("%u") and tok:match("%l"))
+		if strong then return true end
+		if allowLower then return #tok >= 4 end
+		return false
+	end
+
+	local inserted = 0
+	local function take(tok, allowLower)
+		if not okTok(tok, allowLower) then return end
+		Sniper.armSeen[tok:upper()] = true
+		Sniper.seq[#Sniper.seq + 1] = tok
+		local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or tok
+		if sniperInsert(text) then
+			inserted = inserted + 1
+			sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. tok .. (author ~= "" and (" · от " .. author) or ""))
+			for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = tok, who = author }) end
 		end
+	end
+
+	-- 3) хвост одной строкой: «USE CODE: VAR VOR BRO» / «use code FeverDream»
+	if tail ~= "" then
+		if #tail >= 2 and #tail <= 24 and not tail:find("%s") and tail:match("^[%w_%-%.]+$") then
+			take(tail, true)
+		else
+			for tok in tail:gmatch("[%w_%-%.]+") do take((tok:gsub("%.$", "")), true) end
+		end
+	end
+
+	-- 4) если это анонс и хвост пустой/не дал кодов — пробуем всё сообщение (код мог быть в заголовке)
+	if inserted == 0 and isAnnounce and tail == "" then
+		for tok in clean:gmatch("[%w_%-%.]+") do
+			local c = tok:gsub("%.$", "")
+			if c:match("^%u[%u%d_%-]+$") or (c:match("%d") and c:match("%a")) then take(c) end
+		end
+	end
+
+	if inserted > 0 then
 		Sniper.matches = (Sniper.matches or 0) + 1
+		Sniper.armedUntil = math.max(Sniper.armedUntil or 0, os.clock() + 60)
 		if Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
-		if #Sniper.seq > 0 then return end
+		return
 	end
 
-	-- 3) фраза-анонс (показываем в UI, чтобы было видно источник)
-	if ex and ex.phrase and ex.phrase ~= "" then
-		Sniper.phrases[#Sniper.phrases + 1] = { text = ex.phrase, who = author, at = os.clock() }
-		while #Sniper.phrases > 8 do table.remove(Sniper.phrases, 1) end
-		sniperLog("phrase", "Анонс" .. (author ~= "" and (" (" .. author .. ")") or "") .. ": " .. ex.phrase)
-		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "phrase", msg = ex.phrase, who = author }) end
-	end
-
-	-- 4) построчный режим: код пришёл ОТДЕЛЬНЫМ сообщением после USE CODE
-	if Sniper.strict and not armed then return end
-	local raw = msg:gsub("^%s+", ""):gsub("%s+$", "")
-	if raw == "" then return end
-	if isUseCodeText(raw:lower()) then return end     -- это снова приглашение, не код
-	if raw:find("%s") then return end                  -- фразы не трогаем
-	-- из чата короткие «XD», «ну», «ок» не берём: код — минимум 3 символа
-	if not isAnnounce and #raw < 3 then return end
-	if not tokenIsCodeLike(raw) or isServerNick(raw) or (author ~= "" and raw:lower() == author:lower()) then return end
-	if Sniper.armSeen[raw:upper()] then return end
-	Sniper.armSeen[raw:upper()] = true
-	Sniper.armedUntil = math.max(Sniper.armedUntil or 0, os.clock() + 45)
-	Sniper.seq[#Sniper.seq + 1] = raw
-	local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or raw
-	if sniperInsert(text) then
-		local origin = (Sniper.armWho ~= "" and Sniper.armWho or who)
-		sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. raw .. (origin ~= "" and (" · от " .. origin) or ""))
-		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = raw, who = origin }) end
-		if Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
+	-- 5) отдельным сообщением после USE CODE: одно слово = код (любой регистр, от 2 символов)
+	if armed then
+		if raw ~= "" and not raw:find("%s") and not hasUse then
+			local tok = raw:gsub("^[%p]+", ""):gsub("[%p]+$", "")
+			local fresh = (os.clock() - (Sniper.armAt or 0)) <= 20
+			if okTok(tok, fresh) then take(tok, fresh) end
+		end
+		if inserted > 0 then
+			Sniper.armedUntil = math.max(Sniper.armedUntil or 0, os.clock() + 60)
+			if Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
+		elseif isAnnounce or hasUse then
+			-- показываем, что анонс пришёл, но кода в нём нет
+			Sniper.phrases[#Sniper.phrases + 1] = { text = raw:sub(1, 120), who = author, at = os.clock() }
+			while #Sniper.phrases > 8 do table.remove(Sniper.phrases, 1) end
+			for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "phrase", msg = raw:sub(1, 120), who = author }) end
+		end
 	end
 end
 
@@ -1950,8 +1914,7 @@ local function showSystemMessage(peerLabel)
 end
 
 -- Silent Zero-Weight Roblox Animator Presence Handshake (Detects 2+ HISANNO users on the same server natively!)
-local SIG_R15_A, SIG_R15_B = "507770453", "507770677"
-local SIG_R6_A,  SIG_R6_B  = "128853357", "129423131"
+local SIG = { R15_A = "507770453", R15_B = "507770677", R6_A = "128853357", R6_B = "129423131" }
 local AlertedUsers = {}
 
 local function applyHisannoSignature(char)
@@ -1966,7 +1929,7 @@ local function applyHisannoSignature(char)
 		SigTracks = {}
 
 		local isR6 = (hum.RigType == Enum.HumanoidRigType.R6)
-		local ids = isR6 and { SIG_R6_A, SIG_R6_B } or { SIG_R15_A, SIG_R15_B }
+		local ids = isR6 and { SIG.R6_A, SIG.R6_B } or { SIG.R15_A, SIG.R15_B }
 		for _, id in ipairs(ids) do
 			pcall(function()
 				local anim = Instance.new("Animation")
@@ -1995,8 +1958,8 @@ local function isPlayerUsingHisanno(plr)
 		local okT = pcall(function()
 			for _, trk in ipairs(anim:GetPlayingAnimationTracks()) do
 				local aid = tostring(trk.Animation and trk.Animation.AnimationId or "")
-				if aid:find(SIG_R15_A, 1, true) or aid:find(SIG_R6_A, 1, true) then hasA = true end
-				if aid:find(SIG_R15_B, 1, true) or aid:find(SIG_R6_B, 1, true) then hasB = true end
+				if aid:find(SIG.R15_A, 1, true) or aid:find(SIG.R6_A, 1, true) then hasA = true end
+				if aid:find(SIG.R15_B, 1, true) or aid:find(SIG.R6_B, 1, true) then hasB = true end
 			end
 		end)
 		if not okT then return false end
@@ -2317,7 +2280,8 @@ end
 ------------------------------------------------------------------ SIDEBAR (10 SECTIONS: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About)
 local side    = card(win, 10, 198, 142, 353, 15)
 local content = new("Frame", { p = u2o(160,198), s = u2o(830,353), bt = 1 }, win)
-local pages, navs, showTab = {}, {}, nil
+local pages, navs = {}, {}
+local showTab
 local function newPage(id) local p = new("Frame", { s = u2s(1,1), bt = 1, Visible = false }, content) pages[id] = p return p end
 
 local SECTIONS = {
@@ -2788,8 +2752,9 @@ cs.help = T(cs.right,
 	"Как это работает:\n" ..
 	"1. Включи «Снайпер».\n" ..
 	"2. Сидишь в поле ввода кода игры (или нажми «Указать поле» и ткни в него).\n" ..
-	"3. В анонсе/чате появляется USE CODE — дальше каждое слово (VAR, VOR, BRO)\n" ..
-	"   сразу вставляется в поле, 60 с после взвода. Рядом — ник автора.\n" ..
+	"3. В анонсе/чате появляется USE CODE — дальше каждое слово (VAR, VOR, BRO,\n" ..
+	"   FeverDream, x_mas2026) сразу вставляется в поле. Рядом — ник автора.\n" ..
+	"   Встань в поле кода сам — снайпер запомнит его автоматически.\n" ..
 	"   «Только после USE CODE» — ники и болтовня из чата игнорируются.\n" ..
 	"4. Нажимаешь Submit — или включи «Авто-сабмит».\n\n" ..
 	"«Дамп анонсов» показывает, куда игра присылает анонсы.",
@@ -2831,6 +2796,7 @@ end
 	Sniper.on = (loadSetting("sniper_on") ~= "0")
 	Sniper.notifier = function(msg) notify(msg, true) end
 	pcall(consoleInstall)
+	sniperTrackFocus()
 	Sniper.field = sniperFindField()
 	cs.refresh()
 
@@ -2838,6 +2804,7 @@ moonSwitch(cs.onRow, Sniper.on, function(v)
 	Sniper.on = v
 	saveSetting("sniper_on", v and "1" or "0")
 	if v then
+		sniperTrackFocus()
 		if not Sniper.field then Sniper.field = sniperFindField() end
 		notify("Code Sniper: включён ♡", true)
 		cs.logAdd("ok", "снайпер включён" .. (Sniper.field and " · поле найдено" or " · поле не найдено"))
@@ -5047,7 +5014,7 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.2: reads ANNOUNCEMENTS (RE_Announcement, banners, notifications) and picks\n" ..
+	"• Code Sniper v3.4.3: reads ANNOUNCEMENTS (RE_Announcement, banners, notifications) and picks\n" ..
 	"  codes from one message (USE CODE: VAR, VOR, VIR) or word-by-word; auto-dump finds the\n" ..
 	"  game's announcement remotes. STRICT настройка: сканирует ТОЛЬКО после «USE CODE» —\n" ..
 	"  ники игроков и обычный чат больше не считаются кодами. Types into the field — Submit yourself.\n" ..
