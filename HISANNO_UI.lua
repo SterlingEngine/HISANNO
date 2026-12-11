@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.3 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.4.4 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -69,7 +69,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.3",
+	Ver     = "3.4.4",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -663,9 +663,51 @@ local function consolePush(kind, text)
 end
 
 -- ---------- ЧАТ ПЛЕЙСА ----------
+-- Rich-text разметка часто приходит «склеенной» в текст чата/анонса:
+-- <font color="#25c4fe">…</font>, fontcolor25c4fe, cff0000… Такие куски — не коды.
+local function stripMarkup(t)
+	t = tostring(t or "")
+	t = t:gsub("<[^>]*>", " ")                                    -- <font color=...>…</font>
+	t = t:gsub("[%a]-[Ff]ont%s*[Cc]olor%s*[:=]?%s*#?%x%x%x%x%x%x", " ")   -- rolledfontcolor25c4fe
+	t = t:gsub("[%a]-[Ff]ont%s*[Cc]olor%s*[:=]?%s*#?%x%x%x", " ")
+	t = t:gsub("[%a]-[Tt]ext%s*[Cc]olor%s*[:=]?%s*#?%x%x%x%x%x%x", " ")
+	t = t:gsub("[%a]-[Tt]ext%s*[Cc]olor%s*[:=]?%s*#?%x%x%x", " ")
+	t = t:gsub("[%a]-[Bb]ackground%s*[Cc]olor%s*[:=]?%s*#?%x%x%x%x%x%x", " ")
+	t = t:gsub("%f[%w]#?%x%x%x%x%x%x%f[%A]", " ")                  -- голый хекс
+	return (t:gsub("%s+", " "))
+end
+
+-- «это склейка разметки/хекса, а не код»: rolledfontcolor25c4feDiamondTimmyBrosfffff
+local function looksLikeJunk(tok)
+	if tok == nil or tok == "" then return true end
+	if not tok:match("^[%w_%-]+$") then return true end        -- только ASCII, без кириллицы
+	local lt = tok:lower()
+	if lt:find("fontcolor", 1, true) or lt:find("textcolor", 1, true) or lt:find("backgroundcolor", 1, true) then return true end
+	if lt:find("stroke", 1, true) or lt:find("span", 1, true) then return true end
+	if #tok > 16 then return true end                          -- длинные склейки
+	local digits, run, prev = 0, 0, nil
+	for i = 1, #tok do
+		local ch = tok:sub(i, i)
+		if ch:match("%d") then
+			digits = digits + 1
+			run = (ch == prev) and (run + 1) or 1
+			if run >= 5 then return true end                   -- 25c4fe…fffff
+			prev = ch
+		else
+			run = 0
+			prev = ch
+		end
+	end
+	if digits >= 6 then return true end                        -- много цифр подряд = хекс
+	if tok:match("%x%x%x%x%x%x%x%x?") and digits >= 4 then return true end
+	return false
+end
+
 local function chatPush(author, text, channel, stamp)
-	text = tostring(text or "")
+	text = stripMarkup(text)
 	if #text == 0 then return end
+	-- без пробелов и очень длинное — это склейка разметки/хекса, а не сообщение
+	if #text > 20 and not text:find("%s") then return end
 	-- дедуп только по СВЕЖИМ сообщениям (6 с) и в пределах одного источника:
 	-- иначе одинаковый код «VAR» из анонса и из чата навсегда считался бы «уже виденным»
 	local key = text .. "\1" .. tostring(channel or "chat")
@@ -1494,7 +1536,7 @@ local function sniperOnLine(line)
 	local author = sniperGuessAuthor(msg, who)
 	if author ~= "" then Sniper.authors[author:lower()] = true end
 
-	local clean = msg:gsub("[^%w_%s%-%.%(%)%[%]]", " ")
+	local clean = stripMarkup(msg):gsub("[^%w_%s%-%.%(%)%[%]]", " ")
 	local raw = msg:gsub("^%s+", ""):gsub("%s+$", "")
 
 	-- 1) «USE CODE» — запоминаем КТО написал, откуда, и обнуляем очередь
@@ -1529,6 +1571,7 @@ local function sniperOnLine(line)
 		if G.NOT_CODES[l] or G.STOPWORDS[l] or (G.USE_SKIP or {})[l] then return false end
 		if author ~= "" and l == author:lower() then return false end
 		if Sniper.armSeen[tok:upper()] then return false end
+		if looksLikeJunk(tok) then return false end
 		if isServerNick(tok) then return false end
 		-- код обычно КАПС / с цифрами / со смешанным регистром;
 		-- слово из одних строчных букв берём только если оно идёт сразу за «USE CODE»
@@ -5014,7 +5057,7 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.3: reads ANNOUNCEMENTS (RE_Announcement, banners, notifications) and picks\n" ..
+	"• Code Sniper v3.4.4: reads ANNOUNCEMENTS (RE_Announcement, banners, notifications) and picks\n" ..
 	"  codes from one message (USE CODE: VAR, VOR, VIR) or word-by-word; auto-dump finds the\n" ..
 	"  game's announcement remotes. STRICT настройка: сканирует ТОЛЬКО после «USE CODE» —\n" ..
 	"  ники игроков и обычный чат больше не считаются кодами. Types into the field — Submit yourself.\n" ..
