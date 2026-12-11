@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.4.4
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.4.5
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,23 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.4.5 — ровно 3 сообщения после USE CODE и решение от ИИ
+
+Окно распознавания стало предсказуемым, а «код / не код» решает модель:
+
+- **Окно = 3 сообщения.** `USE CODE` открывает окно на три следующих сообщения чата/анонсов.
+  Четвёртое и всё дальше не сканируется вообще, окно закрывается само.
+- **Решение от ИИ.** Включённая настройка «ИИ определяет код» отправляет эти три сообщения
+  модели: она возвращает только настоящие промокоды, а ники, результаты розыгрышей
+  (`rolledSwaggyBrosNachoSpyder`), склейки rich-text (`rolledfontcolor25c4feDiamondTimmyBrosffffff`)
+  и болтовню отбрасывает. Если сети нет — срабатывает прежнее правило (CAPS / цифры / CamelCase),
+  чтобы код не потерялся.
+- **Фильтр мусора**: слова с `rolled`/`winner`/`giveaway` и 3+ слога CamelCase больше не код.
+- `USE CODE` в том же сообщении тоже считается первым из трёх.
+
+Проверено: `USE CODE` → `rolledSwaggyBrosNachoSpyder` (нет) → `rolledfontcolor25c4feDiamondTimmyBrosffffff`
+(нет) → `DIAMONDTIMMY` (вставлен) → следующее сообщение уже игнорируется.
 
 ## 🆕 v3.4.4 — мусор из rich-text больше не считается кодом
 
