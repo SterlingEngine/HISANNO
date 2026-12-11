@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.4.3
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.4.4
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -18,6 +18,23 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+---
+
+## 🆕 v3.4.4 — мусор из rich-text больше не считается кодом
+
+Сообщения вида `rolledfontcolor25c4feDiamondTimmyBrosfffff` (склейка разметки `<font color="#25c4fe">`
+с ником/текстом) попадали в очередь как код. Исправлено:
+
+- **Очистка разметки** перед разбором: теги `<…>`, `fontcolorXXXXXX`, `textcolor…`,
+  `backgroundcolor…` и «голые» хексы вырезаются.
+- **Признаки мусора** (слово кодом не считается): больше 16 символов, 5+ одинаковых/цифровых
+  символов подряд, 6+ цифр, маркеры `fontcolor`/`textcolor`/`span`/`stroke`, не-ASCII.
+- Сообщение без пробелов длиннее 20 символов вообще не попадает в поток чата.
+- Кириллица («Даймонд тими брос», «брейнрот») в коды не попадает — коды только из ASCII.
+
+Проверено: `rolledfontcolor25c4feDiamondTimmyBrosfffff` → ничего (даже после `USE CODE`);
+`<font color="#25c4fe">DiamondBros</font>` → `DiamondBros`; `USE CODE: DIAMONDBROS` → `DIAMONDBROS`.
 
 ## 🆕 v3.4.3 — код после «USE CODE» больше не теряется (+ своё поле кода)
 
