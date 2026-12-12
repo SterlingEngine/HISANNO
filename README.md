@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.0
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.1
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,14 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.5.1 — обрывки слов больше не пишутся
+
+- `BlopFINE` ловится целиком, а его половинки **`Blop`** и **`FINE`** — нет.
+- Признак обрывка: токен целиком входит в другое слово того же сообщения, либо это
+  короткое «Слово» (одна заглавная + строчные) длиной ≤ 4.
+- Нормальные коды не задеты: `VOR`, `Snow2026`, `FeverDream`, `DIAMONDTIMMY`, `BRO` — ловятся.
+- В лог пишется `обрывок слова отброшен: Blop`, чтобы было видно, что снайпер его увидел.
 
 ## 🆕 v3.5.0 — код после USE CODE ловится мгновенно (без тормозов)
 
