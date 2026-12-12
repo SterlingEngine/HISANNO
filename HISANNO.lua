@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.8 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.4.9 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.8",
+	Ver     = "3.4.9",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -4387,6 +4387,9 @@ local aiPage = newPage("HISANNO AI")
 			hum.RequiresNeck = false
 			hum.WalkSpeed = AI.speed
 			hum.JumpPower = 50
+			hum.JumpHeight = 7
+			hum.AutoRotate = true
+			hum.HipHeight = math.max(hum.HipHeight, 2)   -- не проваливается и не висит
 			hum.MaxHealth = 100
 			hum.Health = 100
 
@@ -4395,11 +4398,15 @@ local aiPage = newPage("HISANNO AI")
 
 			for _, p in ipairs(model:GetDescendants()) do
 				if p:IsA("BasePart") then
-					p.Massless = true
 					p.CanQuery = false
 					p.CanTouch = false
+					-- НЕ Massless: с нулевой массой Humanoid «взлетает» на любой кочке
+					-- и болтается в воздухе — из-за этого ИИ выглядела как летающая
+					p.Massless = false
 				end
 			end
+			-- якорь только у корпуса (иначе стойка разваливается), остальное физика держит
+			pcall(function() root.Anchored = false end)
 
 			local tag = Instance.new("BillboardGui")
 			tag.Name = "HisannoTag"
@@ -4507,7 +4514,18 @@ local aiPage = newPage("HISANNO AI")
 			model.Parent = WS
 			local ch = LP.Character
 			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-			model:PivotTo(hrp and (hrp.CFrame * CFrame.new(3, 0, 4)) or CFrame.new(0, 5, 0))
+			local function groundAt(pos)
+				pcall(function()
+					local rp = RaycastParams.new()
+					rp.FilterDescendantsInstances = { model, LP.Character }
+					rp.FilterType = Enum.RaycastFilterType.Exclude
+					local hit = WS:Raycast(pos + Vector3.new(0, 12, 0), Vector3.new(0, -60, 0), rp)
+					if hit then pos = hit.Position + Vector3.new(0, 3, 0) end
+				end)
+				return pos
+			end
+			local spawnPos = groundAt((hrp and (hrp.CFrame * CFrame.new(3, 0, 4)).Position) or Vector3.new(0, 5, 0))
+			model:PivotTo(CFrame.new(spawnPos))
 
 			AI.model, AI.hum, AI.root = model, hum, root
 			if getgenv then getgenv().HISANNO_AI_MODEL = model end
@@ -4605,19 +4623,74 @@ local aiPage = newPage("HISANNO AI")
 							model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
 							return
 						end
+						-- «не летай»: если персонаж висит в воздухе дольше 1.5 с — аккуратно ставим на землю
+						if hum.FloorMaterial == Enum.Material.Air then
+							AI.airTime = (AI.airTime or 0) + 0.35
+						else
+							AI.airTime = 0
+						end
+						if (AI.airTime or 0) > 1.5 and dist < 60 then
+							AI.airTime = 0
+							pcall(function()
+								local v = root.AssemblyLinearVelocity
+								root.AssemblyLinearVelocity = Vector3.new(v.X * 0.2, 0, v.Z * 0.2)
+							end)
+							local p = root.Position
+							pcall(function()
+								local rp = RaycastParams.new()
+								rp.FilterDescendantsInstances = { model, ch2 }
+								rp.FilterType = Enum.RaycastFilterType.Exclude
+								local hit = WS:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -80, 0), rp)
+								if hit then model:PivotTo(CFrame.new(hit.Position + Vector3.new(0, 3, 0))) end
+							end)
+						end
 						local dist = (root.Position - hrp2.Position).Magnitude
+						-- вертикальная разница: если игрок выше/ниже — сначала догоняем по земле
+						local dy = math.abs(root.Position.Y - hrp2.Position.Y)
 						if AI.follow then
-							if dist > 90 then
-								model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+							if dist > 90 or dy > 40 then
+								-- далеко/другая высота: аккуратно переносим на землю рядом
+								local p = (hrp2.CFrame * CFrame.new(3, 0, 4)).Position
+								pcall(function()
+									local rp = RaycastParams.new()
+									rp.FilterDescendantsInstances = { model, ch2 }
+									rp.FilterType = Enum.RaycastFilterType.Exclude
+									local hit = WS:Raycast(p + Vector3.new(0, 12, 0), Vector3.new(0, -80, 0), rp)
+									if hit then p = hit.Position + Vector3.new(0, 3, 0) end
+								end)
+								model:PivotTo(CFrame.new(p))
 								AI.stuckTime = 0
-							elseif dist > 6 then
-								local target = (hrp2.CFrame * CFrame.new(math.random(-3, 3), 0, math.random(3, 5))).Position
-								hum:MoveTo(target)
+							elseif dist > 7 then
+								-- идём к точке ЗА игроком, но не меняем её каждые 0.35 с дёргано:
+								if not AI.lastTarget or (os.clock() - (AI.targetAt or 0)) > 1.2
+									or (AI.lastTarget - hrp2.Position).Magnitude > 10 then
+									AI.lastTarget = (hrp2.CFrame * CFrame.new(2.5, 0, 3.5)).Position
+									AI.targetAt = os.clock()
+								end
+								hum:MoveTo(AI.lastTarget)
 								if AI.lastPos and (root.Position - AI.lastPos).Magnitude < 0.4 then
 									AI.stuckTime += 0.35
-									if AI.stuckTime > 2 then hum.Jump = true end
+									-- дёргаем прыжок несколько раз (один Jump часто съедается)
+									if AI.stuckTime > 1.2 then
+										hum.Jump = true
+										pcall(function()
+											local v = Instance.new("BodyVelocity")
+											v.MaxForce = Vector3.new(2000, 0, 2000)
+											v.Velocity = (hrp2.Position - root.Position).Unit * 12
+											v.Parent = root
+											task.delay(0.25, function() v:Destroy() end)
+										end)
+									end
 									if AI.stuckTime > 5 then
-										model:PivotTo(hrp2.CFrame * CFrame.new(3, 0, 4))
+										local p5 = (hrp2.CFrame * CFrame.new(3, 0, 4)).Position
+										pcall(function()
+											local rp5 = RaycastParams.new()
+											rp5.FilterDescendantsInstances = { model, ch2 }
+											rp5.FilterType = Enum.RaycastFilterType.Exclude
+											local hit5 = WS:Raycast(p5 + Vector3.new(0, 12, 0), Vector3.new(0, -80, 0), rp5)
+											if hit5 then p5 = hit5.Position + Vector3.new(0, 3, 0) end
+										end)
+										model:PivotTo(CFrame.new(p5))
 										AI.stuckTime = 0
 									end
 								else
@@ -4625,7 +4698,7 @@ local aiPage = newPage("HISANNO AI")
 								end
 								AI.lastPos = root.Position
 							else
-								hum:MoveTo(root.Position)
+								-- рядом: стоим спокойно (MoveTo на себя заставлял ИИ подпрыгивать)
 								AI.stuckTime = 0
 							end
 						else
@@ -5451,10 +5524,10 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.8: лог листается (↑/↓), «Дамп» даёт выбрать путь источника кода,\n" ..
+	"• Code Sniper v3.4.9: лог листается (↑/↓), «Дамп» даёт выбрать путь источника кода,\n" ..
 	"  3 сообщения после «USE CODE» + охота 40 с, код из «USE CODE: PROMO» вставляется сразу.\n" ..
-	"• HISANNO AI v3.4.8: отвечает модель, действия — слэш-командами (/help, /tp Nick, /fix,\n" ..
-	"  /codes, /chat, /console, /glue, /run, /stop). Чат ИИ листается и не прыгает вниз.\n" ..
+	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
+	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
 	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
 	"  /chat, /console, /glue, /run, /stop). Дубли-кнопки убраны, чат ИИ и лог снайпера листаются.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
