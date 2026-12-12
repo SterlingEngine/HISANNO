@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.2 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.3 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.2",
+	Ver     = "3.5.3",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -277,6 +277,17 @@ G.AI_MIRRORS = {
 	"https://pollinations.ai/p/openai",
 	"https://text.pollinations.ai/openai/",
 }
+-- Безопасный «программный клик»: firesignal в некоторых экзекьюторах отсутствует,
+-- а :Fire() на событии не-GUI объекта выбрасывает ошибку и роняет весь скрипт.
+local function safePress(btn)
+	if not btn then return false end
+	if firesignal then
+		local ok = pcall(firesignal, btn.Activated)
+		if ok then return true end
+	end
+	return (pcall(function() btn.Activated:Fire() end))
+end
+
 local function aiRequest(payload)
 	-- уникальный маркер: у бесплатных шлюзов агрессивный кэш по телу запроса,
 	-- из-за него на разные вопросы приходил ОДИН и тот же чужой ответ
@@ -1613,7 +1624,7 @@ local function sniperSubmit()
 						for _, w in ipairs(G.SUBMIT_WORDS) do
 							if t:find(w, 1, true) then
 								pcall(function()
-									if firesignal then firesignal(b.Activated) else b.Activated:Fire() end
+									safePress(b)
 								end)
 								fired = true
 								break
@@ -3305,7 +3316,34 @@ moonSwitch(cs.aiRow, Sniper.aiVerify, function(v)
 end)
 
 -- Сабмит: выкл -> подождать -> сразу. Не жмёт, пока не собраны все части склейки.
-cs.autoRow.Activated:Connect(function()
+-- ВАЖНО: csRow возвращает Frame, а у Frame нет Activated — раньше скрипт падал здесь
+-- и не догружался целиком. Кликаем по самой надписи (TextLabel.Activated) или по кнопке-строке.
+Sniper.onRowTap = function(row, fn)
+	-- row — Frame из csRow: у Frame/TextLabel нет Activated, поэтому создаём
+	-- прозрачную TextButton-подложку ТОЛЬКО здесь (у других строк есть moonSwitch,
+	-- и общая подложка перекрыла бы их клики)
+	if not row then return false end
+	local anchored = false
+	if not row.hit then
+		local hit = new("TextButton", { tx = "", ab = true, bg = C.w, bt = 1,
+			p = u2o(0, 0), s = u2s(1, 1), z = 3 }, row)
+		hit.Name = "RowHit"
+		row.hit = hit
+	end
+	pcall(function() row.hit.Activated:Connect(fn) end)
+	anchored = true
+	pcall(function()
+		row.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseButton1
+				or inp.UserInputType == Enum.UserInputType.Touch then
+				fn()
+			end
+		end)
+	end)
+	return anchored
+end
+
+Sniper.onRowTap(cs.autoRow, function()
 	local order = { "off", "wait", "now" }
 	local cur = Sniper.submitMode or "off"
 	local nxt = order[1]
@@ -3394,7 +3432,8 @@ cs.typeBtn.Activated:Connect(function()
 	end
 end)
 cs.manual.FocusLost:Connect(function(enter)
-	if enter then cs.typeBtn.Activated:Fire() end
+	-- :Fire() на Activated в некоторых клиентах кидает ошибку -> безопасный вызов
+	if enter then safePress(cs.typeBtn) end
 end)
 
 cs.resetBtn.Activated:Connect(function()
@@ -5598,9 +5637,9 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.5.2: склейка собирает ВСЕ части и вставляет целиком (первое слово больше\n" ..
-	"  не теряется). Сабмит по умолчанию не жмётся: вставил и ждёт; нажми строку «Сабмит» —\n" ..
-	"  «через 3 с» / «сразу», и только после всех частей. Обрывки (Blop из BlopFINE) не пишутся.\n" ..
+	"• Code Sniper v3.5.3: склейка собирает все части, сабмит не жмётся сам, обрывки не пишутся.\n" ..
+	"  Исправлено падение на старте (Frame.Activated) — скрипт снова грузится целиком.\n" ..
+	"  Нажатие на строку «Сабмит» цикл: вставить и ждать -> через 3 с -> сразу.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
 	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
