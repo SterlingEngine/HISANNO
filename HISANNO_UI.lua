@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.9 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.0 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.9",
+	Ver     = "3.5.0",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -1780,8 +1780,13 @@ local function sniperOnLine(line)
 
 	-- то же сообщение может прийти дважды (poll истории + очередь): дубль только если он свежий.
 	-- Повторный «USE CODE» через минуту — уже новое событие, окно надо открыть снова.
-	if ChatFeed.lastHandled == msg and (os.clock() - (ChatFeed.lastHandledAt or 0)) < 2 then return end
+	-- эхо (poll + событие) приходит почти одновременно (<0.5 с) и с ТЕМ ЖЕ источником.
+	-- Раньше окно 2 с по одному тексту «съедало» второе такое же сообщение в окне после USE CODE.
+	if ChatFeed.lastHandled == msg
+		and ChatFeed.lastSrc == src
+		and (os.clock() - (ChatFeed.lastHandledAt or 0)) < 0.5 then return end
 	ChatFeed.lastHandled = msg
+	ChatFeed.lastSrc = src
 	ChatFeed.lastHandledAt = os.clock()
 
 	local hasUse = isUseCodeText(low)
@@ -1794,20 +1799,27 @@ local function sniperOnLine(line)
 	if hasUse then
 		-- «USE CODE» из истории чата (при включении снайпера) — уже мёртвое событие
 		if os.clock() - (line.t or 0) > 15 then Sniper.armLeft = 0 return end
+		-- повторный «USE CODE» внутри уже открытого окна НЕ обнуляет счётчик:
+		-- иначе на 3-м сообщении окно закрывалось и код терялся
+		local reopen = not ((Sniper.armLeft or 0) > 0 and os.clock() <= (Sniper.armedUntil or 0))
 		Sniper.armAt = os.clock()
 		Sniper.armedUntil = os.clock() + 90
-		Sniper.armLeft = 3
-		Sniper.window = {}
+		if reopen then
+			Sniper.armLeft = 3
+			Sniper.window = {}
+			Sniper.armSeen = {}
+			Sniper.huntSeen = {}
+			Sniper.seq = {}
+		elseif (Sniper.armLeft or 0) <= 0 then
+			Sniper.armLeft = 1        -- окно уже докрутилось: даём ещё одно сообщение
+		end
 		Sniper.aiSent = 0
 		Sniper.aiTries = 0
 		Sniper.aiFail = false
 		Sniper.aiState = "idle"
 		Sniper.armWho = author
 		Sniper.armSrc = src
-		Sniper.armSeen = {}
-		Sniper.huntSeen = {}
 		Sniper.huntUntil = os.clock() + 40
-		Sniper.seq = {}
 		local txt = msg:gsub("%s+", " "):sub(1, 120)
 		Sniper.armChunk = txt
 		sniperLog("arm", "USE CODE от " .. (author ~= "" and author or "?") .. " · "
@@ -1819,7 +1831,7 @@ local function sniperOnLine(line)
 		local _, e = low:find("use%s*code")
 		if e then tail = tail:sub(e + 1) end
 		tail = tail:gsub("^[%s:%-=,%.!]+", ""):gsub("%s+$", "")
-		if tail ~= "" and #tail <= 40 then
+		if tail ~= "" and #tail <= 40 and (reopen or #Sniper.window == 0) then
 			Sniper.window[#Sniper.window + 1] = tail
 			Sniper.armLeft = 2
 			inlineTail = tail
@@ -1929,16 +1941,14 @@ local function sniperOnLine(line)
 		return false
 	end
 
+	-- ПРАВИЛО — всегда и сразу. Раньше при включённом ИИ код ждал ответ модели:
+	-- «USE CODE» → «omg» → «i» → код на 3-м сообщении уходил с задержкой 2-5 с,
+	-- а слова из окна могли «съесться». Теперь вставляем мгновенно, а ИИ потом проверяет.
+	decideByRule()
 	if Sniper.aiVerify and windowed then
-		-- ИИ включён: решает модель. Отправляем окно на проверку (повтор — только
-		-- когда пришло новое сообщение). Если запрос не прошёл — страхуемся правилом.
 		SniperAI.flush()
-		-- правило — только страховка: ИИ недоступен, запрос упал или модель молчит > 8 с
 		local stale = Sniper.aiState == "asked" and (os.clock() - (SniperAI.askAt or 0)) > 8
 		if stale and (Sniper.aiTries or 0) < 3 then Sniper.aiSent = 0 end
-		if #Sniper.seq == 0 and (Sniper.aiState == "fail" or stale) then decideByRule() end
-	else
-		decideByRule()
 	end
 
 	if #Sniper.seq > 0 and Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
@@ -5524,8 +5534,9 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.9: лог листается (↑/↓), «Дамп» даёт выбрать путь источника кода,\n" ..
-	"  3 сообщения после «USE CODE» + охота 40 с, код из «USE CODE: PROMO» вставляется сразу.\n" ..
+	"• Code Sniper v3.5.0: код вставляется МГНОВЕННО (не ждёт ИИ — раньше 2-5 с тормозил),\n" ..
+	"  окно 3 сообщения не сбрасывается повторным «USE CODE», одинаковые сообщения не съедаются.\n" ..
+	"  Лог листается (↑/↓), «Дамп» даёт выбрать путь источника, «USE CODE: PROMO» берётся сразу.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
 	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
