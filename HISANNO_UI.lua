@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.6 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.4.7 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -17,12 +17,14 @@ local LP              = Players.LocalPlayer
 ------------------------------------------------------------------ GITHUB AUTO-SYNC CONFIG (SterlingEngine/HISANNO)
 
 -- намеренно глобальные (не local): у top-level лимит 200 локальных имён
-GITHUB_USER = (getgenv and getgenv().HISANNO_USER) or "SterlingEngine"
-GITHUB_REPO = (getgenv and getgenv().HISANNO_REPO) or "HISANNO"
+local GITHUB = {
+	user = (getgenv and getgenv().HISANNO_USER) or "SterlingEngine",
+	repo = (getgenv and getgenv().HISANNO_REPO) or "HISANNO",
+}
 
 local function gh(fileName)
-	if not GITHUB_USER or GITHUB_USER == "" or GITHUB_USER == "YOUR_GITHUB_USERNAME" then return "" end
-	return "gh://" .. GITHUB_USER .. "/" .. GITHUB_REPO .. "/" .. fileName
+	if not GITHUB.user or GITHUB.user == "" or GITHUB.user == "YOUR_GITHUB_USERNAME" then return "" end
+	return "gh://" .. GITHUB.user .. "/" .. GITHUB.repo .. "/" .. fileName
 end
 
 local OWNER_USERID = 8605387982
@@ -71,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.6",
+	Ver     = "3.4.7",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -92,7 +94,7 @@ local CFG = {
 		Telegram = gh("telegram.png"),
 	},
 	Links = {
-		GitHub   = (GITHUB_USER ~= "" and ("https://github.com/" .. GITHUB_USER .. "/" .. GITHUB_REPO)) or "https://github.com",
+		GitHub   = (GITHUB.user ~= "" and ("https://github.com/" .. GITHUB.user .. "/" .. GITHUB.repo)) or "https://github.com",
 		Discord  = "https://discord.gg",
 		Telegram = "https://t.me",
 	},
@@ -268,6 +270,58 @@ local function httpFetchBytes(url)
 end
 
 -- Universal executor HTTP (GET/POST + headers) for Live Chat & HISANNO AI
+-- Несколько бесплатных шлюзов к одной и той же модели: если первый лёг
+-- (у Pollinations бывает 502/лимит), пробуем следующий — ИИ не «выключается».
+G.AI_MIRRORS = {
+	"https://text.pollinations.ai/openai",
+	"https://pollinations.ai/p/openai",
+	"https://text.pollinations.ai/openai/",
+}
+local function aiRequest(payload)
+	-- уникальный маркер: у бесплатных шлюзов агрессивный кэш по телу запроса,
+	-- из-за него на разные вопросы приходил ОДИН и тот же чужой ответ
+	pcall(function()
+		payload.seed = (payload.seed or 0) + math.floor(os.clock() * 1000) % 100000
+		payload.cache = false
+	end)
+	local body = HttpService:JSONEncode(payload)
+	local seen = {}
+	local list = { CFG.AI.API }
+	for _, u in ipairs(G.AI_MIRRORS or {}) do list[#list + 1] = u end
+	local lastErr = "нет ответа"
+	for _, url in ipairs(list) do
+		if type(url) == "string" and url ~= "" and not seen[url] then
+			seen[url] = true
+			local ok, res = pcall(httpRequest, {
+				Url = url, Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = body,
+			})
+			if ok and type(res) == "table" then
+				local code = tonumber(res.StatusCode) or 0
+				if code >= 200 and code < 300 and type(res.Body) == "string" and #res.Body > 2 then
+					local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
+					if okJ and type(data) == "table" then
+						local ch = data.choices
+						if type(ch) == "table" and type(ch[1]) == "table" and type(ch[1].message) == "table" then
+							return data
+						end
+						lastErr = "ответ без choices"
+					else
+						lastErr = "битый JSON"
+					end
+				else
+					lastErr = "HTTP " .. tostring(code)
+				end
+			else
+				lastErr = "нет HTTP-клиента"
+			end
+		end
+	end
+	CFG.AI.lastErr = lastErr
+	return nil
+end
+
 local function httpRequest(opts)
 	local reqFn = request or http_request or GENV.request or GENV.http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
 	if reqFn then
@@ -879,7 +933,6 @@ local function consoleText(limit)
 	end
 	return table.concat(out, "\n")
 end
-
 local function consoleLastError()
 	for i = #Console.log, 1, -1 do
 		if Console.log[i].k == "error" then return Console.log[i] end
@@ -887,7 +940,7 @@ local function consoleLastError()
 	return nil
 end
 
-local function chatText(limit)
+ChatFeed.text = function(limit)
 	local out = {}
 	local from = math.max(1, #ChatFeed.msgs - (limit or 30) + 1)
 	for i = from, #ChatFeed.msgs do
@@ -911,53 +964,134 @@ local function dumpWordHit(name)
 	return false
 end
 
-local function dumpPath(inst)
-	local parts = {}
-	local cur = inst
-	for _ = 1, 6 do
-		if not cur or cur == game then break end
-		table.insert(parts, 1, cur.Name)
-		cur = cur.Parent
-	end
-	return table.concat(parts, ".")
-end
 
--- Сканируем ReplicatedStorage (и дочерние), возвращаем найденные «анонсные» объекты
+
+-- Сканируем ВСЁ, куда игра может прислать код: ReplicatedStorage, Workspace,
+-- PlayerGui, сервисы + все OnClientEvent/OnClientInvoke. Собираем с ПУТЯМИ и признаками —
+-- пользователь сам выбирает, откуда брать код, а не «глобал чат / обычный чат».
 local function dumpScan()
-	local found = { remotes = {}, texts = {} }
-	local RS = game:GetService("ReplicatedStorage")
-	for _, d in ipairs(RS:GetDescendants()) do
-		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") or d:IsA("BindableEvent") then
-			if dumpWordHit(d.Name) then
-				table.insert(found.remotes, { name = d.Name, path = dumpPath(d), class = d.ClassName })
+	local function dumpPath(inst)
+		local parts = {}
+		local cur = inst
+		for _ = 1, 6 do
+			if not cur or cur == game then break end
+			table.insert(parts, 1, cur.Name)
+			cur = cur.Parent
+		end
+		return table.concat(parts, ".")
+	end
+	local found = { list = {}, remotes = {}, texts = {} }
+	local function add(kind, inst, extra)
+		local path = dumpPath(inst)
+		local item = { kind = kind, path = path, name = inst.Name, class = inst.ClassName, extra = extra }
+		found.list[#found.list + 1] = item
+		if kind == "remote" then
+			found.remotes[#found.remotes + 1] = item
+		else
+			found.texts[#found.texts + 1] = item
+		end
+		return item
+	end
+	local roots = {
+		{ game:GetService("ReplicatedStorage"), "ReplicatedStorage" },
+		{ game:GetService("Workspace"), "Workspace" },
+		{ LP:FindFirstChild("PlayerGui"), "PlayerGui" },
+		{ game:GetService("ReplicatedFirst"), "ReplicatedFirst" },
+		{ game:FindFirstChild("ServerScriptService"), "ServerScriptService" },
+	}
+	for _, rt in ipairs(roots) do
+		local root = rt[1]
+		if root then
+			for _, d in ipairs(root:GetDescendants()) do
+				local okR, isRemote = pcall(function()
+					return d:IsA("RemoteEvent") or d:IsA("RemoteFunction") or d:IsA("BindableEvent") or d:IsA("UnreliableRemoteEvent")
+				end)
+				if okR and isRemote then
+					-- скор: сколько «кодовых» слов в имени (message/announce/code/reward…)
+					local score = 0
+					local low = tostring(d.Name):lower()
+					for _, w in ipairs(G.DUMP_WORDS) do if low:find(w, 1, true) then score = score + 1 end end
+					add("remote", d, { score = score, root = rt[2] })
+				elseif d:IsA("TextLabel") or d:IsA("TextButton") then
+					local score = 0
+					local low = tostring(d.Name):lower()
+					for _, w in ipairs(G.DUMP_WORDS) do if low:find(w, 1, true) then score = score + 1 end end
+					if score > 0 or (d:IsA("TextLabel") and d.Text ~= "" and #tostring(d.Text) < 40) then
+						add("label", d, { score = score, root = rt[2] })
+					end
+				end
 			end
 		end
 	end
-	local gui = LP:FindFirstChild("PlayerGui")
-	if gui then
-		for _, d in ipairs(gui:GetDescendants()) do
-			if d:IsA("TextLabel") and dumpWordHit(d.Name) then
-				table.insert(found.texts, { name = d.Name, path = dumpPath(d) })
-			end
-		end
-	end
+	-- сортируем: сначала самые «кодовые»
+	table.sort(found.list, function(x, y)
+		local sx = (x.extra and x.extra.score or 0)
+		local sy = (y.extra and y.extra.score or 0)
+		if sx ~= sy then return sx > sy end
+		return #tostring(x.path) < #tostring(y.path)
+	end)
 	return found
 end
 
-local function dumpReport()
-	local f = dumpScan()
-	if #f.remotes == 0 and #f.texts == 0 then
-		return "Дамп: ничего похожего на анонсы не нашла. Скинь скрин консоли — гляну."
+-- Выбор пути: "list" = показать список, "all" = все, "chat" = обычный чат, число/path = путь
+local function dumpSelect(which)
+	if which == "list" then
+		local f = dumpScan()
+		Sniper.dumpList = f.list
+		local lines = {}
+		for i = 1, math.min(#f.list, 12) do
+			local it = f.list[i]
+			lines[#lines + 1] = i .. ". " .. (it.kind == "remote" and "[R]" or "[T]") .. " " .. it.path:sub(1, 56)
+		end
+		if #f.list == 0 then
+			return "Дамп: пусто. Ни ремоутов, ни баннеров — код приходит только в обычном чате (источник «Чат»)."
+		end
+		return "Откуда брать код — выбери путь:\n" .. table.concat(lines, "\n")
+			.. "\nНажми номер в поле ручного ввода и → в поле."
 	end
-	local lines = {}
-	for i = 1, math.min(#f.remotes, 8) do
-		lines[#lines + 1] = "• " .. f.remotes[i].class .. "  " .. f.remotes[i].path
+	local list = Sniper.dumpList or {}
+	if which == nil or which == "all" then
+		Sniper.sourcePath = nil
+		pcall(saveSetting, "sniper_src", "all")
+		sniperLog("ok", "источник: все (ремоуты + баннеры + чат)")
+		return true
 	end
-	for i = 1, math.min(#f.texts, 4) do
-		lines[#lines + 1] = "• TextLabel  " .. f.texts[i].path
+	if which == "chat" then
+		Sniper.sourcePath = "chat"
+		pcall(saveSetting, "sniper_src", "chat")
+		sniperLog("ok", "источник: только обычный чат")
+		return true
 	end
-	return "Дамп анонсов (" .. (#f.remotes + #f.texts) .. "):\n" .. table.concat(lines, "\n")
+	local n = tonumber(which)
+	local it = n and list[n]
+	if not it then
+		sniperLog("warn", "нет такого пути в дампе: " .. tostring(which))
+		return false
+	end
+	Sniper.sourcePath = it.path
+	Sniper.sourceClass = it.class
+	pcall(saveSetting, "sniper_src", it.path)
+	sniperLog("ok", "источник: " .. it.path .. "  (" .. tostring(it.class) .. ")")
+	-- сразу подключаем найденный ремоут и наблюдаем его
+	pcall(function() dumpHookRemotes() end)
+	return true
 end
+
+-- Подходит ли сообщение под выбранный путь?
+local function sourceMatches(ch)
+	local want = Sniper.sourcePath
+	if not want then return true end
+	local c = tostring(ch or "")
+	if want == "chat" then
+		local lc = c:lower()
+		return lc == "chat" or lc == "rbxgeneral" or lc == "general" or lc == "legacy"
+	end
+	local w = want:lower()
+	local lc = c:lower()
+	if lc == "" then return false end            -- без источника не совпадаем
+	return lc == w or w:find(lc, 1, true) ~= nil or lc:find(w, 1, true) ~= nil
+end
+
 
 -- Подключаемся ко всем найденным ремоутам: любой текст из них идёт в общий поток
 local function dumpHookRemotes()
@@ -1029,7 +1163,8 @@ local function isFunctionLine(low)
 	return false
 end
 
-local function isCodeLine(raw, low)
+local function detectCodeBlocks(limit)
+	local function isCodeLine(raw, low)
 	if #raw == 0 or #raw > 24 then return false end
 	-- типичный промокод: 3-16 символов, буквы+цифры, обычно капсом, без пробелов внутри
 	if not raw:match("^[%w_%-]+$") then return false end
@@ -1039,11 +1174,10 @@ local function isCodeLine(raw, low)
 	if raw:match("^%u+$") and #raw >= 3 then return true end
 	for _, w in ipairs(CODE_WORDS) do if low == w then return true end end
 	return false
-end
+	end
 
 -- Собираем последовательность сообщений: строка с «USE CODE» -> затем строка(и) кодов
 -- (и отдельно ловим одиночные промокоды капсом: VAR / VOR / BRO ...)
-local function detectCodeBlocks(limit)
 	local list = {}
 	local from = math.max(1, #ChatFeed.msgs - (limit or 60) + 1)
 	local block = nil
@@ -1085,7 +1219,7 @@ end
 local function codesReport(limit)
 	local blocks = detectCodeBlocks(limit)
 	if #blocks == 0 then
-		local chat = chatText(12)
+		local chat = ChatFeed.text(12)
 		if chat == "" then return "Чат пока пустой — я слушаю ♡" end
 		return "Кодов не вижу. Последнее в чате:\n" .. chat:sub(1, 500)
 	end
@@ -1139,6 +1273,7 @@ local Sniper = {
 	armAt = 0, armWho = "", armSrc = "", armSeen = {}, armChunk = "", showWho = true,
 	-- после «USE CODE» смотрим РОВНО 3 следующих сообщения — не больше
 	armLeft = 0, window = {},
+	sourcePath = nil, sourceClass = nil, dumpList = {},
 	authors = {},   -- ники из анонсов (никогда не считаем кодом)
 	seq = {}, armedUntil = 0, field = nil, picking = false,
 	hooks = {}, logs = {}, busy = false, lastAt = 0,
@@ -1639,6 +1774,8 @@ local function sniperOnLine(line)
 	local msg = tostring(line.msg)
 	local low = msg:lower()
 	local src = tostring(line.ch or "chat")
+	-- выбранный в дампе путь: слушаем только его (обычный чат / конкретный ремоут / все)
+	if Sniper.sourcePath and not sourceMatches(src) then return end
 	local isAnnounce = sniperSourceIsAnnounce(src)
 
 	-- то же сообщение может прийти дважды (poll истории + очередь): дубль только если он свежий.
@@ -2977,8 +3114,15 @@ cs.dumpBtn = new("TextButton", {
 	p = u2o(14, 110), s = u2o(164, 22), z = 5,
 }, cs.right)
 rnd(cs.dumpBtn, 7) rim(cs.dumpBtn, 1, 0.42)
-cs.dumpInfo = T(cs.right, "анонсы: —", 10, 184, 110, 168, 22, F.reg, C.sub, nil, 5)
+cs.dumpInfo = T(cs.right, "источник: все", 10, 184, 110, 168, 22, F.reg, C.sub, nil, 5)
 cs.dumpInfo.TextWrapped = true
+-- выбор пути: «Дамп» находит все пути, кнопки ниже переключают источник
+cs.srcAll = new("TextButton", { tx = "Все", f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.inner,
+	p = u2o(14, 128), s = u2o(50, 18), z = 6 }, cs.right)
+rnd(cs.srcAll, 6) rim(cs.srcAll, 1, 0.42)
+cs.srcChat = new("TextButton", { tx = "Чат", f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.inner,
+	p = u2o(68, 128), s = u2o(50, 18), z = 6 }, cs.right)
+rnd(cs.srcChat, 6) rim(cs.srcChat, 1, 0.42)
 
 cs.typeBtn = new("TextButton", {
 	tx = "→ в поле", f = F.bold, ts = 11, tc = C.dark, ab = false, bg = C.pill,
@@ -3002,7 +3146,7 @@ cs.help.TextWrapped, cs.help.TextYAlignment, cs.help.LineHeight = true, Enum.Tex
 
 -- ---------- ПОДКЛЮЧЕНИЕ ----------
 function cs.refresh()
-	cs.status.Text = (Sniper.on and "слушаю чат" or "выключен")
+	cs.status.Text = (Sniper.on and ("слушаю: " .. (Sniper.sourcePath and Sniper.sourcePath:sub(1, 20) or "всё")) or "выключен")
 		.. (Sniper.armedUntil > os.clock() and (" · жду код от " .. (Sniper.armWho ~= "" and Sniper.armWho or "?")
 			.. (Sniper.armSrc ~= "" and (" (" .. Sniper.armSrc .. ")") or "")) or "")
 	local words = {}
@@ -3033,6 +3177,8 @@ end
 	Sniper.mode = loadSetting("sniper_mode") or "one"
 	Sniper.showWho = (loadSetting("sniper_who") ~= "0")
 	Sniper.on = (loadSetting("sniper_on") ~= "0")
+	Sniper.sourcePath = loadSetting("sniper_src")
+	if Sniper.sourcePath == "" or Sniper.sourcePath == "all" then Sniper.sourcePath = nil end
 	Sniper.notifier = function(msg) notify(msg, true) end
 	pcall(consoleInstall)
 	sniperTrackFocus()
@@ -3109,17 +3255,33 @@ cs.submitBtn.Activated:Connect(function()
 	sniperSubmit()
 end)
 
+-- «Дамп»: найти ВСЕ пути, откуда игра может присылать код, и дать выбрать
 cs.dumpBtn.Activated:Connect(function()
-	local rep = dumpReport()
-	cs.logAdd("ok", "дамп: " .. rep:gsub("\n", " | "):sub(1, 200))
-	cs.dumpInfo.Text = rep:sub(1, 160)
-	local f = dumpScan()
-	cs.dumpInfo.Text = "анонсы: " .. (#f.remotes + #f.texts) .. " объект(ов)"
-	if #f.remotes > 0 then cs.logAdd("ok", "→ " .. f.remotes[1].path) end
+	local rep = dumpSelect("list")
+	cs.dumpInfo.Text = "путей: " .. tostring(#(Sniper.dumpList or {}))
+	for ln in tostring(rep):gmatch("[^\n]+") do cs.logAdd("ok", ln) end
+	cs.logAdd("warn", "нажми «Все», «Чат» или впиши номер пути в поле ручного ввода и жми → в поле")
+	cs.refresh()
 end)
+
+local function applySource(which)
+	dumpSelect(which)
+	cs.dumpInfo.Text = "источник: " .. (Sniper.sourcePath and Sniper.sourcePath:sub(1, 22) or "все")
+	cs.refresh()
+end
+
+cs.srcAll.Activated:Connect(function() applySource("all") end)
+cs.srcChat.Activated:Connect(function() applySource("chat") end)
 
 cs.typeBtn.Activated:Connect(function()
 	local t = (cs.manual.Text or ""):gsub("%s", "")
+	-- «3» = выбрать 3-й путь из дампа как источник кода
+	if t ~= "" and tonumber(t) and Sniper.dumpList and Sniper.dumpList[tonumber(t)] then
+		applySource(t)
+		cs.manual.Text = ""
+		cs.logAdd("ok", " источник -> " .. tostring(Sniper.sourcePath))
+		return
+	end
 	if t == "" then
 		if not sniperTypeQueue() then cs.logAdd("warn", "очередь пуста — впиши код") end
 	else
@@ -4427,7 +4589,7 @@ local aiPage = newPage("HISANNO AI")
 	local MOODS, MOOD_BY_KEY -- заполняются ниже, в блоке «ХАРАКТЕР»
 	-- HISANNO Ai теперь умеет работать руками: лечить аватар, отключать чужие скрипты,
 	-- телепортировать к игроку, склеивать код из консоли и запускать его.
-	local function myChat(n) return chatText(n or 20) end
+	local function myChat(n) return ChatFeed.text(n or 20) end
 	local function myCodes() return codesReport(120) end
 	local function myGlue(minParts)
 		local who, txt = gluePartsFromChat(tonumber(minParts) or 2)
@@ -4587,7 +4749,7 @@ local aiPage = newPage("HISANNO AI")
 		args = args or {}
 		if name == "read_chat" then
 			local n = math.clamp(tonumber(args.lines) or 25, 10, 60)
-			local txt = chatText(n)
+			local txt = ChatFeed.text(n)
 			return txt == "" and "Чат пока пустой." or txt
 		elseif name == "find_codes" then
 			return codesReport(80)
@@ -4622,7 +4784,7 @@ local aiPage = newPage("HISANNO AI")
 	-- Как помощница видит плейс (идёт в промпт): чат, анонсы, найденные коды, ошибки, аватар.
 	local function visionBlock()
 		local bits = {}
-		local chat = chatText(10)
+		local chat = ChatFeed.text(10)
 		if chat ~= "" then bits[#bits + 1] = "Последнее в чате/анонсах плейса:\n" .. chat:sub(1, 700) end
 		local blocks = detectCodeBlocks(80)
 		if #blocks > 0 then
@@ -4777,19 +4939,23 @@ local aiPage = newPage("HISANNO AI")
 		end
 	end
 
-	-- Быстрые команды помощницы (работают даже без сети и без лимита API):
-	-- «почини меня», «что в консоли», «собери код», «запусти код», «телепорт к Nick», «стоп скрипты»
+	-- Быстрые команды помощницы. Работают только на ЯВНУЮ команду, иначе отвечает модель.
+	-- (раньше «что такое код?» попадало в ветку «код + что» и отвечалось заготовкой —
+	--  выглядело так, будто ИИ выключился и говорит совсем другое)
 	local function localIntent(text)
 		local t = tostring(text or ""):lower()
-		if t:find("почин") or t:find("застрял") or t:find("не двига") or t:find("рага") then return fixAvatar() end
-		-- коды из чата/анонсов
-		if t:find("код") or t:find("промо") or t:find("promo") or t:find("reward") then
-			if t:find("чат") or t:find("анонс") or t:find("нашл") or t:find("какие") or t:find("найди") or t:find("собери") or t:find("склей") then
-				return codesReport(100)
-			end
+		-- «почини/застрял/рага» — только как просьба о действии
+		if (t:find("почин") or t:find("застрял") or t:find("не двига") or t:find("рага"))
+			and not t:find("как ") and not t:find("почему") and not t:find("%?") then
+			return fixAvatar()
 		end
-		if t:find("чат") and (t:find("что") or t:find("покаж") or t:find("посмотри") or t:find("скин")) then
-			local txt = chatText(20)
+		-- коды из чата/анонсов — только явная просьба показать
+		if (t:find("какие") or t:find("покаж") or t:find("найди") or t:find("собери") or t:find("склей") or t:find("что за"))
+			and (t:find("код") or t:find("промо")) then
+			return codesReport(100)
+		end
+		if t:find("что в чате") or t:find("что пишут") or t:find("покажи чат") or t:find("посмотри чат") then
+			local txt = ChatFeed.text(20)
 			return txt == "" and "Чат пока пустой ♡" or ("Чат/анонсы:\n" .. txt:sub(1, 600))
 		end
 		if t:find("склей") or t:find("собери") or t:find("част") then
@@ -4802,7 +4968,7 @@ local aiPage = newPage("HISANNO AI")
 			if code == "" then return "Не вижу кода для запуска — скинь его, я выполню ♡" end
 			return runCode(code, "chat")
 		end
-		if t:find("консол") or t:find("ошибк") or t:find("error") then
+		if t:find("что в консоли") or t:find("покажи консоль") or t:find("ошибки в консоли") or t:find("какие ошибки") then
 			local txt = consoleText(12)
 			if txt == "" then return "Ошибок в консоли нет ♡" end
 			return "Консоль:\n" .. txt:sub(1, 500)
@@ -4830,6 +4996,9 @@ local aiPage = newPage("HISANNO AI")
 
 	local function finalizeAnswer(answer, offline, isAuto, text)
 		AI.busy = false
+		AI.online = not offline
+		-- честный статус: если сеть не ответила, в шапке видно «без сети»
+		setAIStatus(offline and "Без сети: отвечаю сама" or "Онлайн ♡")
 		answer = sanitizeIdentity(tostring(answer))
 		table.insert(AI.history, { role = "assistant", content = answer })
 		while #AI.history > 8 do table.remove(AI.history, 1) end
@@ -4837,7 +5006,10 @@ local aiPage = newPage("HISANNO AI")
 		addAIMsg("ai", answer)
 		showBubble(answer, math.clamp(4 + #answer * 0.04, 5, 12))
 		setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
-		if offline then addAIMsg("sys", "· без сети: отвечаю сама, память и инструменты работают") end
+		if offline then
+			addAIMsg("sys", "· сеть недоступна (" .. tostring(AI.lastErr or "нет ответа API")
+				.. "): это НЕ ответ ИИ, а заготовка. Проверь интернет/лимит и спроси ещё раз.")
+		end
 		if not win.Visible and not isAuto then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
 	end
 
@@ -4857,6 +5029,9 @@ local aiPage = newPage("HISANNO AI")
 		showBubble("…", 60)
 		setAIStatus("Думает…")
 		rememberFrom(text)
+		-- Локальные хелперы срабатывают ТОЛЬКО на явные системные команды
+		-- («что в консоли», «почини меня», «запусти код»). Обычный вопрос идёт к модели:
+		-- раньше «что такое код?» отвечалось заготовкой и выглядело как «ИИ выключился».
 		if assistOn then
 			local intentResult = localIntent(text)
 			if intentResult then
@@ -4873,17 +5048,7 @@ local aiPage = newPage("HISANNO AI")
 			while #AI.history > 8 do table.remove(AI.history, 1) end
 			local msgs = buildMessages(text)
 			-- 1) пытаемся с инструментами
-			local res = httpRequest({
-				Url = CFG.AI.API,
-				Method = "POST",
-				Headers = { ["Content-Type"] = "application/json" },
-				Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, tools = AI_TOOLS, tool_choice = "auto", max_tokens = 400 }),
-			})
-			local data
-			if res and res.StatusCode == 200 and type(res.Body) == "string" then
-				local okJ, d = pcall(function() return HttpService:JSONDecode(res.Body) end)
-				if okJ and type(d) == "table" then data = d end
-			end
+			local data = aiRequest({ model = CFG.AI.Model, messages = msgs, tools = AI_TOOLS, tool_choice = "auto", max_tokens = 400 })
 			local msg = data and data.choices and data.choices[1] and data.choices[1].message
 			local answer
 			-- 2) цикл инструментов (макс 3 шага)
@@ -4901,15 +5066,8 @@ local aiPage = newPage("HISANNO AI")
 						any = true
 					end
 					if not any then break end
-					local res2 = httpRequest({
-						Url = CFG.AI.API,
-						Method = "POST",
-						Headers = { ["Content-Type"] = "application/json" },
-						Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = msgs, max_tokens = 260 }),
-					})
-					if not (res2 and res2.StatusCode == 200 and type(res2.Body) == "string") then break end
-					local okJ2, d2 = pcall(function() return HttpService:JSONDecode(res2.Body) end)
-					if not (okJ2 and type(d2) == "table") then break end
+					local d2 = aiRequest({ model = CFG.AI.Model, messages = msgs, max_tokens = 260 })
+					if type(d2) ~= "table" then break end
 					local m2 = d2.choices and d2.choices[1] and d2.choices[1].message
 					if type(m2) == "table" and type(m2.content) == "string" and m2.content ~= "" then
 						answer = m2.content
@@ -4922,23 +5080,16 @@ local aiPage = newPage("HISANNO AI")
 			end
 			-- 3) откат: инструменты не поддержаны -> обычный чат
 			if type(answer) ~= "string" or answer == "" then
-				local res3 = httpRequest({
-					Url = CFG.AI.API,
-					Method = "POST",
-					Headers = { ["Content-Type"] = "application/json" },
-					Body = HttpService:JSONEncode({ model = CFG.AI.Model, messages = buildMessages(text), max_tokens = 220 }),
-				})
-				if res3 and res3.StatusCode == 200 and type(res3.Body) == "string" then
-					local okJ3, d3 = pcall(function() return HttpService:JSONDecode(res3.Body) end)
-					if okJ3 and type(d3) == "table" and d3.choices and d3.choices[1] and d3.choices[1].message then
-						answer = d3.choices[1].message.content
-					end
+				local d3 = aiRequest({ model = CFG.AI.Model, messages = buildMessages(text), max_tokens = 220 })
+				if type(d3) == "table" and d3.choices and d3.choices[1] and d3.choices[1].message then
+					answer = d3.choices[1].message.content
 				end
 			end
 			local offline = false
 			if type(answer) ~= "string" or answer == "" then
 				answer = localReply(text)
 				offline = true
+				AI.lastErr = CFG.AI.lastErr or "нет ответа API"
 			end
 			finalizeAnswer(answer, offline, isAuto, text)
 		end)
@@ -5041,7 +5192,7 @@ local aiPage = newPage("HISANNO AI")
 	end)
 
 	quickBtns.chat.Activated:Connect(function()
-		local txt = chatText(18)
+		local txt = ChatFeed.text(18)
 		if txt == "" then assistantSay("Чат плейса пока пустой — я слушаю ♡") return end
 		local blk = codesReport(80)
 		assistantSay("Чат/анонсы:\n" .. txt:sub(1, 460) .. "\n\n" .. (blk:sub(1, 200)))
@@ -5142,7 +5293,7 @@ local aiPage = newPage("HISANNO AI")
 			ask = function(t) askAI(tostring(t), true) end,
 			fix = fixAvatar,
 			["console"] = function(n) return consoleText(n or 40) end,
-			chat = function(n) return chatText(n or 20) end,
+			chat = function(n) return ChatFeed.text(n or 20) end,
 			codes = function() return codesReport(120) end,
 			glue = function(min) return (myGlue(min)) end,
 			run = function(code) return runCode(tostring(code or ""), "api") end,
@@ -5253,10 +5404,11 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.6: 3 сообщения после «USE CODE» решает ИИ, дальше 40 с «охота» —\n" ..
-	"  явные коды (VAR / Snow2026) ловятся, ники и розыгрыши (rolledSwaggyBrosNachoSpyder) — нет.\n" ..
-	"  Код из самого сообщения («USE CODE: PROMO») вставляется сразу. Поле не найдено —\n" ..
-	"  код запомнен и вставится сам. Вставка проверяется: игра перезаписала — пишем снова.\n" ..
+	"• Code Sniper v3.4.7: «Дамп» показывает ВСЕ пути (ремоуты, баннеры, чат) и ты выбираешь,\n" ..
+	"  откуда брать код («Все» / «Чат» / номер пути). 3 сообщения после «USE CODE» + охота 40 с,\n" ..
+	"  код из самого сообщения вставляется сразу, поле не найдено — код запомнен и вставится сам.\n" ..
+	"• HISANNO AI: если сеть упала — честно пишет причину и «без сети», а не отвечает заготовкой;\n" ..
+	"  на разные вопросы больше не приходит один и тот же ответ (сброс кэша + резервные шлюзы).\n" ..
 	"• HISANNO AI: reads chat & announcements, glues text sent in parts, 3 looks, moods, memory,\n" ..
 	"  fixes your avatar, teleports you. Quick buttons: Починить / Коды / Склеить / Чат / Скрин.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
