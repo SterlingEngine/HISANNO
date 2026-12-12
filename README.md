@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.2
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.3
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,20 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.5.3 — исправлено падение на старте (скрипт снова грузится целиком)
+
+**Почему «не скачивался»:** `cs.autoRow` — это `Frame`, а у `Frame` нет события `Activated`.
+Строка `cs.autoRow.Activated:Connect(...)` падала с `Activated is not a valid member of Frame`,
+и выполнение обрывалось **до** `showTab("Home")` — окно просто не появлялось.
+
+- Строка «Сабмит» стала настоящей кликабельной строкой (прозрачная `TextButton`-подложка,
+  создаётся только для неё — остальные переключатели не перекрыты).
+- Программный «клик» (`b.Activated:Fire()`) заменён на `safePress()`: если `firesignal`
+  недоступен, ошибка больше не роняет весь скрипт.
+- Убран `cs.typeBtn.Activated:Fire()` при Enter в ручном вводе (та же причина).
+- Прогнано на эмуляторе Roblox API со **строгой** проверкой: `Frame.Activated` → ошибка.
+  Старая версия воспроизводимо падает, новая стартует до конца (`showTab("Home")`).
 
 ## 🆕 v3.5.2 — склейка собирает всё, сабмит не жмётся сам
 
