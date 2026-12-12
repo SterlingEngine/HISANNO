@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.7 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.4.8 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.7",
+	Ver     = "3.4.8",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -3049,22 +3049,32 @@ cs.aiRow = csRow(cs.left, 120, "ИИ определяет код")
 cs.status = T(cs.left, "выключен", 11, 12, 150, 428, 16, F.med, C.sub, nil, 5)
 
 -- кнопки управления
-cs.pick = new("TextButton", { tx = "Указать поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(12, 170), s = u2o(136, 26), z = 5 }, cs.left)
+cs.pick = new("TextButton", { tx = "Поле: найти/ткнуть", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(12, 170), s = u2o(200, 26), z = 5 }, cs.left)
 rnd(cs.pick, 8) rim(cs.pick, 1, 0.42)
-cs.auto = new("TextButton", { tx = "Найти поле", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(156, 170), s = u2o(136, 26), z = 5 }, cs.left)
+cs.auto = new("TextButton", { tx = "", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(216, 170), s = u2o(1, 1), z = 5, Visible = false }, cs.left)
 rnd(cs.auto, 8) rim(cs.auto, 1, 0.42)
-cs.mode = new("TextButton", { tx = "Режим: по одному", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(300, 170), s = u2o(140, 26), z = 5 }, cs.left)
+cs.mode = new("TextButton", { tx = "Режим: по одному", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner, p = u2o(228, 170), s = u2o(140, 26), z = 5 }, cs.left)
 rnd(cs.mode, 8) rim(cs.mode, 1, 0.42)
 
 cs.field = T(cs.left, "поле: не выбрано", 11, 12, 200, 428, 16, F.reg, C.sub, nil, 5)
 
 -- журнал снайпера
 cs.log = new("ScrollingFrame", {
-	p = u2o(12, 218), s = u2o(428, 66), bt = 1, bp = 0,
-	ScrollBarThickness = 3, ScrollBarImageColor3 = C.sub,
+	p = u2o(12, 218), s = u2o(396, 66), bt = 1, bp = 0,
+	ScrollBarThickness = 5, ScrollBarImageColor3 = C.sub,
 	CanvasSize = UDim2.new(0, 0, 0, 0), z = 4,
 	ScrollingDirection = Enum.ScrollingDirection.Y,
+	ElasticBehavior = Enum.ElasticBehavior.Never,
+	ScrollingEnabled = true,
+	ClipsDescendants = true,
 }, cs.left)
+-- лог снайпера: ↑ в начало / ↓ в конец (лог длинный, колесом неудобно)
+cs.logTop = new("TextButton", { tx = "↑", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner,
+	p = u2o(412, 218), s = u2o(28, 32), z = 6 }, cs.left)
+rnd(cs.logTop, 6) rim(cs.logTop, 1, 0.42)
+cs.logBot = new("TextButton", { tx = "↓", f = F.bold, ts = 11, tc = C.txt, ab = false, bg = C.inner,
+	p = u2o(412, 252), s = u2o(28, 32), z = 6 }, cs.left)
+rnd(cs.logBot, 6) rim(cs.logBot, 1, 0.42)
 cs.layout = new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cs.log)
 cs.logN = 0
 function cs.logAdd(kind, text)
@@ -3074,7 +3084,13 @@ function cs.logAdd(kind, text)
 	lb.LayoutOrder, lb.TextTruncate = cs.logN, Enum.TextTruncate.AtEnd
 	pcall(function() cs.log.CanvasSize = UDim2.new(0, 420, 0, cs.layout.AbsoluteContentSize.Y + 6) end)
 	task.defer(function()
-		pcall(function() cs.log.CanvasPosition = Vector2.new(0, math.max(0, cs.log.AbsoluteCanvasSize.Y - cs.log.AbsoluteWindowSize.Y)) end)
+		pcall(function()
+			local maxY = math.max(0, cs.log.AbsoluteCanvasSize.Y - cs.log.AbsoluteWindowSize.Y)
+			-- вниз только если читатель уже внизу (иначе история не листается)
+			if maxY - cs.log.CanvasPosition.Y <= 30 then
+				cs.log.CanvasPosition = Vector2.new(0, maxY)
+			end
+		end)
 	end)
 end
 Sniper.hooks[#Sniper.hooks + 1] = function(e)
@@ -3133,14 +3149,15 @@ rnd(cs.typeBtn, 7)
 cs.help = T(cs.right,
 	"Как это работает:\n" ..
 	"1. Включи «Снайпер».\n" ..
-	"2. Сидишь в поле ввода кода игры (или нажми «Указать поле» и ткни в него).\n" ..
+	"2. Нажми «Поле» (найдёт само, иначе ткни в поле кода в игре).\n" ..
 	"3. Появляется USE CODE — смотрим РОВНО 3 следующих сообщения.\n" ..
 	"   Что из них код, решает ИИ («ИИ определяет код»). Ники, розыгрыши\n" ..
 	"   (rolledSwaggyBrosNachoSpyder) и склейки разметки кодом не считаются.\n" ..
 	"   Встань в поле кода сам — снайпер запомнит его автоматически.\n" ..
 	"   «Только после USE CODE» — ники и болтовня из чата игнорируются.\n" ..
 	"4. Нажимаешь Submit — или включи «Авто-сабмит».\n\n" ..
-	"«Дамп анонсов» показывает, куда игра присылает анонсы.",
+	"«Дамп» → «Все» / «Чат» / номер пути — откуда брать код.\n" ..
+	"Лог листается: ↑ / ↓ справа.",
 	10, 14, 204, 338, 100, F.reg, C.sub, nil, 5)
 cs.help.TextWrapped, cs.help.TextYAlignment, cs.help.LineHeight = true, Enum.TextYAlignment.Top, 1.25
 
@@ -3231,7 +3248,15 @@ moonSwitch(cs.autoRow, Sniper.autoSubmit, function(v)
 end)
 
 cs.pick.Activated:Connect(function()
-	cs.logAdd("warn", "ткни в поле ввода кода в игре…")
+	-- одно действие: попробовать найти поле; не нашлось — ждём тап по нему
+	local found = sniperFindField()
+	if found then
+		Sniper.field = found
+		cs.logAdd("ok", "поле найдено: " .. tostring(found.Name))
+		cs.refresh()
+		return
+	end
+	cs.logAdd("warn", "не нашла сама — ткни в поле ввода кода в игре…")
 	sniperStartPicking(function()
 		cs.refresh()
 		notify("Поле кода выбрано ♡", true)
@@ -3269,6 +3294,11 @@ local function applySource(which)
 	cs.dumpInfo.Text = "источник: " .. (Sniper.sourcePath and Sniper.sourcePath:sub(1, 22) or "все")
 	cs.refresh()
 end
+
+cs.logTop.Activated:Connect(function() cs.log.CanvasPosition = Vector2.new(0, 0) end)
+cs.logBot.Activated:Connect(function()
+	cs.log.CanvasPosition = Vector2.new(0, math.max(0, cs.log.AbsoluteCanvasSize.Y - cs.log.AbsoluteWindowSize.Y))
+end)
 
 cs.srcAll.Activated:Connect(function() applySource("all") end)
 cs.srcChat.Activated:Connect(function() applySource("chat") end)
@@ -3604,6 +3634,15 @@ end)()
 			end)
 		end)
 	end
+	-- кнопка «↓»: если читаешь историю и пришло длинное сообщение — не надо гонять колесо
+	local chatDown = new("TextButton", { tx = "↓", f = F.bold, ts = 13, tc = C.txt, ab = false, bg = C.card,
+		p = u2o(678, 14), s = u2o(24, 24), z = 7 }, msgCard)
+	rnd(chatDown, 7) rim(chatDown, 1, 0.4)
+	chatDown.Activated:Connect(function()
+		stickBottom = true
+		refreshChatCanvas()
+		chatLog.CanvasPosition = Vector2.new(0, math.max(0, chatLog.AbsoluteCanvasSize.Y - chatLog.AbsoluteWindowSize.Y))
+	end)
 
 	local function refreshChatCanvas()
 		pcall(function()
@@ -3648,7 +3687,7 @@ end)()
 	end
 
 	local function trimChat()
-		while #chatLabels > 80 do
+		while #chatLabels > 160 do
 			local old = table.remove(chatLabels, 1)
 			pcall(function() old:Destroy() end)
 		end
@@ -4037,15 +4076,23 @@ local aiPage = newPage("HISANNO AI")
 
 	-- быстрые действия помощницы: 5 кнопок ровно по ширине карточки, без наложений
 	local quickBar = new("Frame", { p = u2o(10, 208), s = u2o(540, 26), bt = 1, z = 4 }, aiChatCard)
+	-- «вниз»: мгновенно к последнему сообщению (и снова включает авто-низ)
+	local aiDown = new("TextButton", { tx = "↓", f = F.bold, ts = 13, tc = C.txt, ab = false, bg = C.inner,
+		p = u2o(506, 2), s = u2o(30, 22), z = 8 }, aiChatCard)
+	rnd(aiDown, 7) rim(aiDown, 1, 0.42)
+	aiDown.Activated:Connect(function()
+		aiStickBottom = true
+		refreshAICanvas()
+		local maxY = math.max(0, aiLog.AbsoluteCanvasSize.Y - aiLog.AbsoluteWindowSize.Y)
+		aiLog.CanvasPosition = Vector2.new(0, maxY)
+	end)
+	-- раньше здесь было 5 кнопок, дублирующих то же, что делает сам ИИ (Починить/Коды/Склеить/Чат/Скрин).
+	-- Оставлена одна — подсказка по слэш-командам, чтобы не было «одно и то же двумя кнопками».
 	local quickDefs = {
-		{ "Починить", "fix" },
-		{ "Коды", "codes" },
-		{ "Склеить", "glue" },
-		{ "Чат", "chat" },
-		{ "Скрин", "shot" },
+		{ "/help", "help" },
 	}
 	local quickBtns = {}
-	local qW, qGap = 100, 10
+	local qW, qGap = 76, 8
 	for i, q in ipairs(quickDefs) do
 		local b = new("TextButton", {
 			tx = q[1], f = F.bold, ts = 10, tc = C.txt, ab = false, bg = C.inner,
@@ -4055,7 +4102,7 @@ local aiPage = newPage("HISANNO AI")
 		quickBtns[q[2]] = b
 	end
 
-	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Спроси про коды, чат или попроси помочь…", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 240), s = u2o(442, 32), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
+	local aiInput = new("TextBox", { tx = "", PlaceholderText = "Вопрос к ИИ или /help — список команд", ClearTextOnFocus = false, f = F.reg, ts = 13, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner, p = u2o(10, 240), s = u2o(442, 32), z = 4, TextXAlignment = Enum.TextXAlignment.Left }, aiChatCard)
 	rnd(aiInput, 9) rim(aiInput, 1, 0.4)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, aiInput)
 	local aiSend = new("TextButton", { tx = "", ab = false, p = u2o(460, 240), s = u2o(90, 32), bg = C.pill, z = 4 }, aiChatCard)
@@ -4134,6 +4181,15 @@ local aiPage = newPage("HISANNO AI")
 	local function setAIStatus(txt) aiStatus.Text = txt end
 
 	local aiMsgCount = 0
+	-- листание: авто-низ только если пользователь уже внизу (иначе длинный ответ ИИ
+	-- прибивал скролл к концу и прочитать его было невозможно)
+	local aiStickBottom = true
+	pcall(function()
+		aiLog:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			local maxY = math.max(0, aiLog.AbsoluteCanvasSize.Y - aiLog.AbsoluteWindowSize.Y)
+			aiStickBottom = (maxY - aiLog.CanvasPosition.Y) <= 48
+		end)
+	end)
 	local function addAIMsg(who, text)
 		aiMsgCount += 1
 		local prefix, col
@@ -4157,7 +4213,11 @@ local aiPage = newPage("HISANNO AI")
 				refreshAICanvas()
 				task.wait()
 				refreshAICanvas()
-				aiLog.CanvasPosition = Vector2.new(0, math.max(0, aiLog.AbsoluteCanvasSize.Y - aiLog.AbsoluteWindowSize.Y))
+				-- вниз прыгаем только если читатель уже был внизу
+				if aiStickBottom or aiMsgCount <= 2 then
+					local maxY = math.max(0, aiLog.AbsoluteCanvasSize.Y - aiLog.AbsoluteWindowSize.Y)
+					aiLog.CanvasPosition = Vector2.new(0, maxY)
+				end
 			end)
 		end)
 	end
@@ -4604,6 +4664,18 @@ local aiPage = newPage("HISANNO AI")
 
 
 
+	-- список слэш-команд (для «/help»)
+	local CMDS_TEXT = "Команды:\n" ..
+		"/help — этот список\n" ..
+		"/fix или /почини — починить аватар\n" ..
+		"/codes или /коды — коды из чата/анонсов\n" ..
+		"/chat или /чат — последние сообщения плейса\n" ..
+		"/console или /консоль — ошибки клиента\n" ..
+		"/glue или /склей — склеить текст по частям\n" ..
+		"/tp Nick — телепорт к игроку (/tp random — случайный)\n" ..
+		"/run код — выполнить Lua\n" ..
+		"/stop — отключить чужие скрипты"
+
 	local function fixAvatar()
 		local hum, ch = myHumanoid()
 		if not hum or not ch then return "Персонаж не загружен — подожди секунду ♡" end
@@ -4939,45 +5011,53 @@ local aiPage = newPage("HISANNO AI")
 		end
 	end
 
-	-- Быстрые команды помощницы. Работают только на ЯВНУЮ команду, иначе отвечает модель.
-	-- (раньше «что такое код?» попадало в ветку «код + что» и отвечалось заготовкой —
-	--  выглядело так, будто ИИ выключился и говорит совсем другое)
+	-- Слэш-команды: «/tp Nick», «/fix», «/codes». Всё, что не начинается с «/», уходит к модели.
+	-- Раньше текстовые хелперы («что в консоли», «почини меня») перехватывали разговор —
+	-- из-за этого ИИ будто «отвечал не то», а кнопки дублировали одно и то же.
 	local function localIntent(text)
-		local t = tostring(text or ""):lower()
-		-- «почини/застрял/рага» — только как просьба о действии
-		if (t:find("почин") or t:find("застрял") or t:find("не двига") or t:find("рага"))
-			and not t:find("как ") and not t:find("почему") and not t:find("%?") then
-			return fixAvatar()
-		end
-		-- коды из чата/анонсов — только явная просьба показать
-		if (t:find("какие") or t:find("покаж") or t:find("найди") or t:find("собери") or t:find("склей") or t:find("что за"))
-			and (t:find("код") or t:find("промо")) then
-			return codesReport(100)
-		end
-		if t:find("что в чате") or t:find("что пишут") or t:find("покажи чат") or t:find("посмотри чат") then
+		local raw = tostring(text or "")
+		-- берём команду до пробела целиком: так работают и /почини, и /коды
+		local cmd = raw:match("^%s*(/[^%s]+)")
+		if not cmd then return nil end
+		local rest = raw:sub(#cmd + 1):gsub("^%s+", "")
+		cmd = cmd:lower()
+		if cmd == "/fix" or cmd == "/почини" then return fixAvatar() end
+		if cmd == "/codes" or cmd == "/коды" then return codesReport(120) end
+		if cmd == "/chat" or cmd == "/чат" then
 			local txt = ChatFeed.text(20)
-			return txt == "" and "Чат пока пустой ♡" or ("Чат/анонсы:\n" .. txt:sub(1, 600))
+			return txt == "" and "Чат пока пустой ♡" or txt
 		end
-		if t:find("склей") or t:find("собери") or t:find("част") then
+		if cmd == "/console" or cmd == "/консоль" then
+			local txt = consoleText(12)
+			return txt == "" and "Ошибок в консоли нет ♡" or ("Консоль:\n" .. txt:sub(1, 500))
+		end
+		if cmd == "/glue" or cmd == "/склей" then
 			local who, txt = gluePartsFromChat(2)
-			if not txt then return "Не вижу, чтобы кто-то кидал текст по частям ✧" end
-			return "Склеила от " .. who .. " (" .. #txt .. " символов):\n" .. txt:sub(1, 500)
+			if not txt then return "Не вижу текста по частям ✧" end
+			return "Склеила от " .. who .. ":\n" .. txt:sub(1, 500)
 		end
-		if (t:find("запусти") or t:find("выполни") or t:find("run")) and (t:find("код") or t:find("скрипт") or t:find("lua")) then
-			local code = select(1, myGlue(1)) or ""
-			if code == "" then return "Не вижу кода для запуска — скинь его, я выполню ♡" end
+		if cmd == "/tp" or cmd == "/teleport" then
+			local who = rest
+			if who:lower() == "random" then
+				local pool = {}
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= LP and plr.Character then pool[#pool + 1] = plr.Name end
+				end
+				if #pool == 0 then return "В сервере больше никого нет ♡" end
+				who = pool[math.random(1, #pool)]
+				return "Случайный: " .. who .. "\n" .. teleportTo(who)
+			end
+			if who == "" then return "Укажи ник: /tp Nick (или /tp random)" end
+			return teleportTo(who)
+		end
+		if cmd == "/run" then
+			local code = rest
+			if code == "" then code = select(1, myGlue(1)) or "" end
+			if code == "" then return "Пусто: /run печать(1)" end
 			return runCode(code, "chat")
 		end
-		if t:find("что в консоли") or t:find("покажи консоль") or t:find("ошибки в консоли") or t:find("какие ошибки") then
-			local txt = consoleText(12)
-			if txt == "" then return "Ошибок в консоли нет ♡" end
-			return "Консоль:\n" .. txt:sub(1, 500)
-		end
-		if t:find("телепорт") or t:find("перенеси") or t:find("к игроку") then
-			local name = tostring(text):match("[Кк] ([%w_]+)") or tostring(text):match("к%s+([%w_]+)") or ""
-			return teleportTo(name)
-		end
-		if t:find("стоп скрипт") or t:find("убери скрипт") or t:find("подозрит") then return stopOtherScripts() end
+		if cmd == "/stop" then return stopOtherScripts() end
+		if cmd == "/help" or cmd == "/?" then return CMDS_TEXT end
 		return nil
 	end
 
@@ -5179,41 +5259,8 @@ local aiPage = newPage("HISANNO AI")
 		showBubble(msg, 7)
 	end
 
-	quickBtns.fix.Activated:Connect(function() assistantSay(fixAvatar()) end)
-
-	quickBtns.codes.Activated:Connect(function()
-		assistantSay(codesReport(120))
-	end)
-
-	quickBtns.glue.Activated:Connect(function()
-		local who, txt = gluePartsFromChat(2)
-		if not txt then assistantSay("Не вижу, чтобы кто-то кидал текст по частям ✧") return end
-		assistantSay("Склеила от " .. who .. " (" .. #txt .. " символов):\n" .. txt:sub(1, 480))
-	end)
-
-	quickBtns.chat.Activated:Connect(function()
-		local txt = ChatFeed.text(18)
-		if txt == "" then assistantSay("Чат плейса пока пустой — я слушаю ♡") return end
-		local blk = codesReport(80)
-		assistantSay("Чат/анонсы:\n" .. txt:sub(1, 460) .. "\n\n" .. (blk:sub(1, 200)))
-	end)
-
-	quickBtns.shot.Activated:Connect(function()
-		quickBtns.shot.Text = "…"
-		task.spawn(function()
-			local ok, res = pcall(function()
-				local fn = screenshot or (syn and syn.screenshot) or (getgenv and getgenv().screenshot)
-				if type(fn) ~= "function" then error("нет функции screenshot в экзекьюторе") end
-				local img = fn()
-				if _writefile and type(img) == "string" then
-					_writefile("hisanno_shot_" .. tostring(os.time()) .. ".png", img)
-				end
-				return #tostring(img)
-			end)
-			quickBtns.shot.Text = "Скрин"
-			if ok then assistantSay("Скрин снят (" .. tostring(res) .. " байт) ♡")
-			else assistantSay("Экзекьютор не умеет скриншоты — это ограничение, не моя вина ✧") end
-		end)
+	quickBtns.help.Activated:Connect(function()
+		assistantSay(CMDS_TEXT)
 	end)
 
 	-- «Следить за чатом»: ловит коды прямо из чата/анонсов и подсказывает (без запросов к API)
@@ -5404,13 +5451,12 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.7: «Дамп» показывает ВСЕ пути (ремоуты, баннеры, чат) и ты выбираешь,\n" ..
-	"  откуда брать код («Все» / «Чат» / номер пути). 3 сообщения после «USE CODE» + охота 40 с,\n" ..
-	"  код из самого сообщения вставляется сразу, поле не найдено — код запомнен и вставится сам.\n" ..
-	"• HISANNO AI: если сеть упала — честно пишет причину и «без сети», а не отвечает заготовкой;\n" ..
-	"  на разные вопросы больше не приходит один и тот же ответ (сброс кэша + резервные шлюзы).\n" ..
-	"• HISANNO AI: reads chat & announcements, glues text sent in parts, 3 looks, moods, memory,\n" ..
-	"  fixes your avatar, teleports you. Quick buttons: Починить / Коды / Склеить / Чат / Скрин.\n" ..
+	"• Code Sniper v3.4.8: лог листается (↑/↓), «Дамп» даёт выбрать путь источника кода,\n" ..
+	"  3 сообщения после «USE CODE» + охота 40 с, код из «USE CODE: PROMO» вставляется сразу.\n" ..
+	"• HISANNO AI v3.4.8: отвечает модель, действия — слэш-командами (/help, /tp Nick, /fix,\n" ..
+	"  /codes, /chat, /console, /glue, /run, /stop). Чат ИИ листается и не прыгает вниз.\n" ..
+	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
+	"  /chat, /console, /glue, /run, /stop). Дубли-кнопки убраны, чат ИИ и лог снайпера листаются.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
 	"• Press [–] to collapse HISANNO into the Top-Center FPS & Ping Island.\n" ..
 	"• Automatic HISANNO Peer Detector: alerts you with Hop / Cancel when 2+ HISANNO users share a server!\n\n" ..
