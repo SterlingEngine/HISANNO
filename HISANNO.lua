@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.4.5 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.4.6 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -71,7 +71,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.4.5",
+	Ver     = "3.4.6",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -715,13 +715,13 @@ end
 local function chatPush(author, text, channel, stamp)
 	text = stripMarkup(text)
 	if #text == 0 then return end
-	-- без пробелов и очень длинное — это склейка разметки/хекса, а не сообщение
-	if #text > 20 and not text:find("%s") then return end
-	-- дедуп только по СВЕЖИМ сообщениям (6 с) и в пределах одного источника:
-	-- иначе одинаковый код «VAR» из анонса и из чата навсегда считался бы «уже виденным»
+	-- режем только явный мусор разметки; длинные склейки-коды (PROMO2026SUPER) не выбрасываем
+	if #text > 48 and not text:find("%s") then return end
+	-- дедуп только «эхо» (poll истории и MessageReceived дают один и тот же пакет):
+	-- окно 1.5 с. Иначе код, названный дважды с интервалом, терялся.
 	local key = text .. "\1" .. tostring(channel or "chat")
 	local prev = ChatFeed.seen[key]
-	if type(prev) == "number" and (os.clock() - prev) < 6 then return end
+	if type(prev) == "number" and (os.clock() - prev) < 1.5 then return end
 	ChatFeed.seen[key] = os.clock()
 	ChatFeed.seenOrder[#ChatFeed.seenOrder + 1] = key
 	while #ChatFeed.seenOrder > 300 do
@@ -1198,9 +1198,18 @@ SniperAI.decide = function(messages, onYes)
 			local ok2, parsed = pcall(function() return HttpService:JSONDecode(json) end)
 			if not ok2 or type(parsed) ~= "table" then Sniper.aiState = "fail" return end
 			Sniper.aiState = "ok"
+			-- модель не должна «придумать» код: он обязан быть в проверенных сообщениях
+			local pool = table.concat(messages or {}, " "):lower():gsub("[^%w]", "")
 			for _, item in ipairs(parsed.codes or {}) do
 				local code = type(item) == "table" and tostring(item.code or "") or ""
-				if code ~= "" and #code <= 24 and code:match("^[%w_%-]+$") then
+				code = code:gsub("^%s+", ""):gsub("%s+$", "")
+				local lowc = code:lower()
+				-- даже ответ ИИ пропускаем через фильтр: ники, мусор и служебные слова — нет
+				if code ~= "" and #code <= 24 and code:match("^[%w_%-]+$")
+					and pool:find(code:lower():gsub("[^%w]", ""), 1, true)
+					and not looksLikeJunk(code) and not G.NOT_CODES[lowc] and not G.STOPWORDS[lowc]
+					and not (G.USE_SKIP or {})[lowc]
+					and not (Sniper.armWho ~= "" and lowc == Sniper.armWho:lower()) then
 					pcall(onYes, code)
 				end
 			end
@@ -1213,8 +1222,16 @@ end
 SniperAI.flush = function()
 	if SniperAI.busy then return false end
 	local n = #(Sniper.window or {})
-	if n == 0 or (Sniper.aiSent or 0) >= n then return false end
+	if n == 0 then return false end
 	if not SniperAI.available() then return false end
+	-- если прошлый запрос «висит» дольше 8 с — не ждём вечно, спросим ещё раз (до 3 попыток)
+	if (Sniper.aiSent or 0) >= n then
+		if Sniper.aiState ~= "asked" or (os.clock() - (SniperAI.askAt or 0)) < 8 then return false end
+		if (Sniper.aiTries or 0) >= 3 then return false end
+		Sniper.aiTries = (Sniper.aiTries or 0) + 1
+	else
+		Sniper.aiTries = 1
+	end
 	Sniper.aiSent = n
 	SniperAI.busy = true
 	Sniper.aiState = "asked"
@@ -1376,7 +1393,8 @@ local function sniperInsert(text)
 	if box and not box.Parent then box = nil Sniper.field = nil end
 	box = box or sniperFindField()
 	if not box then
-		sniperLog("warn", "Поле кода не найдено — ткни в поле ввода кода в игре")
+		Sniper.best = text            -- не теряем код: вставим, как только поле появится
+		sniperLog("warn", "Поле кода не найдено — код " .. text .. " запомнен, вставлю как только появится")
 		if Sniper.notifier then pcall(Sniper.notifier, "Код " .. tostring(text) .. " есть, но поле не найдено — ткни в поле кода") end
 		if not Sniper.picking then
 			local ok, fn = pcall(function() return sniperStartPicking end)
@@ -1386,6 +1404,8 @@ local function sniperInsert(text)
 	end
 	Sniper.field = box
 	Sniper.fieldOverride = box
+	Sniper.best = nil             -- ожидание закрыто: код уходит в поле
+	Sniper.pending = {}
 	-- 1) обычное присвоение; 2) текстовый ввод (так видят игру скрипты, читающие InputObject);
 	-- 3) ещё раз через кадр и через 0.25 с — некоторые игры перезаписывают Text в тот же кадр
 	pcall(function() box:CaptureFocus() end)
@@ -1394,10 +1414,19 @@ local function sniperInsert(text)
 		pcall(function() box.Text = text end)
 		pcall(function() box.CursorPosition = #text + 1 end)
 	end
-	-- некоторые игры перезаписывают Text в тот же кадр — дописываем ещё раз
+	-- некоторые игры перезаписывают Text в том же кадре — дописываем и ПРОВЕРЯЕМ,
+	-- что код реально в поле (до 4 попыток за 2 с)
 	task.defer(function()
 		write()
-		task.delay(0.3, write)
+		for i = 1, 4 do
+			task.wait(i == 1 and 0.15 or 0.4)
+			local cur = tostring(box.Text or "")
+			if cur ~= text then
+				write()
+			elseif i >= 2 then
+				break
+			end
+		end
 	end)
 	if setclipboard then pcall(setclipboard, text) end
 	Sniper.compiles = (Sniper.compiles or 0) + 1
@@ -1614,26 +1643,33 @@ local function sniperOnLine(line)
 
 	-- то же сообщение может прийти дважды (poll истории + очередь): дубль только если он свежий.
 	-- Повторный «USE CODE» через минуту — уже новое событие, окно надо открыть снова.
-	if ChatFeed.lastHandled == msg and (os.clock() - (ChatFeed.lastHandledAt or 0)) < 6 then return end
+	if ChatFeed.lastHandled == msg and (os.clock() - (ChatFeed.lastHandledAt or 0)) < 2 then return end
 	ChatFeed.lastHandled = msg
 	ChatFeed.lastHandledAt = os.clock()
 
 	local hasUse = isUseCodeText(low)
 	local author = sniperGuessAuthor(msg, who)
 	if author ~= "" then Sniper.authors[author:lower()] = true end
+	-- «USE CODE: PROMO2026» — код в том же сообщении, обрабатываем его ниже как 1-е из трёх
+	local inlineTail
 
 	-- ---------- 1. «USE CODE» — открываем окно РОВНО на 3 следующих сообщения ----------
 	if hasUse then
+		-- «USE CODE» из истории чата (при включении снайпера) — уже мёртвое событие
+		if os.clock() - (line.t or 0) > 15 then Sniper.armLeft = 0 return end
 		Sniper.armAt = os.clock()
 		Sniper.armedUntil = os.clock() + 90
 		Sniper.armLeft = 3
 		Sniper.window = {}
 		Sniper.aiSent = 0
+		Sniper.aiTries = 0
 		Sniper.aiFail = false
 		Sniper.aiState = "idle"
 		Sniper.armWho = author
 		Sniper.armSrc = src
 		Sniper.armSeen = {}
+		Sniper.huntSeen = {}
+		Sniper.huntUntil = os.clock() + 40
 		Sniper.seq = {}
 		local txt = msg:gsub("%s+", " "):sub(1, 120)
 		Sniper.armChunk = txt
@@ -1649,13 +1685,17 @@ local function sniperOnLine(line)
 		if tail ~= "" and #tail <= 40 then
 			Sniper.window[#Sniper.window + 1] = tail
 			Sniper.armLeft = 2
+			inlineTail = tail
 		end
-		return
+		if not inlineTail then return end
 	end
 
 	-- ---------- 2. окно закрыто — обычный чат не трогаем ----------
 	local open = (Sniper.armLeft or 0) > 0 and (os.clock() <= (Sniper.armedUntil or 0))
-	if not open then
+	-- «охота»: 3 сообщения могли оказаться «hello»/«ник», а код пришёл 4-м.
+	-- Пока идёт охота (40 с после USE CODE) обычный чат тоже проверяем, но ровно один раз на сообщение.
+	local hunting = (not open) and (os.clock() <= (Sniper.huntUntil or 0))
+	if not open and not hunting then
 		if isAnnounce then
 			-- анонс вне окна: только показываем, код ищем лишь по явному «USE CODE»
 			local txt = stripMarkup(msg):gsub("%s+", " "):sub(1, 120)
@@ -1668,22 +1708,32 @@ local function sniperOnLine(line)
 		return
 	end
 
-	-- ---------- 3. это сообщение из окна: берём САМО СЛОВО, не «гребёнку» ----------
-	Sniper.armLeft = Sniper.armLeft - 1
+	-- ---------- 3. сообщение из окна / из «охоты» ----------
+	local windowed = open
+	if windowed and not inlineTail then
+		Sniper.armLeft = Sniper.armLeft - 1
+	elseif not windowed then
+		-- «охота»: то же сообщение дважды (poll + событие) не обрабатываем
+		if (Sniper.huntSeen or {})[msg] then return end
+		Sniper.huntSeen = Sniper.huntSeen or {}
+		Sniper.huntSeen[msg] = true
+	end
 	SniperAI.onPick = function(code)
 		if Sniper.armSeen[code:upper()] then return end
 		Sniper.armSeen[code:upper()] = true
 		Sniper.seq[#Sniper.seq + 1] = code
 		local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or code
-		if sniperInsert(text) then
-			sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. code .. " · ИИ"
-				.. (Sniper.armWho ~= "" and (" · от " .. Sniper.armWho) or ""))
-			for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = code, who = Sniper.armWho }) end
+		sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. code .. " · ИИ"
+			.. (Sniper.armWho ~= "" and (" · от " .. Sniper.armWho) or ""))
+		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = code, who = Sniper.armWho }) end
+		if not sniperInsert(text) then
+			Sniper.best = text            -- код запомнен и вставится, как только появится поле
+			pcall(function() sniperStartPicking(nil) end)
 		end
 	end
-	local txt = stripMarkup(msg):gsub("%s+", " "):sub(1, 140)
-	Sniper.window[#Sniper.window + 1] = txt
-	sniperLog("warn", "окно " .. (3 - Sniper.armLeft) .. "/3: " .. txt)
+	local txt = inlineTail or stripMarkup(msg):gsub("%s+", " "):sub(1, 140)
+	if windowed and not inlineTail then Sniper.window[#Sniper.window + 1] = txt end
+	sniperLog("warn", (windowed and ("окно " .. (3 - Sniper.armLeft) .. "/3: ") or "охота: ") .. txt)
 	for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "cand", msg = txt, who = author }) end
 
 	-- самый вероятный кандидат: все «сильные» токены сообщения
@@ -1702,15 +1752,29 @@ local function sniperOnLine(line)
 	end
 	if #txt <= 24 and not txt:find("%s") then addCand(txt) end
 	for tok in txt:gmatch("[%w_%-]+") do addCand(tok) end
+	if not windowed then
+		-- в «охоте» берём только явные коды, иначе начнём ловить ники и болтовню
+		local strong = {}
+		for _, tok in ipairs(cands) do
+			local caps = tok:match("^%u[%u%d_%-]+$") and #tok >= 3
+			local mixed = #tok >= 6 and tok:match("%u") and tok:match("%l") and tok:match("%d")
+			if caps or mixed then strong[#strong + 1] = tok end
+		end
+		cands = strong
+	end
 
+	-- найденный код сначала попадает в очередь; в поле уходит сразу, а если поля нет —
+	-- остаётся в очереди и вставляется сам, как только поле найдётся (код не теряется)
 	local function emit(tok)
 		if Sniper.armSeen[tok:upper()] then return end
 		Sniper.armSeen[tok:upper()] = true
 		Sniper.seq[#Sniper.seq + 1] = tok
 		local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or tok
-		if sniperInsert(text) then
-			sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. tok .. (author ~= "" and (" · от " .. author) or ""))
-			for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = tok, who = author }) end
+		sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. tok .. (author ~= "" and (" · от " .. author) or ""))
+		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = tok, who = author }) end
+		if not sniperInsert(text) then
+			Sniper.best = text            -- код запомнен и вставится, как только появится поле
+			pcall(function() sniperStartPicking(nil) end)
 		end
 	end
 
@@ -1728,26 +1792,48 @@ local function sniperOnLine(line)
 		return false
 	end
 
-	if Sniper.aiVerify then
+	if Sniper.aiVerify and windowed then
 		-- ИИ включён: решает модель. Отправляем окно на проверку (повтор — только
 		-- когда пришло новое сообщение). Если запрос не прошёл — страхуемся правилом.
 		SniperAI.flush()
 		-- правило — только страховка: ИИ недоступен, запрос упал или модель молчит > 8 с
 		local stale = Sniper.aiState == "asked" and (os.clock() - (SniperAI.askAt or 0)) > 8
+		if stale and (Sniper.aiTries or 0) < 3 then Sniper.aiSent = 0 end
 		if #Sniper.seq == 0 and (Sniper.aiState == "fail" or stale) then decideByRule() end
 	else
 		decideByRule()
 	end
 
 	if #Sniper.seq > 0 and Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
-	if Sniper.armLeft <= 0 then
+	if windowed and Sniper.armLeft <= 0 then
 		Sniper.armedUntil = 0
-		sniperLog("warn", "окно закрыто (3 сообщения)")
+		sniperLog("warn", "окно закрыто (3 сообщения) — дальше только явные коды 40 с")
 	end
 end
 
 -- подписываемся на единый поток чата/анонсов
 ChatFeed.hooks[#ChatFeed.hooks + 1] = sniperOnLine
+
+-- Сторож: код запомнен, но поля не было. Как только поле кода появилось —
+-- вставляем сами, без повторного «USE CODE».
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if Sniper.on and Sniper.best then
+			local text = Sniper.best
+			local box = sniperFindField()
+			if box then
+				Sniper.best = nil
+				if sniperInsert(text) then
+					sniperLog("ok", "Поле появилось — вставил запомненный код: " .. text)
+					if Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
+				else
+					Sniper.best = text
+				end
+			end
+		end
+	end
+end)
 
 local function sniperReset()
 	Sniper.seq = {}
@@ -5167,10 +5253,10 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.4.5: смотрит РОВНО 3 сообщения после «USE CODE», и что из них код —\n" ..
-	"  решает ИИ («ИИ определяет код», можно выключить). Ники, розыгрыши\n" ..
-	"  (rolledSwaggyBrosNachoSpyder) и склейки rich-text кодом не считаются.\n" ..
-	"  Типы кодов (VAR / Snow2026 / FeverDream) вставляются в поле — Submit жмёшь сам.\n" ..
+	"• Code Sniper v3.4.6: 3 сообщения после «USE CODE» решает ИИ, дальше 40 с «охота» —\n" ..
+	"  явные коды (VAR / Snow2026) ловятся, ники и розыгрыши (rolledSwaggyBrosNachoSpyder) — нет.\n" ..
+	"  Код из самого сообщения («USE CODE: PROMO») вставляется сразу. Поле не найдено —\n" ..
+	"  код запомнен и вставится сам. Вставка проверяется: игра перезаписала — пишем снова.\n" ..
 	"• HISANNO AI: reads chat & announcements, glues text sent in parts, 3 looks, moods, memory,\n" ..
 	"  fixes your avatar, teleports you. Quick buttons: Починить / Коды / Склеить / Чат / Скрин.\n" ..
 	"• Press [X] to turn HISANNO into your draggable rounded-square H logo button.\n" ..
