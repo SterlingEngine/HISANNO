@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.1 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.2 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.1",
+	Ver     = "3.5.2",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -1268,6 +1268,8 @@ end
 -- в поле ввода кода игры. Сабмит нажимаешь сам (или включи «Авто-сабмит»).
 local Sniper = {
 	on = false, aiVerify = true, mode = "one", autoSubmit = false,
+	-- авто-сабмит: "off" только вставить / "wait" подождать submitWait сек / "now" сразу
+	submitMode = "off", submitWait = 3,
 	strict = true,   -- сканируем ТОЛЬКО после «USE CODE» (ничего из обычного чата)
 	-- «взвод»: последнее USE CODE + кто его написал + откуда (анонс/чат) + что уже забрали
 	armAt = 0, armWho = "", armSrc = "", armSeen = {}, armChunk = "", showWho = true,
@@ -1867,8 +1869,20 @@ local function sniperOnLine(line)
 		Sniper.huntSeen = Sniper.huntSeen or {}
 		Sniper.huntSeen[msg] = true
 	end
+	Sniper.requestSubmit = function()
+		if not Sniper.autoSubmit then return end
+		if Sniper.mode == "join" and (Sniper.armLeft or 0) > 0 then return end  -- ждём все части
+		local d = (Sniper.submitMode == "now") and 0.4 or (tonumber(Sniper.submitWait) or 3)
+		Sniper.submitToken = (Sniper.submitToken or 0) + 1
+		local token = Sniper.submitToken
+		task.delay(d, function()
+			if token ~= Sniper.submitToken then return end   -- пришла новая часть — отложили
+			sniperSubmit()
+		end)
+	end
+
 	SniperAI.onPick = function(code)
-		if Sniper.armSeen[code:upper()] then return end
+		if Sniper.armSeen[code:upper()] and Sniper.mode ~= "join" then return end
 		Sniper.armSeen[code:upper()] = true
 		Sniper.seq[#Sniper.seq + 1] = code
 		local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or code
@@ -1894,7 +1908,9 @@ local function sniperOnLine(line)
 		local l = tok:lower()
 		if G.NOT_CODES[l] or G.STOPWORDS[l] or (G.USE_SKIP or {})[l] then return end
 		if author ~= "" and l == author:lower() then return end
-		if Sniper.armSeen[tok:upper()] then return end
+		-- в режиме «склейка» токен не пропускаем: иначе каждое слово считалось
+		-- «уже взятым» и в поле попадал только ПОСЛЕДНИЙ кусок (первое слово терялось)
+		if Sniper.armSeen[tok:upper()] and Sniper.mode ~= "join" then return end
 		if looksLikeJunk(tok) then return end
 		if isServerNick(tok) then return end
 		cands[#cands + 1] = tok
@@ -1932,14 +1948,17 @@ local function sniperOnLine(line)
 	end
 
 	local function emit(tok)
-		if Sniper.armSeen[tok:upper()] then return end
-		if isFragment(tok) then
+		local join = (Sniper.mode == "join")
+		if Sniper.armSeen[tok:upper()] and not join then return end
+		if not Sniper.armSeen[tok:upper()] and isFragment(tok) then
 			sniperLog("warn", "обрывок слова отброшен: " .. tok)
 			return
 		end
 		Sniper.armSeen[tok:upper()] = true
 		Sniper.seq[#Sniper.seq + 1] = tok
-		local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or tok
+		-- склейка: в поле уходит ВСЯ строка («VAR VOR VIR» -> VARVORVIR),
+		-- по одному: только что найденный код
+		local text = join and table.concat(Sniper.seq, "") or tok
 		sniperLog("code", "Код #" .. #Sniper.seq .. ": " .. tok .. (author ~= "" and (" · от " .. author) or ""))
 		for _, fn in ipairs(Sniper.hooks) do pcall(fn, { k = "seq", msg = tok, who = author }) end
 		if not sniperInsert(text) then
@@ -1972,7 +1991,9 @@ local function sniperOnLine(line)
 		if stale and (Sniper.aiTries or 0) < 3 then Sniper.aiSent = 0 end
 	end
 
-	if #Sniper.seq > 0 and Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
+	-- Склейка: не жмём Submit, пока окно не закрылось (иначе уйдёт только первая часть).
+	-- По умолчанию НЕ жмём вообще: вставляем и ждём тебя (submitMode = "off").
+	Sniper.requestSubmit()
 	if windowed and Sniper.armLeft <= 0 then
 		Sniper.armedUntil = 0
 		sniperLog("warn", "окно закрыто (3 сообщения) — дальше только явные коды 40 с")
@@ -1994,7 +2015,7 @@ task.spawn(function()
 				Sniper.best = nil
 				if sniperInsert(text) then
 					sniperLog("ok", "Поле появилось — вставил запомненный код: " .. text)
-					if Sniper.autoSubmit then task.delay(0.7, function() sniperSubmit() end) end
+					if Sniper.requestSubmit then Sniper.requestSubmit() end
 				else
 					Sniper.best = text
 				end
@@ -3067,14 +3088,15 @@ cs.right = card(cs.page, 464, 38, 366, 315, 15)
 -- строка с лейблом + переключателем
 local function csRow(par, y, label, w)
 	local row = new("Frame", { p = u2o(12, y), s = u2o(w or 220, 28), bt = 1, z = 4 }, par)
-	T(row, label, 12, 0, 0, (w or 220) - 62, 28, F.bold, C.txt)
+	row.lbl = T(row, label, 12, 0, 0, (w or 220) - 62, 28, F.bold, C.txt)
 	return row
 end
 
 cs.onRow = csRow(cs.left, 8, "Снайпер")
 cs.strictRow = csRow(cs.left, 36, "Только после USE CODE")
 cs.whoRow = csRow(cs.left, 64, "Показывать автора")
-cs.autoRow = csRow(cs.left, 92, "Авто-сабмит")
+cs.autoRow = csRow(cs.left, 92, "Сабмит: вставить и ждать")
+cs.autoRowLbl = cs.autoRow.lbl
 cs.aiRow = csRow(cs.left, 120, "ИИ определяет код")
 
 cs.status = T(cs.left, "выключен", 11, 12, 150, 428, 16, F.med, C.sub, nil, 5)
@@ -3186,7 +3208,9 @@ cs.help = T(cs.right,
 	"   (rolledSwaggyBrosNachoSpyder) и склейки разметки кодом не считаются.\n" ..
 	"   Встань в поле кода сам — снайпер запомнит его автоматически.\n" ..
 	"   «Только после USE CODE» — ники и болтовня из чата игнорируются.\n" ..
-	"4. Нажимаешь Submit — или включи «Авто-сабмит».\n\n" ..
+	"4. Склейка собирает ВСЕ части и вставляет целиком.\n" ..
+	"   «Сабмит» по умолчанию выключен: вставляю и жду тебя.\n" ..
+	"   Нажми на строку — «через 3 с» или «сразу» (без ожидания частей).\n\n" ..
 	"«Дамп» → «Все» / «Чат» / номер пути — откуда брать код.\n" ..
 	"Лог листается: ↑ / ↓ справа.",
 	10, 14, 204, 338, 100, F.reg, C.sub, nil, 5)
@@ -3204,6 +3228,11 @@ function cs.refresh()
 	cs.field.Text = "поле: " .. ((b and b.Parent) and (b.Name .. "  (" .. tostring(b.PlaceholderText or "") .. ")") or "не выбрано")
 		.. ((Sniper.showWho and Sniper.armWho ~= "") and ("   •   код от: " .. Sniper.armWho) or "")
 	cs.mode.Text = "Режим: " .. (Sniper.mode == "join" and "склейка" or "по одному")
+	if cs.autoRowLbl then
+		cs.autoRowLbl.Text = (Sniper.submitMode == "now" and "Сабмит: сразу")
+			or (Sniper.submitMode == "wait" and ("Сабмит: через " .. tostring(Sniper.submitWait) .. " с"))
+			or "Сабмит: вставить и ждать"
+	end
 end
 cs.refresh()
 Sniper.hooks[#Sniper.hooks + 1] = function(e)
@@ -3222,6 +3251,8 @@ end
 	Sniper.strict = (loadSetting("sniper_strict") ~= "0")
 	Sniper.aiVerify = (loadSetting("sniper_ai") ~= "0")
 	Sniper.autoSubmit = (loadSetting("sniper_auto") == "1")
+	Sniper.submitMode = loadSetting("sniper_submit") or "off"
+	Sniper.submitWait = tonumber(loadSetting("sniper_submit_wait")) or 3
 	Sniper.mode = loadSetting("sniper_mode") or "one"
 	Sniper.showWho = (loadSetting("sniper_who") ~= "0")
 	Sniper.on = (loadSetting("sniper_on") ~= "0")
@@ -3273,9 +3304,21 @@ moonSwitch(cs.aiRow, Sniper.aiVerify, function(v)
 	saveSetting("sniper_ai", v and "1" or "0")
 end)
 
-moonSwitch(cs.autoRow, Sniper.autoSubmit, function(v)
-	Sniper.autoSubmit = v
-	saveSetting("sniper_auto", v and "1" or "0")
+-- Сабмит: выкл -> подождать -> сразу. Не жмёт, пока не собраны все части склейки.
+cs.autoRow.Activated:Connect(function()
+	local order = { "off", "wait", "now" }
+	local cur = Sniper.submitMode or "off"
+	local nxt = order[1]
+	for i = 1, #order do if order[i] == cur then nxt = order[(i % #order) + 1] end end
+	Sniper.submitMode = nxt
+	Sniper.autoSubmit = (nxt ~= "off")
+	saveSetting("sniper_submit", nxt)
+	saveSetting("sniper_auto", Sniper.autoSubmit and "1" or "0")
+	local label = (nxt == "off" and "Сабмит: вставить и ждать")
+		or (nxt == "wait" and ("Сабмит: через " .. tostring(Sniper.submitWait) .. " с"))
+		or "Сабмит: сразу"
+	if cs.autoRowLbl then cs.autoRowLbl.Text = label end
+	cs.logAdd("ok", label)
 end)
 
 cs.pick.Activated:Connect(function()
@@ -5555,9 +5598,9 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.5.1: код вставляется МГНОВЕННО, обрывки слов не пишутся (BlopFINE — да,\n" ..
-	"  Blop — нет), окно 3 сообщения не сбрасывается, одинаковые сообщения не съедаются.\n" ..
-	"  Лог листается (↑/↓), «Дамп» даёт выбрать путь источника, «USE CODE: PROMO» берётся сразу.\n" ..
+	"• Code Sniper v3.5.2: склейка собирает ВСЕ части и вставляет целиком (первое слово больше\n" ..
+	"  не теряется). Сабмит по умолчанию не жмётся: вставил и ждёт; нажми строку «Сабмит» —\n" ..
+	"  «через 3 с» / «сразу», и только после всех частей. Обрывки (Blop из BlopFINE) не пишутся.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
 	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
