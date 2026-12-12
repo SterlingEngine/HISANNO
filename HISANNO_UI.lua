@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.0 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.1 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.0",
+	Ver     = "3.5.1",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -1914,8 +1914,29 @@ local function sniperOnLine(line)
 
 	-- найденный код сначала попадает в очередь; в поле уходит сразу, а если поля нет —
 	-- остаётся в очереди и вставляется сам, как только поле найдётся (код не теряется)
+	-- Обрывок слова кодом не считается: «Blop» из «BlopFINE», «FINE» из того же слова.
+	-- Если токен целиком входит в другое слово этого сообщения — это кусок, а не код.
+	local function isFragment(tok)
+		if tok == nil or #tok < 2 then return false end
+		local lowTok = tok:lower()
+		for other in txt:lower():gmatch("[%w_%-]+") do
+			if #other > #lowTok then
+				if other:sub(1, #lowTok) == lowTok or other:sub(-#lowTok) == lowTok then
+					return true
+				end
+			end
+		end
+		-- одиночное короткое слово вида «Blop» (одна заглавная + строчные) — тоже не код
+		if #tok <= 4 and tok:match("^%u%l+$") then return true end
+		return false
+	end
+
 	local function emit(tok)
 		if Sniper.armSeen[tok:upper()] then return end
+		if isFragment(tok) then
+			sniperLog("warn", "обрывок слова отброшен: " .. tok)
+			return
+		end
 		Sniper.armSeen[tok:upper()] = true
 		Sniper.seq[#Sniper.seq + 1] = tok
 		local text = (Sniper.mode == "join") and table.concat(Sniper.seq, "") or tok
@@ -5534,8 +5555,8 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.5.0: код вставляется МГНОВЕННО (не ждёт ИИ — раньше 2-5 с тормозил),\n" ..
-	"  окно 3 сообщения не сбрасывается повторным «USE CODE», одинаковые сообщения не съедаются.\n" ..
+	"• Code Sniper v3.5.1: код вставляется МГНОВЕННО, обрывки слов не пишутся (BlopFINE — да,\n" ..
+	"  Blop — нет), окно 3 сообщения не сбрасывается, одинаковые сообщения не съедаются.\n" ..
 	"  Лог листается (↑/↓), «Дамп» даёт выбрать путь источника, «USE CODE: PROMO» берётся сразу.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
