@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.4
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.5
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,21 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.5.5 — страницы снова заполняются (главное: пустые разделы)
+
+**Симптом:** окно открывается, вкладки переключаются, но **контент пустой везде**.
+
+**Причина — два правила Roblox, которые нарушал код:**
+1. Экземплярам **нельзя присваивать свои поля**: `row.lbl = T(...)` → `lbl is not a valid member of Frame`.
+   Это роняло построение страницы Code Sniper и обрывало весь оставшийся код — поэтому Home,
+   Settings, About и остальные оставались пустыми, а `showTab("Home")` вообще не вызывался.
+2. У `Frame`/`TextLabel` **нет** `Activated` (правки v3.5.3).
+
+- Метки строки ищутся через `FindFirstChildOfClass`, подложка для клика — `FindFirstChild("RowHit")`.
+- Эмулятор Roblox API стал **строгим**: падает на любом неизвестном свойстве и на записи в
+  несуществующий член, реально строит дерево детей (`Parent`).
+- Проверено: все **11** вкладок открываются через `showTab` без ошибок и содержат элементы.
 
 ## 🆕 v3.5.4 — ИИ снова отвечает (не «висит» навсегда)
 
