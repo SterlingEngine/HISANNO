@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.7 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.8 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.7",
+	Ver     = "3.5.8",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -255,6 +255,56 @@ end
 -- Universal executor HTTP (GET/POST + headers) for Live Chat & HISANNO AI
 -- Несколько бесплатных шлюзов к одной и той же модели: если первый лёг
 -- (у Pollinations бывает 502/лимит), пробуем следующий — ИИ не «выключается».
+local function saveSetting(name, val)
+	if _writefile then pcall(_writefile, CFG.Prefix .. name .. ".txt", tostring(val)) end
+end
+
+local function loadSetting(name)
+	if _readfile then
+		local ok, v = pcall(_readfile, CFG.Prefix .. name .. ".txt")
+		if ok and type(v) == "string" and v ~= "" then return v end
+	end
+	return nil
+end
+
+-- Провайдеры с официальным БЕСПЛАТНЫМ ключом (ключ выдаёт сам сервис, ничего воровать не надо).
+-- Все совместимы с OpenAI: POST /chat/completions + Authorization: Bearer <key>.
+G.PROVIDERS = {
+	{ id = "free",   label = "Бесплатно (без ключа)", url = "https://text.pollinations.ai/openai",                 model = "openai" },
+	{ id = "gemini", label = "Google Gemini (free)",  url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model = "gemini-2.0-flash" },
+	{ id = "groq",   label = "Groq (free)",           url = "https://api.groq.com/openai/v1/chat/completions",      model = "openai/gpt-oss-20b" },
+	{ id = "router", label = "OpenRouter (free)",     url = "https://openrouter.ai/api/v1/chat/completions",        model = "openrouter/free" },
+}
+
+-- Применяет провайдера + сохранённый ключ (вызывается при старте и при смене)
+-- локальное чтение настройки: applyProvider объявлен выше loadSetting,
+-- поэтому имя функции здесь ещё nil — читаем файл напрямую
+local function prefRead(name)
+	local rf = _readfile or (GENV and GENV.readfile)
+	if not rf then return nil end
+	local ok, v = pcall(rf, CFG.Prefix .. name .. ".txt")
+	if ok and type(v) == "string" and v ~= "" then return v end
+	return nil
+end
+
+G.applyProvider = function()
+	local id = prefRead("ai_provider") or "free"
+	local prov
+	for _, pv in ipairs(G.PROVIDERS) do if pv.id == id then prov = pv end end
+	prov = prov or G.PROVIDERS[1]
+	G.aiProvider = prov
+	CFG.AI.API = prov.url
+	CFG.AI.Model = prefRead("ai_model_" .. prov.id) or prov.model
+	G.AI_KEY = prefRead("ai_key_" .. prov.id) or nil
+	-- у каждого провайдера свои возможности: сбрасываем «tools не поддержаны»
+	if State then State.toolsBroken = false end
+	G.aiUsed = nil
+	return prov
+end
+
+-- применяем выбор сразу, чтобы ИИ стартовал с нужной моделью
+G.aiBootPending = true
+
 G.AI_MIRRORS = G.AI_MIRRORS or {
 	-- OpenAI-совместимые бесплатные шлюзы (первый рабочий и используется)
 	"https://text.pollinations.ai/openai",
@@ -389,9 +439,11 @@ local function aiRequest(payload)
 		if type(url) == "string" and url ~= "" and not seen[url] then
 			seen[url] = true
 			G.httpFail = nil
+			local hdrs = { ["Content-Type"] = "application/json" }
+			if G.AI_KEY and G.AI_KEY ~= "" then hdrs["Authorization"] = "Bearer " .. G.AI_KEY end
 			local ok, res = pcall(httpRequest, {
 				Url = url, Method = "POST",
-				Headers = { ["Content-Type"] = "application/json" },
+				Headers = hdrs,
 				Body = body,
 			})
 			if ok and type(res) == "table" then
@@ -444,17 +496,6 @@ local function aiRequest(payload)
 end
 
 
-local function saveSetting(name, val)
-	if _writefile then pcall(_writefile, CFG.Prefix .. name .. ".txt", tostring(val)) end
-end
-
-local function loadSetting(name)
-	if _readfile then
-		local ok, v = pcall(_readfile, CFG.Prefix .. name .. ".txt")
-		if ok and type(v) == "string" and v ~= "" then return v end
-	end
-	return nil
-end
 
 local function fetchAndCacheUrl(url, fname)
 	if not (_writefile and _customasset) then return "" end
@@ -798,6 +839,7 @@ local State = {
 	favs = { gp_ready = true, bl_ind = true, mv_hud = true, vs_lunar = true, au_det = true, au_hop = true },
 	favOnly = false,
 }
+
 
 ------------------------------------------------------------------ PRESENCE EYE (v3.2)
 -- HISANNO Ai «видит» плейс, а не только свой консоль:
@@ -4380,6 +4422,102 @@ local aiPage = newPage("HISANNO AI")
 	}, aiCtrl)
 	rnd(moodBtn, 7) rim(moodBtn, 1, 0.4)
 
+	-- Модель ИИ: провайдер + ключ + проверка связи (v3.5.8).
+	-- Ключи выдаются официально и бесплатно: console.groq.com, aistudio.google.com, openrouter.ai.
+	local provBtn = new("TextButton", {
+		tx = "", ab = false, bg = C.btnBg, p = u2o(10, 196), s = u2o(160, 22), z = 5,
+	}, aiCtrl)
+	rnd(provBtn, 7) rim(provBtn, 1, 0.4)
+	local provLbl = T(provBtn, "Модель ИИ", 10, 8, 0, 144, 22, F.bold, C.txt, nil, 6)
+	local keyBtn = new("TextButton", {
+		tx = "", ab = false, bg = C.btnBg, p = u2o(176, 196), s = u2o(74, 22), z = 5,
+	}, aiCtrl)
+	rnd(keyBtn, 7) rim(keyBtn, 1, 0.4)
+	local keyLbl = T(keyBtn, "Ключ", 10, 0, 0, 74, 22, F.bold, C.txt, AC, 6)
+
+	local function refreshProvLbl()
+		local pv = G.aiProvider or G.PROVIDERS[1]
+		local hasKey = (G.AI_KEY and G.AI_KEY ~= "")
+		provLbl.Text = pv.label:gsub("%s*%(free%)", "") .. (hasKey and " ✓" or "")
+		provLbl.TextColor3 = hasKey and rgb(126, 235, 145) or C.txt
+	end
+
+	local function setProvider(id)
+		saveSetting("ai_provider", id)
+		G.applyProvider()
+		refreshProvLbl()
+		notify("Модель ИИ: " .. (G.aiProvider and G.aiProvider.label or id), true)
+		addAIMsg("sys", "· модель: " .. tostring(G.aiProvider and G.aiProvider.label)
+			.. ", ключ " .. ((G.AI_KEY and G.AI_KEY ~= "") and "задан" or "не задан"))
+	end
+
+	provBtn.Activated:Connect(function()
+		local opts, byLabel = {}, {}
+		for _, pv in ipairs(G.PROVIDERS) do
+			opts[#opts + 1] = pv.label
+			byLabel[pv.label] = pv.id
+		end
+		picker("Модель ИИ", opts, (G.aiProvider and G.aiProvider.label) or opts[1], function(choice)
+			setProvider(byLabel[choice] or "free")
+		end)
+	end)
+
+	keyBtn.Activated:Connect(function()
+		local pv = G.aiProvider or G.PROVIDERS[1]
+		local ov = new("TextButton", { tx = "", ab = false, s = u2s(1,1), bg = C.b, bt = 0.45, z = 50 }, win)
+		local m = card(ov, 300, 170, 400, 210, 14) m.ZIndex = 51
+		T(m, "Ключ: " .. pv.label, 15, 16, 12, 330, 24, F.bold, C.txt, nil, 52)
+		T(m, "Ключ выдаётся бесплатно на сайте провайдера и хранится только у тебя:", 11, 16, 40, 368, 16, F.reg, C.sub, nil, 52)
+		T(m, "console.groq.com  ·  aistudio.google.com/apikey  ·  openrouter.ai/keys", 11, 16, 58, 368, 16, F.med, C.txt, nil, 52)
+		local box = new("TextBox", {
+			tx = G.AI_KEY or "", PlaceholderText = "вставь ключ сюда", ClearTextOnFocus = false,
+			f = F.reg, ts = 12, tc = C.txt, PlaceholderColor3 = C.sub, bg = C.inner,
+			p = u2o(16, 84), s = u2o(368, 32), z = 52, TextXAlignment = Enum.TextXAlignment.Left,
+		}, m)
+		rnd(box, 8)
+		local save = new("TextButton", { tx = "", ab = false, bg = C.pill, p = u2o(16, 128), s = u2o(130, 30), z = 52 }, m)
+		rnd(save, 8)
+		T(save, "Сохранить", 12, 0, 0, 130, 30, F.bold, C.dark, AC, 53)
+		local test = new("TextButton", { tx = "", ab = false, bg = C.btnBg, p = u2o(154, 128), s = u2o(130, 30), z = 52 }, m)
+		rnd(test, 8) rim(test, 1, 0.4)
+		T(test, "Проверить", 12, 0, 0, 130, 30, F.bold, C.txt, AC, 53)
+		local resLbl = T(m, "", 10, 16, 164, 368, 16, F.reg, C.sub, nil, 52)
+		resLbl.TextWrapped = true
+
+		local function doSave()
+			local v = tostring(box.Text or ""):gsub("%s+$", "")
+			saveSetting("ai_key_" .. pv.id, v)
+			G.AI_KEY = (v ~= "") and v or nil
+			refreshProvLbl()
+			resLbl.Text = (v ~= "") and "Ключ сохранён" or "Ключ очищен"
+			resLbl.TextColor3 = C.sub
+		end
+		save.Activated:Connect(doSave)
+		test.Activated:Connect(function()
+			doSave()
+			resLbl.Text = "Проверяю…"
+			resLbl.TextColor3 = C.sub
+			task.spawn(function()
+				local data = aiRequest({ model = CFG.AI.Model, messages = {
+					{ role = "system", content = "Ответь одним словом: ok" },
+					{ role = "user", content = "ping" },
+				}, max_tokens = 8 })
+				local ans = data and data.choices and data.choices[1] and data.choices[1].message
+					and data.choices[1].message.content
+				if type(ans) == "string" and ans ~= "" then
+					resLbl.Text = "Работает · " .. tostring(CFG.AI.Model) .. " · " .. ans:sub(1, 40)
+					resLbl.TextColor3 = rgb(126, 235, 145)
+				else
+					resLbl.Text = "Нет ответа: " .. tostring(CFG.AI.lastErr or "неизвестно")
+					resLbl.TextColor3 = rgb(240, 120, 120)
+				end
+			end)
+		end)
+		ov.Activated:Connect(function() ov:Destroy() end)
+	end)
+
+	refreshProvLbl()
+
 	-- статус: отдельная полоса внизу, чтобы не залезать на кнопки
 	local aiStatus = T(aiCtrl, "Не призвана", 10, 10, 290, 240, 16, F.med, C.sub, nil, 5)
 
@@ -5773,6 +5911,9 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
+	"• v3.5.8: свой провайдер ИИ прямо в UI: Бесплатно / Google Gemini / Groq / OpenRouter.\n" ..
+	"  Ключ вводится в разделе HISANNO AI (кнопка «Ключ») и хранится только у тебя на устройстве.\n" ..
+	"  Кнопка «Проверить» показывает, ответила ли модель, и настоящую причину отказа.\n" ..
 	"• v3.5.7: ИИ больше НЕ показывает HTML-страницу вместо ответа (распознаётся и отбрасывается),\n" ..
 	"  причина видна в чате: «шлюз вернул HTML вместо ответа» / «request вернул HTTP 500».\n" ..
 	"• v3.5.6: ИИ не пишет «нет HTTP-клиента» — httpRequest вызывался до объявления (был nil),\n" ..
@@ -5792,6 +5933,9 @@ local bd = T(abC,
 	14, 28, 104, 740, 220, F.reg, C.txt, nil, 5)
 bd.TextWrapped, bd.TextYAlignment, bd.LineHeight = true, Enum.TextYAlignment.Top, 1.35
 end)()
+
+-- Провайдер ИИ: применяем после того, как загрузились настройки (loadSetting выше)
+if G.aiBootPending then G.aiBootPending = nil pcall(G.applyProvider) end
 
 showTab("Home")
 notify(CFG.Name .. " v" .. CFG.Ver .. " ready ♡", true)
