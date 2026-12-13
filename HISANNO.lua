@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.6 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.7 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.6",
+	Ver     = "3.5.7",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -256,6 +256,7 @@ end
 -- Несколько бесплатных шлюзов к одной и той же модели: если первый лёг
 -- (у Pollinations бывает 502/лимит), пробуем следующий — ИИ не «выключается».
 G.AI_MIRRORS = G.AI_MIRRORS or {
+	-- OpenAI-совместимые бесплатные шлюзы (первый рабочий и используется)
 	"https://text.pollinations.ai/openai",
 	"https://pollinations.ai/p/openai",
 }
@@ -325,6 +326,17 @@ G.urlenc = G.urlenc or function(txt)
 	end))
 end
 
+-- HTML/страница ошибки — это НЕ ответ ИИ. Раньше такое показывалось как «ответ».
+local function looksLikeHtml(txt)
+	local t = tostring(txt or ""):gsub("^%s+", ""):sub(1, 200):lower()
+	if t:sub(1, 1) == "<" then return true end
+	for _, pat in ipairs({ "<!doctype", "<html", "<head", "<body", "<div", "<p>", "<script",
+		"<title", "cloudflare", "bad gateway", "error 5", "service unavailable", "not found" }) do
+		if t:find(pat, 1, true) then return true end
+	end
+	return false
+end
+
 -- Из GET/Query-режима делаем обычный «openai»-ответ, чтобы вызывающий код не менялся
 local function aiFromGet(url)
 	local query = table.concat({
@@ -339,9 +351,20 @@ local function aiFromGet(url)
 	if type(res) ~= "table" or type(res.Body) ~= "string" or #res.Body < 2 then return nil end
 	local body = res.Body
 	local okJ, data = pcall(function() return HttpService:JSONDecode(body) end)
-	if okJ and type(data) == "table" and type(data.choices) == "table" then return data end
+	if okJ and type(data) == "table" and type(data.choices) == "table" then
+		local c = data.choices[1] and data.choices[1].message and data.choices[1].message.content
+		if type(c) == "string" and looksLikeHtml(c) then
+			CFG.AI.lastErr = "в ответе пришла HTML-страница"
+			return nil
+		end
+		return data
+	end
 	if okJ and type(data) == "table" and type(data.answer) == "string" then
 		return { choices = { { message = { role = "assistant", content = data.answer } } } }
+	end
+	if looksLikeHtml(body) then
+		CFG.AI.lastErr = "шлюз вернул HTML вместо ответа"
+		return nil
 	end
 	if not okJ and #body > 5 and body:find("[%a%p]") then
 		-- пришёл чистый текст, а не JSON
@@ -373,14 +396,28 @@ local function aiRequest(payload)
 			})
 			if ok and type(res) == "table" then
 				local code = tonumber(res.StatusCode) or 0
+				if type(res.Body) == "string" and looksLikeHtml(res.Body) then
+					lastErr = "шлюз вернул HTML вместо ответа (HTTP " .. tostring(code) .. ")"
+					res = nil
+				end
+			end
+			if ok and type(res) == "table" then
+				local code = tonumber(res.StatusCode) or 0
 				if code >= 200 and code < 300 and type(res.Body) == "string" and #res.Body > 2 then
 					local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
 					if okJ and type(data) == "table" then
 						local ch = data.choices
 						if type(ch) == "table" and type(ch[1]) == "table" and type(ch[1].message) == "table" then
-							return data
+							G.aiUsed = url
+							local msg = ch[1].message.content
+							if type(msg) == "string" and looksLikeHtml(msg) then
+								lastErr = "в ответе пришла HTML-страница"
+							else
+								return data
+							end
+						else
+							lastErr = "ответ без choices"
 						end
-						lastErr = "ответ без choices"
 					else
 						lastErr = "битый JSON"
 					end
@@ -394,10 +431,11 @@ local function aiRequest(payload)
 	end
 	-- Второй проход: бесплатный шлюз умеет отдавать ответ простым GET,
 	-- такой запрос проходит там, где POST/HTTP-клиент недоступен.
-	for _, url in ipairs({ CFG.AI.API, "https://text.pollinations.ai/" }) do
+	for _, url in ipairs({ "https://text.pollinations.ai/", CFG.AI.API }) do
 		local got = aiFromGet(url)
 		if type(got) == "table" then
 			CFG.AI.lastErr = nil
+			G.aiUsed = url .. " (GET)"
 			return got
 		end
 	end
@@ -5434,6 +5472,11 @@ local aiPage = newPage("HISANNO AI")
 					end
 				end
 				local offline = false
+				-- страховка: HTML/страница ошибки никогда не должна стать «ответом»
+				if type(answer) == "string" and looksLikeHtml(answer) then
+					answer = nil
+					AI.lastErr = CFG.AI.lastErr or "шлюз вернул HTML вместо ответа"
+				end
 				if type(answer) ~= "string" or answer == "" then
 					answer = localReply(text)
 					offline = true
@@ -5730,8 +5773,10 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• v3.5.6: ИИ больше не пишет «нет HTTP-клиента». Причина — httpRequest вызывался до\n" ..
-	"  объявления (был nil). Плюс: если request/POST заблокирован, ответ идёт через game:HttpGet.\n" ..
+	"• v3.5.7: ИИ больше НЕ показывает HTML-страницу вместо ответа (распознаётся и отбрасывается),\n" ..
+	"  причина видна в чате: «шлюз вернул HTML вместо ответа» / «request вернул HTTP 500».\n" ..
+	"• v3.5.6: ИИ не пишет «нет HTTP-клиента» — httpRequest вызывался до объявления (был nil),\n" ..
+	"  плюс откат на game:HttpGet, если request/POST заблокирован.\n" ..
 	"• v3.5.5: страницы снова заполняются (все 11 вкладок): убраны свои поля у экземпляров Roblox.\n" ..
 	"• HISANNO AI: ошибка или зависший запрос не блокируют ответ (сброс 35 с + таймаут 12 с).\n" ..
 	"• Свой шлюз: getgenv().HISANNO_AI_URL / HISANNO_AI_MODEL / HISANNO_AI_KEY до запуска.\n" ..
