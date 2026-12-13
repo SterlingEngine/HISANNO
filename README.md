@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.5
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.6
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,27 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.5.6 — ИИ отвечает: «нет HTTP-клиента» больше не появляется
+
+**Главная причина:** `httpRequest` был объявлен **ниже** `aiRequest`. В Lua локальная функция
+видна только после объявления, поэтому внутри `aiRequest` имя `httpRequest` было `nil` —
+и любой запрос падал в `pcall` → «нет HTTP-клиента». Ни один запрос никогда не уходил.
+
+- `httpRequest` перенесён выше `aiRequest`.
+- Если `request()` экзекьютора возвращает 500/пусто, скрипт **не сдаётся**, а пробует
+  встроенный `game:HttpGet` / `game:HttpPost`.
+- Добавлен GET-режим бесплатного шлюза (`text.pollinations.ai/?prompt=...&json=1`):
+  он работает там, где POST запрещён. Ответ приводится к обычному виду `choices[1].message`.
+- Вместо «нет HTTP-клиента» теперь пишется настоящая причина
+  (например `экзекьютор запретил POST: ...` или `request вернул HTTP 500`).
+- Свой шлюз: `getgenv().HISANNO_AI_URL`, `HISANNO_AI_MODEL`, `HISANNO_AI_KEY` — до запуска.
+
+**Проверка (эмулятор, где `request` отдаёт 500):**
+```
+AI OK -> Привет! Я рядом.      (POST 500 -> откат на game:HttpGet -> GET-режим)
+httpFail -> request вернул HTTP 500
+```
 
 ## 🆕 v3.5.5 — страницы снова заполняются (главное: пустые разделы)
 

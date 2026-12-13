@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.5 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.6 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.5",
+	Ver     = "3.5.6",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -255,67 +255,14 @@ end
 -- Universal executor HTTP (GET/POST + headers) for Live Chat & HISANNO AI
 -- Несколько бесплатных шлюзов к одной и той же модели: если первый лёг
 -- (у Pollinations бывает 502/лимит), пробуем следующий — ИИ не «выключается».
-G.AI_MIRRORS = {
+G.AI_MIRRORS = G.AI_MIRRORS or {
 	"https://text.pollinations.ai/openai",
 	"https://pollinations.ai/p/openai",
-	"https://text.pollinations.ai/openai/",
 }
--- Безопасный «программный клик»: firesignal в некоторых экзекьюторах отсутствует,
--- а :Fire() на событии не-GUI объекта выбрасывает ошибку и роняет весь скрипт.
-local function safePress(btn)
-	if not btn then return false end
-	if firesignal then
-		local ok = pcall(firesignal, btn.Activated)
-		if ok then return true end
-	end
-	return (pcall(function() btn.Activated:Fire() end))
-end
-
-local function aiRequest(payload)
-	-- уникальный маркер: у бесплатных шлюзов агрессивный кэш по телу запроса,
-	-- из-за него на разные вопросы приходил ОДИН и тот же чужой ответ
-	pcall(function()
-		payload.seed = (payload.seed or 0) + math.floor(os.clock() * 1000) % 100000
-		payload.cache = false
-	end)
-	local body = HttpService:JSONEncode(payload)
-	local seen = {}
-	local list = { CFG.AI.API }
-	for _, u in ipairs(G.AI_MIRRORS or {}) do list[#list + 1] = u end
-	local lastErr = "нет ответа"
-	for _, url in ipairs(list) do
-		if type(url) == "string" and url ~= "" and not seen[url] then
-			seen[url] = true
-			local ok, res = pcall(httpRequest, {
-				Url = url, Method = "POST",
-				Headers = { ["Content-Type"] = "application/json" },
-				Body = body,
-			})
-			if ok and type(res) == "table" then
-				local code = tonumber(res.StatusCode) or 0
-				if code >= 200 and code < 300 and type(res.Body) == "string" and #res.Body > 2 then
-					local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
-					if okJ and type(data) == "table" then
-						local ch = data.choices
-						if type(ch) == "table" and type(ch[1]) == "table" and type(ch[1].message) == "table" then
-							return data
-						end
-						lastErr = "ответ без choices"
-					else
-						lastErr = "битый JSON"
-					end
-				else
-					lastErr = "HTTP " .. tostring(code)
-				end
-			else
-				lastErr = "нет HTTP-клиента"
-			end
-		end
-	end
-	CFG.AI.lastErr = lastErr
-	return nil
-end
-
+-- Ключ OpenAI (опционально): getgenv().HISANNO_AI_KEY = "sk-..."
+G.AI_KEY = G.AI_KEY or (getgenv and getgenv().HISANNO_AI_KEY) or nil
+if (getgenv and getgenv().HISANNO_AI_URL) then CFG.AI.API = getgenv().HISANNO_AI_URL end
+if (getgenv and getgenv().HISANNO_AI_MODEL) then CFG.AI.Model = getgenv().HISANNO_AI_MODEL end
 local function httpRequest(opts)
 	local reqFn = request or http_request or GENV.request or GENV.http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
 	if reqFn then
@@ -339,18 +286,125 @@ local function httpRequest(opts)
 		if type(res) == "table" then
 			res.StatusCode = tonumber(res.StatusCode or res.status_code) or 0
 			res.Body = res.Body or res.body or ""
-			return res
+			-- request есть, но шлюз блокирует/отдаёт ошибку — пробуем встроенный HTTP игры
+			if res.StatusCode >= 200 and res.StatusCode < 300 and #tostring(res.Body) > 1 then
+				return res
+			end
+			G.httpFail = "request вернул HTTP " .. tostring(res.StatusCode)
+		else
+			G.httpFail = "request не вернул ответ"
 		end
 	end
 	if (opts.Method or "GET") == "GET" then
 		local ok, b = pcall(function() return game:HttpGet(opts.Url, true) end)
 		if ok and type(b) == "string" and #b > 0 then return { StatusCode = 200, Body = b } end
+		G.httpFail = ok and "HttpGet вернул пусто" or ("экзекьютор запретил HTTP-запрос: " .. tostring(b):sub(1, 90))
 	else
 		local ok, b = pcall(function() return game:HttpPost(opts.Url, opts.Body or "", Enum.HttpContentType.ApplicationJson, false) end)
 		if ok and type(b) == "string" and #b > 0 then return { StatusCode = 200, Body = b } end
+		G.httpFail = ok and "HttpPost вернул пусто" or ("экзекьютор запретил POST: " .. tostring(b):sub(1, 90))
 	end
 	return nil
 end
+
+-- Безопасный «программный клик»: firesignal в некоторых экзекьюторах отсутствует,
+-- а :Fire() на событии не-GUI объекта выбрасывает ошибку и роняет весь скрипт.
+local function safePress(btn)
+	if not btn then return false end
+	if firesignal then
+		local ok = pcall(firesignal, btn.Activated)
+		if ok then return true end
+	end
+	return (pcall(function() btn.Activated:Fire() end))
+end
+
+-- URL-кодирование без зависимостей (utf8 по байтам)
+G.urlenc = G.urlenc or function(txt)
+	return (tostring(txt or ""):gsub("[^%w%-%._~]", function(ch)
+		return string.format("%%%02X", ch:byte())
+	end))
+end
+
+-- Из GET/Query-режима делаем обычный «openai»-ответ, чтобы вызывающий код не менялся
+local function aiFromGet(url)
+	local query = table.concat({
+		"model=" .. (CFG.AI.Model or "openai"),
+		"json=1",
+		"system=" .. G.urlenc("Ты — HISANNO Ai, дружелюбная помощница игрока. Отвечай по-русски, коротко."),
+		"prompt=" .. (G.aiPendingText or "Привет"):gsub("[^%%w%-%._~]", function(ch) return string.format("%%%02X", ch:byte()) end),
+		"seed=" .. tostring(math.floor(os.clock() * 1000) % 100000),
+	}, "&")
+	local full = url .. (url:find("?", 1, true) and "&" or "?") .. query
+	local res = httpRequest({ Url = full, Method = "GET" })
+	if type(res) ~= "table" or type(res.Body) ~= "string" or #res.Body < 2 then return nil end
+	local body = res.Body
+	local okJ, data = pcall(function() return HttpService:JSONDecode(body) end)
+	if okJ and type(data) == "table" and type(data.choices) == "table" then return data end
+	if okJ and type(data) == "table" and type(data.answer) == "string" then
+		return { choices = { { message = { role = "assistant", content = data.answer } } } }
+	end
+	if not okJ and #body > 5 and body:find("[%a%p]") then
+		-- пришёл чистый текст, а не JSON
+		return { choices = { { message = { role = "assistant", content = body } } } }
+	end
+	return nil
+end
+
+local function aiRequest(payload)
+	-- уникальный маркер: у бесплатных шлюзов агрессивный кэш по телу запроса,
+	-- из-за него на разные вопросы приходил ОДИН и тот же чужой ответ
+	pcall(function()
+		payload.seed = (payload.seed or 0) + math.floor(os.clock() * 1000) % 100000
+		payload.cache = false
+	end)
+	local body = HttpService:JSONEncode(payload)
+	local seen = {}
+	local list = { CFG.AI.API }
+	for _, u in ipairs(G.AI_MIRRORS or {}) do list[#list + 1] = u end
+	local lastErr = "нет ответа"
+	for _, url in ipairs(list) do
+		if type(url) == "string" and url ~= "" and not seen[url] then
+			seen[url] = true
+			G.httpFail = nil
+			local ok, res = pcall(httpRequest, {
+				Url = url, Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = body,
+			})
+			if ok and type(res) == "table" then
+				local code = tonumber(res.StatusCode) or 0
+				if code >= 200 and code < 300 and type(res.Body) == "string" and #res.Body > 2 then
+					local okJ, data = pcall(function() return HttpService:JSONDecode(res.Body) end)
+					if okJ and type(data) == "table" then
+						local ch = data.choices
+						if type(ch) == "table" and type(ch[1]) == "table" and type(ch[1].message) == "table" then
+							return data
+						end
+						lastErr = "ответ без choices"
+					else
+						lastErr = "битый JSON"
+					end
+				else
+					lastErr = "HTTP " .. tostring(code)
+				end
+			else
+				lastErr = G.httpFail or "нет HTTP-клиента"
+			end
+		end
+	end
+	-- Второй проход: бесплатный шлюз умеет отдавать ответ простым GET,
+	-- такой запрос проходит там, где POST/HTTP-клиент недоступен.
+	for _, url in ipairs({ CFG.AI.API, "https://text.pollinations.ai/" }) do
+		local got = aiFromGet(url)
+		if type(got) == "table" then
+			CFG.AI.lastErr = nil
+			return got
+		end
+	end
+	CFG.AI.lastErr = lastErr
+	return nil
+end
+
 
 local function saveSetting(name, val)
 	if _writefile then pcall(_writefile, CFG.Prefix .. name .. ".txt", tostring(val)) end
@@ -5280,7 +5334,9 @@ local aiPage = newPage("HISANNO AI")
 		setAIStatus(State.aiSummoned and "Рядом с тобой ♡" or "В меню ♡")
 		if offline then
 			addAIMsg("sys", "· сеть недоступна (" .. tostring(AI.lastErr or "нет ответа API")
-				.. "): это НЕ ответ ИИ, а заготовка. Проверь интернет/лимит и спроси ещё раз.")
+				.. "): это НЕ ответ ИИ, а заготовка.")
+			addAIMsg("sys", "· если экзекьютор блокирует запросы: getgenv().HISANNO_AI_URL = \"адрес\" " ..
+				"и перезапусти — ИИ пойдёт через твой шлюз.")
 		end
 		if not win.Visible and not isAuto then notify("HISANNO Ai: " .. answer:sub(1, 80), true) end
 	end
@@ -5327,6 +5383,7 @@ local aiPage = newPage("HISANNO AI")
 				setAIStatus("Без сети: отвечаю сама")
 			end
 		end)
+		G.aiPendingText = text
 		task.spawn(function()
 			-- любая ошибка внутри (инструменты, разбор ответа) не должна вешать ИИ
 			local okRun, errRun = pcall(function()
@@ -5673,9 +5730,11 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• v3.5.5: страницы снова заполняются (все 11 вкладок). Исправлено присваивание своих полей\n" ..
-	"  экземплярам Roblox (row.lbl / row.hit) — из-за него UI обрывался, и разделы были пустыми.\n" ..
+	"• v3.5.6: ИИ больше не пишет «нет HTTP-клиента». Причина — httpRequest вызывался до\n" ..
+	"  объявления (был nil). Плюс: если request/POST заблокирован, ответ идёт через game:HttpGet.\n" ..
+	"• v3.5.5: страницы снова заполняются (все 11 вкладок): убраны свои поля у экземпляров Roblox.\n" ..
 	"• HISANNO AI: ошибка или зависший запрос не блокируют ответ (сброс 35 с + таймаут 12 с).\n" ..
+	"• Свой шлюз: getgenv().HISANNO_AI_URL / HISANNO_AI_MODEL / HISANNO_AI_KEY до запуска.\n" ..
 	"• Code Sniper: склейка собирает все части, сабмит не жмётся сам, обрывки не пишутся.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
