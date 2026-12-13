@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.6
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.7
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,21 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.5.7 — вместо ответа больше не приходит HTML
+
+Бесплатный шлюз при перегрузке отдаёт **страницу ошибки** (`<!DOCTYPE html>`, Cloudflare «502 Bad
+Gateway»), а скрипт показывал её как ответ ИИ. Теперь:
+
+- `looksLikeHtml()` распознаёт HTML/страницы ошибок;
+- такая «страница» отбрасывается на **трёх** уровнях: тело POST, `message.content` из JSON,
+  и финальная страховка перед показом в чат;
+- в чате вместо мусора появляется причина: `шлюз вернул HTML вместо ответа (HTTP 502)`,
+  `экзекьютор запретил POST: …`, `request вернул HTTP 500`;
+- перебор шлюзов продолжается — если один отдал HTML, пробуем следующий, затем GET-режим.
+
+**Проверка:** заглушка отдаёт `<!DOCTYPE html>…502…` → `aiRequest` возвращает `nil`
+с причиной, в чат HTML не попадает. С рабочим ответом: `AI OK -> Привет! Я рядом.`
 
 ## 🆕 v3.5.6 — ИИ отвечает: «нет HTTP-клиента» больше не появляется
 
