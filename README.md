@@ -1,4 +1,4 @@
-# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.7
+# HISANNO — Monochrome Lunar UI Hub  ·  v3.5.8
 
 ![HISANNO Top Banner](./top_banner_hd.png)
 
@@ -20,6 +20,32 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/SterlingEngine/HISANN
 ---
 
 ---
+
+## 🆕 v3.5.8 — свой провайдер ИИ и ключ прямо в меню
+
+Бесплатный шлюз иногда отдаёт HTML/502. Теперь в разделе **HISANNO AI** есть две кнопки:
+
+| Кнопка | Что делает |
+|---|---|
+| **Модель ИИ** | выбор провайдера: Бесплатно (без ключа) · Google Gemini · Groq · OpenRouter |
+| **Ключ** | вставить ключ, сохранить, **Проверить** (реальный запрос к модели) |
+
+Ключи выдаются **официально и бесплатно**, без карты:
+
+| Провайдер | Где взять | Бесплатные модели |
+|---|---|---|
+| Google Gemini | aistudio.google.com/apikey | `gemini-2.0-flash`, `gemini-3.8-flash` |
+| Groq | console.groq.com/keys (`gsk_…`) | `openai/gpt-oss-20b`, `openai/gpt-oss-120b` |
+| OpenRouter | openrouter.ai/keys | `openrouter/free`, любая `…:free` |
+
+- Ключ хранится **только на твоём устройстве** (`HISANNO_ai_key_<провайдер>.txt`) и уходит
+  напрямую провайдеру в заголовке `Authorization: Bearer`. Чужие/слитые ключи скрипт не ищет.
+- У Groq и OpenRouter бесплатный тариф ограничен по минутам/суткам, у Gemini — по квоте проекта;
+  при 429 в чате будет видно причину.
+- Модель можно переопределить до запуска: `getgenv().HISANNO_AI_URL / HISANNO_AI_MODEL / HISANNO_AI_KEY`.
+
+**Проверено в эмуляторе:** смена провайдера меняет URL и модель, ключ подставляется
+(`Authorization=Bearer …`), запрос возвращает ответ, «Проверить» пишет и успех, и причину отказа.
 
 ## 🆕 v3.5.7 — вместо ответа больше не приходит HTML
 
