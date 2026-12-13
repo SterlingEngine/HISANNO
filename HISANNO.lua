@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.4 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.5 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.4",
+	Ver     = "3.5.5",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -215,24 +215,7 @@ local function makeRoleBadge(parent, tag, w, h, offX, offY, z)
 	return holder
 end
 
-local function drawChevron(par, x, y, sz, col, z)
-	col, z = col or C.sub, z or 5
-	local h = new("Frame", { ap = v2(.5,.5), p = u2o(x,y), s = u2o(sz,sz), bt = 1, z = z }, par)
-	B(h, u2s(.34,.52), u2o(math.max(5, math.floor(sz*.48)), 1.8), col, 38, 2, z)
-	B(h, u2s(.66,.52), u2o(math.max(5, math.floor(sz*.48)), 1.8), col, -38, 2, z)
-	return h
-end
 
-local function drawPulseIcon(par, sz, col, z)
-	col, z = col or C.txt, z or 6
-	local h = new("Frame", { ap = v2(.5,.5), p = u2s(.5,.5), s = u2o(sz,sz), bt = 1, z = z }, par)
-	B(h, u2s(.16,.52), u2s(.22,.10), col, 0, 2, z)
-	B(h, u2s(.34,.36), u2s(.10,.42), col, 22, 2, z)
-	B(h, u2s(.48,.52), u2s(.10,.56), col, -20, 2, z)
-	B(h, u2s(.62,.60), u2s(.10,.36), col, 24, 2, z)
-	B(h, u2s(.80,.52), u2s(.22,.10), col, 0, 2, z)
-	return h
-end
 
 ------------------------------------------------------------------ ASYNC GITHUB & ASSET RESOLVER (Android + PC Bulletproof!)
 local GENV         = (getgenv and getgenv()) or _G or {}
@@ -2486,7 +2469,9 @@ rnd(pillBody, 16) stk(pillBody, rgb(55,58,68), 1.2, 0.25)
 
 local pulseCircle = B(pillBody, u2o(26, 24), u2o(34, 34), rgb(26,28,34), 0, 17, 32)
 stk(pulseCircle, rgb(70,74,86), 1, 0.35)
-drawPulseIcon(pulseCircle, 18, C.txt, 33)
+B(pulseCircle, u2s(.5,.5), u2o(3, 14), C.txt, 0, 2, 33, v2(.5,.5))
+B(pulseCircle, u2s(.5,.16), u2o(10, 3), C.txt, 0, 2, 33, v2(.5,.5))
+B(pulseCircle, u2s(.5,.84), u2o(10, 3), C.txt, 0, 2, 33, v2(.5,.5))
 
 local fpsPingLbl = new("TextLabel", {
 	bt = 1, RichText = true, tx = '<b><font color="#6EEB91">60</font> FPS  ·  <font color="#F5CD55">40</font> ms</b>',
@@ -2959,7 +2944,8 @@ local function obsidianDropdown(par, title, opts, defVal, fn)
 	rnd(b, 9) rim(b, 1.1, 0.30)
 	local valLbl = T(b, cur, 12, 12, 0, 106, 32, F.bold, C.txt, nil, 5)
 	valLbl.TextTruncate = Enum.TextTruncate.AtEnd
-	drawChevron(b, 132, 16, 12, C.sub, 5)
+	B(b, u2o(134, 20), u2o(9, 1.6), C.sub, 45, 1, 5).AnchorPoint = v2(0, .5)
+	B(b, u2o(134, 20), u2o(9, 1.6), C.sub, -45, 1, 5).AnchorPoint = v2(0, .5)
 
 	b.Activated:Connect(function()
 		picker(title, opts, cur, function(v)
@@ -3115,7 +3101,7 @@ cs.right = card(cs.page, 464, 38, 366, 315, 15)
 -- строка с лейблом + переключателем
 local function csRow(par, y, label, w)
 	local row = new("Frame", { p = u2o(12, y), s = u2o(w or 220, 28), bt = 1, z = 4 }, par)
-	row.lbl = T(row, label, 12, 0, 0, (w or 220) - 62, 28, F.bold, C.txt)
+	T(row, label, 12, 0, 0, (w or 220) - 62, 28, F.bold, C.txt)
 	return row
 end
 
@@ -3123,7 +3109,7 @@ cs.onRow = csRow(cs.left, 8, "Снайпер")
 cs.strictRow = csRow(cs.left, 36, "Только после USE CODE")
 cs.whoRow = csRow(cs.left, 64, "Показывать автора")
 cs.autoRow = csRow(cs.left, 92, "Сабмит: вставить и ждать")
-cs.autoRowLbl = cs.autoRow.lbl
+cs.autoRowLbl = cs.autoRow:FindFirstChildOfClass("TextLabel")
 cs.aiRow = csRow(cs.left, 120, "ИИ определяет код")
 
 cs.status = T(cs.left, "выключен", 11, 12, 150, 428, 16, F.med, C.sub, nil, 5)
@@ -3332,22 +3318,20 @@ moonSwitch(cs.aiRow, Sniper.aiVerify, function(v)
 end)
 
 -- Сабмит: выкл -> подождать -> сразу. Не жмёт, пока не собраны все части склейки.
--- ВАЖНО: csRow возвращает Frame, а у Frame нет Activated — раньше скрипт падал здесь
--- и не догружался целиком. Кликаем по самой надписи (TextLabel.Activated) или по кнопке-строке.
+-- ВАЖНО (2 правила Roblox, на которых скрипт падал):
+--  1) у Frame/TextLabel нет Activated — нужна TextButton-подложка;
+--  2) экземплярам НЕЛЬЗЯ присваивать свои поля (row.hit = ... → ошибка "hit is not a valid
+--     member of Frame"), поэтому подложку ищем через FindFirstChild("RowHit").
 Sniper.onRowTap = function(row, fn)
-	-- row — Frame из csRow: у Frame/TextLabel нет Activated, поэтому создаём
-	-- прозрачную TextButton-подложку ТОЛЬКО здесь (у других строк есть moonSwitch,
-	-- и общая подложка перекрыла бы их клики)
 	if not row then return false end
-	local anchored = false
-	if not row.hit then
-		local hit = new("TextButton", { tx = "", ab = true, bg = C.w, bt = 1,
+	local hit = row:FindFirstChild("RowHit")
+	if not hit then
+		-- прозрачная кнопка ТОЛЬКО для строк без переключателя, иначе перекроет moonSwitch
+		hit = new("TextButton", { tx = "", ab = true, bg = C.w, bt = 1,
 			p = u2o(0, 0), s = u2s(1, 1), z = 3 }, row)
 		hit.Name = "RowHit"
-		row.hit = hit
 	end
-	pcall(function() row.hit.Activated:Connect(fn) end)
-	anchored = true
+	pcall(function() hit.Activated:Connect(fn) end)
 	pcall(function()
 		row.InputBegan:Connect(function(inp)
 			if inp.UserInputType == Enum.UserInputType.MouseButton1
@@ -5689,9 +5673,10 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• HISANNO AI v3.5.4: больше не «молчит» — ошибка или зависший запрос больше не блокируют\n" ..
-	"  ответ (сброс через 35 с + таймаут 12 с), вопрос не дублируется, статус «без сети» виден.\n" ..
-	"• Code Sniper v3.5.4: склейка собирает все части, сабмит не жмётся сам, обрывки не пишутся.\n" ..
+	"• v3.5.5: страницы снова заполняются (все 11 вкладок). Исправлено присваивание своих полей\n" ..
+	"  экземплярам Roblox (row.lbl / row.hit) — из-за него UI обрывался, и разделы были пустыми.\n" ..
+	"• HISANNO AI: ошибка или зависший запрос не блокируют ответ (сброс 35 с + таймаут 12 с).\n" ..
+	"• Code Sniper: склейка собирает все части, сабмит не жмётся сам, обрывки не пишутся.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
 	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
