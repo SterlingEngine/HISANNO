@@ -1,4 +1,4 @@
--- HISANNO | Monochrome Lunar UI Hub v3.5.3 (Mobile / Tablet / PC Edition)
+-- HISANNO | Monochrome Lunar UI Hub v3.5.4 (Mobile / Tablet / PC Edition)
 -- 10 Sections • Live Chat (cross-place relay) • HISANNO AI Companion v3 (образы · характер · память · реакции) • Lunar Toasts • Multi-User System Message (Hop / Cancel)
 
 if getgenv and getgenv().HISANNO_UNLOAD then pcall(getgenv().HISANNO_UNLOAD) end
@@ -73,7 +73,7 @@ local CFG = {
 	Name    = "HISANNO",
 	Sub     = "Premium UI Hub",
 	Tag     = "—  Customize  •  Create  •  Enjoy  —",
-	Ver     = "3.5.3",
+	Ver     = "3.5.4",
 	Key     = "RightShift",
 	PillSub = "HISANNO  ·  tap to open",
 	Prefix  = "hisanno4_",
@@ -336,8 +336,24 @@ end
 local function httpRequest(opts)
 	local reqFn = request or http_request or GENV.request or GENV.http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
 	if reqFn then
-		local ok, res = pcall(reqFn, opts)
-		if ok and type(res) == "table" then
+		-- ВАЖНО: если шлюз «висит», pcall ждёт вечно и ИИ молчит. Ставим таймаут.
+		local res
+		local done = false
+		task.spawn(function()
+			local ok, r = pcall(reqFn, opts)
+			done = true
+			if ok then res = r end
+		end)
+		local waited = 0
+		while not done and waited < 12 do
+			task.wait(0.1)
+			waited += 0.1
+		end
+		if not done then
+			CFG.AI.lastErr = "таймаут запроса"
+			return nil
+		end
+		if type(res) == "table" then
 			res.StatusCode = tonumber(res.StatusCode or res.status_code) or 0
 			res.Body = res.Body or res.body or ""
 			return res
@@ -5256,7 +5272,13 @@ local aiPage = newPage("HISANNO AI")
 			.. "\nТы — помощница рядом с игроком: можешь прочитать консоль, починить аватар, склеить и запустить код из консоли, телепортировать к игроку, отключить подозрительные скрипты. Если просят действие — вызывай инструмент, не пересказывай код словами."
 			.. "\nИгрока зовут " .. LP.Name .. ". Текущая игра: " .. placeName .. "."
 		local msgs = { { role = "system", content = sys } }
-		for _, m in ipairs(AI.history) do table.insert(msgs, m) end
+		-- история: последняя запись уже содержит текущий вопрос — второй раз не дублируем
+		local hist = AI.history
+		for i, m in ipairs(hist) do
+			if not (i == #hist and m.role == "user" and m.content == text) then
+				table.insert(msgs, m)
+			end
+		end
 		return msgs
 	end
 
@@ -5309,55 +5331,85 @@ local aiPage = newPage("HISANNO AI")
 				return
 			end
 		end
+		-- Сторож: что бы ни случилось, через 35 с «думает…» сбрасывается,
+		-- иначе одно зависание навсегда блокировало ИИ (он просто молчал).
+		AI.askToken = (AI.askToken or 0) + 1
+		local token = AI.askToken
+		task.delay(35, function()
+			if AI.askToken == token and AI.busy then
+				AI.busy = false
+				addAIMsg("sys", "· сервер ИИ не ответил за 35 с (" .. tostring(CFG.AI.lastErr or "нет ответа")
+					.. "). Проверь сеть — и спроси ещё раз.")
+				setAIStatus("Без сети: отвечаю сама")
+			end
+		end)
 		task.spawn(function()
-			table.insert(AI.history, { role = "user", content = text })
-			while #AI.history > 8 do table.remove(AI.history, 1) end
-			local msgs = buildMessages(text)
-			-- 1) пытаемся с инструментами
-			local data = aiRequest({ model = CFG.AI.Model, messages = msgs, tools = AI_TOOLS, tool_choice = "auto", max_tokens = 400 })
-			local msg = data and data.choices and data.choices[1] and data.choices[1].message
-			local answer
-			-- 2) цикл инструментов (макс 3 шага)
-			if type(msg) == "table" and type(msg.tool_calls) == "table" and #msg.tool_calls > 0 then
-				table.insert(msgs, { role = "assistant", content = msg.content or "", tool_calls = msg.tool_calls })
-				for step = 1, 3 do
-					local any = false
-					for _, call in ipairs(msg.tool_calls) do
-						local fname = call["function"] and call["function"].name
-						local args = {}
-						pcall(function() args = HttpService:JSONDecode(call["function"].arguments or "{}") end)
-						local out = runTool(fname, args)
-						addAIMsg("sys", "· " .. tostring(fname) .. ": " .. tostring(out):sub(1, 130))
-						table.insert(msgs, { role = "tool", tool_call_id = call.id, content = tostring(out) })
-						any = true
-					end
-					if not any then break end
-					local d2 = aiRequest({ model = CFG.AI.Model, messages = msgs, max_tokens = 260 })
-					if type(d2) ~= "table" then break end
-					local m2 = d2.choices and d2.choices[1] and d2.choices[1].message
-					if type(m2) == "table" and type(m2.content) == "string" and m2.content ~= "" then
-						answer = m2.content
+			-- любая ошибка внутри (инструменты, разбор ответа) не должна вешать ИИ
+			local okRun, errRun = pcall(function()
+				table.insert(AI.history, { role = "user", content = text })
+				while #AI.history > 8 do table.remove(AI.history, 1) end
+				local msgs = buildMessages(text)
+				-- 1) пытаемся с инструментами
+				local data
+				-- tools поддерживают не все бесплатные шлюзы: при ошибке не тратим второй запрос впустую
+				if not AI.toolsBroken then
+					data = aiRequest({ model = CFG.AI.Model, messages = msgs, tools = AI_TOOLS, tool_choice = "auto", max_tokens = 400 })
+					if not data and (CFG.AI.lastErr or ""):find("400", 1, true) then AI.toolsBroken = true end
+				end
+				local msg = data and data.choices and data.choices[1] and data.choices[1].message
+				local answer
+				-- 2) цикл инструментов (макс 3 шага)
+				if type(msg) == "table" and type(msg.tool_calls) == "table" and #msg.tool_calls > 0 then
+					table.insert(msgs, { role = "assistant", content = msg.content or "", tool_calls = msg.tool_calls })
+					for step = 1, 3 do
+						local any = false
+						for _, call in ipairs(msg.tool_calls) do
+							local fname = call["function"] and call["function"].name
+							local args = {}
+							pcall(function() args = HttpService:JSONDecode(call["function"].arguments or "{}") end)
+							local out = runTool(fname, args)
+							addAIMsg("sys", "· " .. tostring(fname) .. ": " .. tostring(out):sub(1, 130))
+							table.insert(msgs, { role = "tool", tool_call_id = call.id, content = tostring(out) })
+							any = true
+						end
+						if not any then break end
+						local d2 = aiRequest({ model = CFG.AI.Model, messages = msgs, max_tokens = 260 })
+						if type(d2) ~= "table" then break end
+						local m2 = d2.choices and d2.choices[1] and d2.choices[1].message
+						if type(m2) == "table" and type(m2.content) == "string" and m2.content ~= "" then
+							answer = m2.content
+							break
+						end
 						break
 					end
-					break
+				elseif type(msg) == "table" and type(msg.content) == "string" and msg.content ~= "" then
+					answer = msg.content
 				end
-			elseif type(msg) == "table" and type(msg.content) == "string" and msg.content ~= "" then
-				answer = msg.content
-			end
-			-- 3) откат: инструменты не поддержаны -> обычный чат
-			if type(answer) ~= "string" or answer == "" then
-				local d3 = aiRequest({ model = CFG.AI.Model, messages = buildMessages(text), max_tokens = 220 })
-				if type(d3) == "table" and d3.choices and d3.choices[1] and d3.choices[1].message then
-					answer = d3.choices[1].message.content
+				-- 3) откат: инструменты не поддержаны -> обычный чат
+				if type(answer) ~= "string" or answer == "" then
+					local d3 = aiRequest({ model = CFG.AI.Model, messages = buildMessages(text), max_tokens = 220 })
+					if type(d3) == "table" and d3.choices and d3.choices[1] and d3.choices[1].message then
+						answer = d3.choices[1].message.content
+					end
+				end
+				local offline = false
+				if type(answer) ~= "string" or answer == "" then
+					answer = localReply(text)
+					offline = true
+					AI.lastErr = CFG.AI.lastErr or "нет ответа API"
+				end
+				finalizeAnswer(answer, offline, isAuto, text)
+				end)
+			if not okRun then
+				AI.busy = false
+				addAIMsg("sys", "· сбой помощницы: " .. tostring(errRun):sub(1, 160))
+				local fallback = "Я рядом, но ответ не дошёл ♡ Попробуй ещё раз."
+				local okF = pcall(finalizeAnswer, fallback, true, isAuto, text)
+				if not okF then
+					addAIMsg("ai", fallback)
+					setAIStatus("Ошибка ответа")
 				end
 			end
-			local offline = false
-			if type(answer) ~= "string" or answer == "" then
-				answer = localReply(text)
-				offline = true
-				AI.lastErr = CFG.AI.lastErr or "нет ответа API"
-			end
-			finalizeAnswer(answer, offline, isAuto, text)
 		end)
 	end
 
@@ -5637,9 +5689,9 @@ T(abC, CFG.Sub .. "  •  v" .. CFG.Ver .. "  •  Mobile / Tablet / PC Edition"
 local bd = T(abC,
 	"• 10 Sections: Home, Gameplay, Ball, Movement, Visuals, Automation, Live Chat, HISANNO AI, Settings, About.\n" ..
 	"• Live Chat: talk with other HISANNO users across different places (free Cloudflare relay).\n" ..
-	"• Code Sniper v3.5.3: склейка собирает все части, сабмит не жмётся сам, обрывки не пишутся.\n" ..
-	"  Исправлено падение на старте (Frame.Activated) — скрипт снова грузится целиком.\n" ..
-	"  Нажатие на строку «Сабмит» цикл: вставить и ждать -> через 3 с -> сразу.\n" ..
+	"• HISANNO AI v3.5.4: больше не «молчит» — ошибка или зависший запрос больше не блокируют\n" ..
+	"  ответ (сброс через 35 с + таймаут 12 с), вопрос не дублируется, статус «без сети» виден.\n" ..
+	"• Code Sniper v3.5.4: склейка собирает все части, сабмит не жмётся сам, обрывки не пишутся.\n" ..
 	"• HISANNO AI v3.4.9: больше НЕ летает — держится земли (масса, HipHeight, анти-зависание),\n" ..
 	"  идёт за тобой ровным шагом и не дёргается. Команды: /help, /tp Nick, /fix, /codes, /run.\n" ..
 	"• HISANNO AI: отвечает модель, а действия — слэш-командами (/help, /tp Nick, /fix, /codes,\n" ..
