@@ -29,13 +29,14 @@ local CONFIG = {
 	LogoImage = "rbxassetid://107134074743039",
 	BannerImage = "rbxassetid://88496977106953",
 	AvatarImage = "rbxassetid://78769200177578",
+	-- Иконки вкладок (файлы в assets/, как и картинки выше)
 	NavIcons = {
-		["Home"] = "",
-		["Admin Abuse"] = "",
-		["Hisanno AI"] = "",
-		["Premium"] = "",
-		["Misc"] = "",
-		["Settings"] = "",
+		["Home"] = "icon_home.png",
+		["Admin Abuse"] = "icon_shield.png",
+		["Hisanno AI"] = "icon_ai.png",
+		["Premium"] = "icon_crown.png",
+		["Misc"] = "icon_layers.png",
+		["Settings"] = "icon_gear.png",
 	},
 
 	News = {
@@ -71,6 +72,7 @@ local C = {
 local LAND = { W = 780, H = 480, SIDE = 200, TOP = 46 }
 local PORT = { W = 440, H = 800, TOP = 46, NAV = 44 }
 local PAD = 14
+local GAP = 8 -- отступ карточек от края окна
 
 --==================== HELPERS ====================
 local function hasImage(id)
@@ -254,6 +256,11 @@ local window = new("Frame", {
 })
 round(16, window)
 outline(C.Accent, 1.5, 0.2, window)
+new("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(26, 19, 44), Color3.fromRGB(10, 8, 16)),
+	Rotation = 90,
+	Parent = window,
+})
 local uiScale = new("UIScale", { Scale = 1, Parent = window })
 
 --==================== SIDEBAR ====================
@@ -263,17 +270,9 @@ local sidebar = new("Frame", {
 	BorderSizePixel = 0,
 	Parent = window,
 })
+round(14, sidebar)
+outline(Color3.fromRGB(120, 80, 200), 1, 0.5, sidebar)
 
-local divider = new("Frame", {
-	Name = "Divider",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, 0, 0, 0),
-	Size = UDim2.new(0, 1, 1, 0),
-	BackgroundColor3 = C.Accent,
-	BackgroundTransparency = 0.7,
-	BorderSizePixel = 0,
-	Parent = sidebar,
-})
 
 -- Логотип: текст HISANNO под картинкой (виден, если картинка не загрузилась)
 local logoHolder = new("Frame", {
@@ -357,7 +356,7 @@ for i, name in ipairs(NAV) do
 	round(10, btn)
 	local stroke = outline(C.Accent, 1.5, 1, btn)
 
-	local iconId = CONFIG.NavIcons[name]
+	local iconId = resolveImage(CONFIG.NavIcons[name], nil)
 	local icon
 	if hasImage(iconId) then
 		icon = image(iconId, {
@@ -452,6 +451,8 @@ local topbar = new("Frame", {
 	BorderSizePixel = 0,
 	Parent = window,
 })
+round(14, topbar)
+outline(Color3.fromRGB(120, 80, 200), 1, 0.5, topbar)
 
 local titleLabel = text("Home", {
 	Name = "Title",
@@ -783,14 +784,13 @@ local function applyLayout()
 
 	if portrait then
 		-- Телефон (портрет): верх — заголовок, навигация полосой, карточки в столбик
-		topbar.Position = UDim2.fromOffset(0, 0)
-		topbar.Size = UDim2.new(1, 0, 0, PORT.TOP)
-		sidebar.Position = UDim2.fromOffset(0, PORT.TOP)
-		sidebar.Size = UDim2.new(1, 0, 0, PORT.NAV)
-		body.Position = UDim2.fromOffset(0, PORT.TOP + PORT.NAV)
-		body.Size = UDim2.new(1, 0, 1, -(PORT.TOP + PORT.NAV))
+		topbar.Position = UDim2.fromOffset(GAP, GAP)
+		topbar.Size = UDim2.new(1, -GAP * 2, 0, PORT.TOP - GAP)
+		sidebar.Position = UDim2.fromOffset(GAP, PORT.TOP + GAP)
+		sidebar.Size = UDim2.new(1, -GAP * 2, 0, PORT.NAV)
+		body.Position = UDim2.fromOffset(0, PORT.TOP + PORT.NAV + GAP * 2)
+		body.Size = UDim2.new(1, 0, 1, -(PORT.TOP + PORT.NAV + GAP * 2))
 
-		divider.Visible = false
 		logoHolder.Visible = false
 		placeName.Visible = false
 		sideFoot.Visible = false
@@ -814,14 +814,13 @@ local function applyLayout()
 		E.features.Size = UDim2.new(1, 0, 0, 136)
 	else
 		-- ПК / планшет / телефон (альбом): боковое меню слева
-		sidebar.Position = UDim2.fromOffset(0, 0)
-		sidebar.Size = UDim2.new(0, LAND.SIDE, 1, 0)
-		topbar.Position = UDim2.fromOffset(LAND.SIDE, 0)
-		topbar.Size = UDim2.new(1, -LAND.SIDE, 0, LAND.TOP)
+		sidebar.Position = UDim2.fromOffset(GAP, GAP)
+		sidebar.Size = UDim2.new(0, LAND.SIDE - GAP * 2, 1, -GAP * 2)
+		topbar.Position = UDim2.fromOffset(LAND.SIDE, GAP)
+		topbar.Size = UDim2.new(1, -LAND.SIDE - GAP, 0, LAND.TOP - GAP)
 		body.Position = UDim2.fromOffset(LAND.SIDE, LAND.TOP)
 		body.Size = UDim2.new(1, -LAND.SIDE, 1, -LAND.TOP)
 
-		divider.Visible = true
 		logoHolder.Visible = true
 		placeName.Visible = true
 		sideFoot.Visible = true
