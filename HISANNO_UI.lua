@@ -23,7 +23,7 @@ local CONFIG = {
 	-- Если экзекутор этого не умеет, используются ID Roblox ниже.
 	ImageSource = "github",
 	GithubRawBase = "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/b54cd83a-hisanno/assets/",
-	ImageFiles = { Logo = "logo.png", Banner = "banner.png", Avatar = "avatar.png" },
+	ImageFiles = { Logo = "logo_v2.png", Banner = "banner.png", Avatar = "avatar_v2.png" },
 
 	-- ID картинок (rbxassetid://...). Если картинка не грузится — видна текстовая подпись.
 	LogoImage = "rbxassetid://107134074743039",
