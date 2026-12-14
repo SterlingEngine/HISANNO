@@ -284,15 +284,16 @@ local logoHolder = new("Frame", {
 	BackgroundTransparency = 1,
 	Parent = sidebar,
 })
-text("HISANNO", {
-	Size = UDim2.fromScale(1, 1),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 22,
-	TextXAlignment = Enum.TextXAlignment.Center,
-	Parent = logoHolder,
-})
 if IMG.Logo then
 	image(IMG.Logo, { Size = UDim2.fromScale(1, 1), Parent = logoHolder })
+else
+	text("HISANNO", {
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = logoHolder,
+	})
 end
 
 -- Название плейса Roblox
@@ -427,18 +428,19 @@ local sideFoot = new("Frame", {
 	Parent = sidebar,
 })
 local footBox = panel({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Panel2, Parent = sideFoot }, 10)
-text("HISANNO", {
-	Size = UDim2.fromScale(1, 1),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 18,
-	TextColor3 = C.Accent2,
-	TextXAlignment = Enum.TextXAlignment.Center,
-	Parent = footBox,
-})
 if IMG.Banner then
 	image(IMG.Banner, {
 		Size = UDim2.fromScale(1, 1),
 		ScaleType = Enum.ScaleType.Crop,
+		Parent = footBox,
+	})
+else
+	text("HISANNO", {
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 18,
+		TextColor3 = C.Accent2,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = footBox,
 	})
 end
@@ -528,18 +530,19 @@ new("UIGradient", {
 	Rotation = 90,
 	Parent = E.hero,
 })
-text("HISANNO", {
-	Size = UDim2.fromScale(1, 1),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 40,
-	TextColor3 = C.Accent2,
-	TextXAlignment = Enum.TextXAlignment.Center,
-	Parent = E.hero,
-})
 if IMG.Banner then
 	image(IMG.Banner, {
 		Size = UDim2.fromScale(1, 1),
 		ScaleType = Enum.ScaleType.Crop,
+		Parent = E.hero,
+	})
+else
+	text("HISANNO", {
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 40,
+		TextColor3 = C.Accent2,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = E.hero,
 	})
 end
@@ -632,18 +635,19 @@ local avatar = new("Frame", {
 round(28, avatar)
 outline(C.Accent, 2, 0, avatar)
 
-text("H", {
-	Size = UDim2.fromScale(1, 1),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 26,
-	TextColor3 = C.Accent2,
-	TextXAlignment = Enum.TextXAlignment.Center,
-	Parent = avatar,
-})
 if IMG.Avatar then
 	image(IMG.Avatar, {
 		Size = UDim2.new(1, -8, 1, -8),
 		Position = UDim2.fromOffset(4, 4),
+		Parent = avatar,
+	})
+else
+	text("H", {
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 26,
+		TextColor3 = C.Accent2,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = avatar,
 	})
 end
