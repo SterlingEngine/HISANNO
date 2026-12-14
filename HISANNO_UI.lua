@@ -1,11 +1,13 @@
---// HISANNO UI v2.0 — Roblox (Luau)
---// Только интерфейс: кнопки и переключатели подключаются к функциям позже.
---// Показать / скрыть меню: RightShift
+--// HISANNO UI v2.1 — Roblox (Luau)
+--// Адаптивный интерфейс: ПК, планшет, телефон (альбомная и портретная ориентация).
+--// Показать / скрыть: RightShift. На телефоне — кнопка HISANNO после сворачивания.
+--// Интерфейс без функций: кнопки и переключатели подключаются позже.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local Workspace = game:GetService("Workspace")
 
 local LocalPlayer = Players.LocalPlayer
 
@@ -17,10 +19,10 @@ local CONFIG = {
 
 	PlaceName = nil, -- nil = название плейса Roblox подставится автоматически
 
-	-- Вставьте свои ID в формате rbxassetid://... Пока пусто — показывается текст.
-	LogoImage = "rbxassetid://107134074743039", -- логотип HISANNO
-	BannerImage = "rbxassetid://88496977106953", -- баннер HISANNO
-	AvatarImage = "rbxassetid://78769200177578", -- аватар H (пусто = буква H)
+	-- ID картинок (rbxassetid://...). Если картинка не грузится — видна текстовая подпись.
+	LogoImage = "rbxassetid://107134074743039",
+	BannerImage = "rbxassetid://88496977106953",
+	AvatarImage = "rbxassetid://78769200177578",
 	NavIcons = {
 		["Home"] = "",
 		["Admin Abuse"] = "",
@@ -59,8 +61,10 @@ local C = {
 	Red = Color3.fromRGB(239, 68, 68),
 }
 
-local WIN_W, WIN_H = 780, 480
-local TOP_H, SIDE_W, PAD = 46, 200, 14
+-- Размеры макета (до масштабирования под экран)
+local LAND = { W = 780, H = 480, SIDE = 200, TOP = 46 }
+local PORT = { W = 440, H = 800, TOP = 46, NAV = 44 }
+local PAD = 14
 
 --==================== HELPERS ====================
 local function hasImage(id)
@@ -186,12 +190,12 @@ local function track(conn)
 	return conn
 end
 
--- Окно
+-- Главное окно (размер и масштаб подстраиваются под экран в applyLayout)
 local window = new("Frame", {
 	Name = "Window",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(WIN_W, WIN_H),
+	Size = UDim2.fromOffset(LAND.W, LAND.H),
 	BackgroundColor3 = C.BG,
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
@@ -199,19 +203,20 @@ local window = new("Frame", {
 })
 round(16, window)
 outline(C.Accent, 1.5, 0.2, window)
+local uiScale = new("UIScale", { Scale = 1, Parent = window })
 
 --==================== SIDEBAR ====================
 local sidebar = new("Frame", {
 	Name = "Sidebar",
-	Size = UDim2.new(0, SIDE_W, 1, 0),
 	BackgroundColor3 = C.Panel,
 	BorderSizePixel = 0,
 	Parent = window,
 })
 
-new("Frame", {
+local divider = new("Frame", {
 	Name = "Divider",
-	Position = UDim2.new(1, -1, 0, 0),
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 0, 0, 0),
 	Size = UDim2.new(0, 1, 1, 0),
 	BackgroundColor3 = C.Accent,
 	BackgroundTransparency = 0.7,
@@ -219,33 +224,30 @@ new("Frame", {
 	Parent = sidebar,
 })
 
--- Логотип HISANNO
+-- Логотип: текст HISANNO под картинкой (виден, если картинка не загрузилась)
+local logoHolder = new("Frame", {
+	Name = "Logo",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 12),
+	Size = UDim2.fromOffset(150, 56),
+	BackgroundTransparency = 1,
+	Parent = sidebar,
+})
+text("HISANNO", {
+	Size = UDim2.fromScale(1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 22,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = logoHolder,
+})
 if hasImage(CONFIG.LogoImage) then
-	local logoImg = image(CONFIG.LogoImage, {
-		Name = "Logo",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 14),
-		Size = UDim2.fromOffset(120, 48),
-		Parent = sidebar,
-	})
-	logoImg.Parent = sidebar
-else
-	text("HISANNO", {
-		Name = "Logo",
-		Position = UDim2.new(0, 0, 0, 16),
-		Size = UDim2.new(1, 0, 0, 44),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 24,
-		TextColor3 = C.Text,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = sidebar,
-	})
+	image(CONFIG.LogoImage, { Size = UDim2.fromScale(1, 1), Parent = logoHolder })
 end
 
--- Название плейса Roblox (вместо SCRIPT UI)
-text(string.upper(getPlaceName()), {
+-- Название плейса Roblox
+local placeName = text(string.upper(getPlaceName()), {
 	Name = "PlaceName",
-	Position = UDim2.new(0, 12, 0, 66),
+	Position = UDim2.new(0, 12, 0, 70),
 	Size = UDim2.new(1, -24, 0, 16),
 	Font = Enum.Font.GothamMedium,
 	TextSize = 11,
@@ -254,10 +256,28 @@ text(string.upper(getPlaceName()), {
 	Parent = sidebar,
 })
 
--- Навигация
+-- Навигация (вертикально на ПК, горизонтально на телефоне)
+local navHolder = new("ScrollingFrame", {
+	Name = "Nav",
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 2,
+	ScrollBarImageColor3 = C.Accent,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.XY,
+	Parent = sidebar,
+})
+local navLayout = new("UIListLayout", {
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Parent = navHolder,
+})
+
 local navItems = {}
 local pages = {}
 local currentPage = "Home"
+local showPage -- объявлено ниже
 
 local function setNavActive(name, active)
 	local item = navItems[name]
@@ -270,8 +290,6 @@ local function setNavActive(name, active)
 	item.Stroke.Transparency = active and 0 or 1
 end
 
-local showPage -- объявлено ниже
-
 for i, name in ipairs(NAV) do
 	local btn = new("TextButton", {
 		Name = name,
@@ -280,23 +298,24 @@ for i, name in ipairs(NAV) do
 		BackgroundColor3 = C.Panel2,
 		BackgroundTransparency = 0.5,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, -24, 0, 40),
-		Position = UDim2.new(0, 12, 0, 96 + (i - 1) * 48),
-		Parent = sidebar,
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = i,
+		Parent = navHolder,
 	})
 	round(10, btn)
 	local stroke = outline(C.Accent, 1.5, 1, btn)
 
 	local iconId = CONFIG.NavIcons[name]
+	local icon
 	if hasImage(iconId) then
-		image(iconId, {
+		icon = image(iconId, {
 			Size = UDim2.fromOffset(18, 18),
 			Position = UDim2.new(0, 14, 0.5, -9),
 			ImageColor3 = C.Text,
 			Parent = btn,
 		})
 	else
-		text(string.sub(name, 1, 1), {
+		icon = text(string.sub(name, 1, 1), {
 			Size = UDim2.fromOffset(18, 18),
 			Position = UDim2.new(0, 14, 0.5, -9),
 			Font = Enum.Font.GothamBold,
@@ -307,16 +326,17 @@ for i, name in ipairs(NAV) do
 		})
 	end
 
-	text(name, {
+	local label = text(name, {
 		Position = UDim2.new(0, 42, 0, 0),
-		Size = UDim2.new(1, -110, 1, 0),
+		Size = UDim2.new(1, -56, 1, 0),
 		Font = Enum.Font.GothamMedium,
 		TextSize = 13,
 		Parent = btn,
 	})
 
+	local badge = nil
 	if name == "Premium" then
-		local badge = new("TextLabel", {
+		badge = new("TextLabel", {
 			Text = "PREMIUM",
 			Font = Enum.Font.GothamBold,
 			TextSize = 9,
@@ -330,7 +350,7 @@ for i, name in ipairs(NAV) do
 		round(8, badge)
 	end
 
-	navItems[name] = { Button = btn, Stroke = stroke }
+	navItems[name] = { Button = btn, Stroke = stroke, Icon = icon, Label = label, Badge = badge }
 
 	track(btn.MouseEnter:Connect(function()
 		if currentPage ~= name then
@@ -342,12 +362,12 @@ for i, name in ipairs(NAV) do
 			TweenService:Create(btn, TweenInfo.new(0.15), { BackgroundTransparency = 0.5 }):Play()
 		end
 	end))
-	btn.MouseButton1Click:Connect(function()
+	track(btn.MouseButton1Click:Connect(function()
 		showPage(name)
-	end)
+	end))
 end
 
--- Нижняя часть сайдбара: баннер HISANNO
+-- Нижний баннер сайдбара (только на ПК / планшете)
 local sideFoot = new("Frame", {
 	Name = "SideFoot",
 	Position = UDim2.new(0, 12, 1, -58),
@@ -355,41 +375,29 @@ local sideFoot = new("Frame", {
 	BackgroundTransparency = 1,
 	Parent = sidebar,
 })
+local footBox = panel({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Panel2, Parent = sideFoot }, 10)
+text("HISANNO", {
+	Size = UDim2.fromScale(1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 18,
+	TextColor3 = C.Accent2,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = footBox,
+})
 if hasImage(CONFIG.BannerImage) then
 	image(CONFIG.BannerImage, {
 		Size = UDim2.fromScale(1, 1),
 		ScaleType = Enum.ScaleType.Crop,
-		Parent = sideFoot,
-	})
-	round(10, sideFoot)
-else
-	local footBox = panel({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Panel2, Parent = sideFoot }, 10)
-	text("HISANNO", {
-		Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 18,
-		TextColor3 = C.Accent2,
-		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = footBox,
 	})
 end
 
---==================== MAIN ====================
-local main = new("Frame", {
-	Name = "Main",
-	Position = UDim2.new(0, SIDE_W, 0, 0),
-	Size = UDim2.new(1, -SIDE_W, 1, 0),
-	BackgroundTransparency = 1,
-	Parent = window,
-})
-
--- Верхняя панель (за неё можно тащить окно)
+--==================== TOPBAR & BODY ====================
 local topbar = new("Frame", {
 	Name = "TopBar",
-	Size = UDim2.new(1, 0, 0, TOP_H),
 	BackgroundColor3 = C.Panel,
 	BorderSizePixel = 0,
-	Parent = main,
+	Parent = window,
 })
 
 local titleLabel = text("Home", {
@@ -401,7 +409,7 @@ local titleLabel = text("Home", {
 	Parent = topbar,
 })
 
-text("Перетащите окно", {
+local dragHint = text("Перетащите окно", {
 	Position = UDim2.new(1, -300, 0, 0),
 	Size = UDim2.new(0, 200, 1, 0),
 	TextSize = 12,
@@ -437,13 +445,10 @@ track(btnClose.MouseLeave:Connect(function()
 	TweenService:Create(btnClose, TweenInfo.new(0.15), { BackgroundColor3 = C.Panel2 }):Play()
 end))
 
--- Тело окна
 local body = new("Frame", {
 	Name = "Body",
-	Position = UDim2.new(0, 0, 0, TOP_H),
-	Size = UDim2.new(1, 0, 1, -TOP_H),
 	BackgroundTransparency = 1,
-	Parent = main,
+	Parent = window,
 })
 
 local inner = new("Frame", {
@@ -463,46 +468,40 @@ local home = new("Frame", {
 })
 pages.Home = home
 
--- Баннер
-local hero = panel({
-	Name = "Hero",
-	Size = UDim2.new(1, 0, 0, 120),
-	BackgroundColor3 = C.Panel2,
-	ClipsDescendants = true,
-	Parent = home,
-}, 14)
+local E = {} -- элементы главной страницы (для раскладки)
 
+-- Баннер (подпись HISANNO видна, если картинка не загрузилась)
+E.hero = panel({ Name = "Hero", BackgroundColor3 = C.Panel2, ClipsDescendants = true, Parent = home }, 14)
+new("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(70, 32, 120), Color3.fromRGB(14, 10, 22)),
+	Rotation = 90,
+	Parent = E.hero,
+})
+text("HISANNO", {
+	Size = UDim2.fromScale(1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 40,
+	TextColor3 = C.Accent2,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = E.hero,
+})
 if hasImage(CONFIG.BannerImage) then
 	image(CONFIG.BannerImage, {
 		Size = UDim2.fromScale(1, 1),
 		ScaleType = Enum.ScaleType.Crop,
-		Parent = hero,
-	})
-else
-	text("HISANNO", {
-		Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 44,
-		TextColor3 = C.Accent2,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = hero,
+		Parent = E.hero,
 	})
 end
 
--- Новости (внутри ScrollingFrame — не выходят за границы карточки)
-local newsCard = panel({
-	Name = "News",
-	Position = UDim2.new(0, 0, 0, 132),
-	Size = UDim2.new(0, 330, 0, 172),
-	Parent = home,
-}, 12)
+-- Новости (прокрутка внутри карточки — ничего не выходит за границы)
+E.news = panel({ Name = "News", Parent = home }, 12)
 
 text("НОВОСТИ И ОБНОВЛЕНИЯ", {
 	Position = UDim2.new(0, 14, 0, 10),
 	Size = UDim2.new(1, -90, 0, 20),
 	Font = Enum.Font.GothamBold,
 	TextSize = 13,
-	Parent = newsCard,
+	Parent = E.news,
 })
 
 local newChip = new("TextLabel", {
@@ -514,7 +513,7 @@ local newChip = new("TextLabel", {
 	BorderSizePixel = 0,
 	Size = UDim2.fromOffset(40, 16),
 	Position = UDim2.new(1, -54, 0, 12),
-	Parent = newsCard,
+	Parent = E.news,
 })
 round(8, newChip)
 
@@ -529,9 +528,8 @@ local newsList = new("ScrollingFrame", {
 	CanvasSize = UDim2.new(0, 0, 0, 0),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	ScrollingDirection = Enum.ScrollingDirection.Y,
-	Parent = newsCard,
+	Parent = E.news,
 })
-
 new("UIListLayout", {
 	Padding = UDim.new(0, 6),
 	SortOrder = Enum.SortOrder.LayoutOrder,
@@ -545,7 +543,6 @@ for i, news in ipairs(CONFIG.News) do
 		LayoutOrder = i,
 		Parent = newsList,
 	}, 8)
-
 	text(news.Date, {
 		Position = UDim2.new(0, 10, 0, 6),
 		Size = UDim2.new(1, -20, 0, 12),
@@ -571,12 +568,7 @@ for i, news in ipairs(CONFIG.News) do
 end
 
 -- Профиль
-local profile = panel({
-	Name = "Profile",
-	Position = UDim2.new(0, 342, 0, 132),
-	Size = UDim2.new(0, 210, 0, 84),
-	Parent = home,
-}, 12)
+E.profile = panel({ Name = "Profile", Parent = home }, 12)
 
 local avatar = new("Frame", {
 	Position = UDim2.new(0, 12, 0.5, -28),
@@ -584,24 +576,23 @@ local avatar = new("Frame", {
 	BackgroundColor3 = C.Panel2,
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
-	Parent = profile,
+	Parent = E.profile,
 })
 round(28, avatar)
 outline(C.Accent, 2, 0, avatar)
 
+text("H", {
+	Size = UDim2.fromScale(1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 26,
+	TextColor3 = C.Accent2,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = avatar,
+})
 if hasImage(CONFIG.AvatarImage) then
 	image(CONFIG.AvatarImage, {
 		Size = UDim2.new(1, -8, 1, -8),
 		Position = UDim2.fromOffset(4, 4),
-		Parent = avatar,
-	})
-else
-	text("H", {
-		Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 26,
-		TextColor3 = C.Accent2,
-		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = avatar,
 	})
 end
@@ -615,52 +606,43 @@ for i, row in ipairs(profileRows) do
 	local y = 14 + (i - 1) * 22
 	text(row[1], {
 		Position = UDim2.new(0, 78, 0, y),
-		Size = UDim2.new(0, 74, 0, 18),
+		Size = UDim2.new(0, 70, 0, 18),
 		TextSize = 11,
 		TextColor3 = C.Muted,
-		Parent = profile,
+		Parent = E.profile,
 	})
 	text(row[2], {
-		Position = UDim2.new(0, 152, 0, y),
-		Size = UDim2.new(0, 50, 0, 18),
+		Position = UDim2.new(0, 150, 0, y),
+		Size = UDim2.new(1, -156, 0, 18),
 		Font = Enum.Font.GothamBold,
 		TextSize = 11,
 		TextColor3 = row[3],
-		Parent = profile,
+		Parent = E.profile,
 	})
 end
 
 -- Premium
-local premium = panel({
-	Name = "Premium",
-	Position = UDim2.new(0, 342, 0, 228),
-	Size = UDim2.new(0, 210, 0, 76),
-	BackgroundColor3 = C.Panel2,
-	Parent = home,
-}, 12)
-
+E.premium = panel({ Name = "Premium", BackgroundColor3 = C.Panel2, Parent = home }, 12)
 new("UIGradient", {
 	Color = ColorSequence.new(Color3.fromRGB(78, 34, 130), Color3.fromRGB(20, 16, 30)),
 	Rotation = 20,
-	Parent = premium,
+	Parent = E.premium,
 })
-
 text("Premium Status", {
 	Position = UDim2.new(0, 12, 0, 8),
 	Size = UDim2.new(1, -24, 0, 18),
 	Font = Enum.Font.GothamBold,
 	TextSize = 13,
 	TextColor3 = C.Accent2,
-	Parent = premium,
+	Parent = E.premium,
 })
 text("Откройте все премиум функции", {
 	Position = UDim2.new(0, 12, 0, 26),
 	Size = UDim2.new(1, -24, 0, 14),
 	TextSize = 10,
 	TextColor3 = C.Muted,
-	Parent = premium,
+	Parent = E.premium,
 })
-
 local premiumBtn = new("TextButton", {
 	Text = "Узнать больше",
 	Font = Enum.Font.GothamBold,
@@ -671,7 +653,7 @@ local premiumBtn = new("TextButton", {
 	BorderSizePixel = 0,
 	Size = UDim2.fromOffset(110, 22),
 	Position = UDim2.new(0, 12, 0, 46),
-	Parent = premium,
+	Parent = E.premium,
 })
 round(11, premiumBtn)
 track(premiumBtn.MouseButton1Click:Connect(function()
@@ -679,42 +661,30 @@ track(premiumBtn.MouseButton1Click:Connect(function()
 end))
 
 -- Возможности
-local features = panel({
-	Name = "Features",
-	Position = UDim2.new(0, 0, 0, 316),
-	Size = UDim2.new(1, 0, 0, 90),
-	Parent = home,
-}, 12)
-
+E.features = panel({ Name = "Features", Parent = home }, 12)
 text("ВОЗМОЖНОСТИ", {
 	Position = UDim2.new(0, 14, 0, 10),
 	Size = UDim2.new(1, -28, 0, 18),
 	Font = Enum.Font.GothamBold,
 	TextSize = 13,
-	Parent = features,
+	Parent = E.features,
 })
 
+E.feats = {}
 for i, feature in ipairs(CONFIG.Features) do
-	local col = (i - 1) % 2
-	local rowIndex = math.floor((i - 1) / 2)
-	local x = 14 + col * 268
-	local y = 38 + rowIndex * 24
-
 	local dot = new("Frame", {
-		Position = UDim2.new(0, x, 0, y + 6),
 		Size = UDim2.fromOffset(8, 8),
 		BackgroundColor3 = C.Accent,
 		BorderSizePixel = 0,
-		Parent = features,
+		Parent = E.features,
 	})
 	round(4, dot)
-
-	text(feature, {
-		Position = UDim2.new(0, x + 16, 0, y),
-		Size = UDim2.new(0, 230, 0, 20),
+	local lbl = text(feature, {
+		Size = UDim2.new(0.5, -40, 0, 20),
 		TextSize = 12,
-		Parent = features,
+		Parent = E.features,
 	})
+	E.feats[i] = { Dot = dot, Text = lbl }
 end
 
 --==================== OTHER PAGES ====================
@@ -739,6 +709,126 @@ for _, name in ipairs(NAV) do
 	end
 end
 
+--==================== ADAPTIVE LAYOUT ====================
+local function applyLayout()
+	local cam = Workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local portrait = vp.Y > vp.X
+
+	-- Масштаб: окно целиком помещается на экране
+	local s
+	if portrait then
+		s = math.min(1.1, (vp.X - 16) / PORT.W, (vp.Y - 16) / PORT.H)
+		window.Size = UDim2.fromOffset(PORT.W, PORT.H)
+	else
+		s = math.min(1.25, (vp.X - 24) / LAND.W, (vp.Y - 24) / LAND.H)
+		window.Size = UDim2.fromOffset(LAND.W, LAND.H)
+	end
+	uiScale.Scale = math.max(s, 0.35)
+
+	if portrait then
+		-- Телефон (портрет): верх — заголовок, навигация полосой, карточки в столбик
+		topbar.Position = UDim2.fromOffset(0, 0)
+		topbar.Size = UDim2.new(1, 0, 0, PORT.TOP)
+		sidebar.Position = UDim2.fromOffset(0, PORT.TOP)
+		sidebar.Size = UDim2.new(1, 0, 0, PORT.NAV)
+		body.Position = UDim2.fromOffset(0, PORT.TOP + PORT.NAV)
+		body.Size = UDim2.new(1, 0, 1, -(PORT.TOP + PORT.NAV))
+
+		divider.Visible = false
+		logoHolder.Visible = false
+		placeName.Visible = false
+		sideFoot.Visible = false
+		dragHint.Visible = false
+
+		navHolder.Position = UDim2.fromOffset(6, 0)
+		navHolder.Size = UDim2.new(1, -12, 1, 0)
+		navHolder.ScrollingDirection = Enum.ScrollingDirection.X
+		navLayout.FillDirection = Enum.FillDirection.Horizontal
+		navLayout.Padding = UDim.new(0, 6)
+
+		E.hero.Position = UDim2.fromOffset(0, 0)
+		E.hero.Size = UDim2.new(1, 0, 0, 150)
+		E.news.Position = UDim2.fromOffset(0, 162)
+		E.news.Size = UDim2.new(1, 0, 0, 230)
+		E.profile.Position = UDim2.fromOffset(0, 404)
+		E.profile.Size = UDim2.new(0.5, -6, 0, 96)
+		E.premium.Position = UDim2.new(0.5, 6, 0, 404)
+		E.premium.Size = UDim2.new(0.5, -6, 0, 96)
+		E.features.Position = UDim2.fromOffset(0, 512)
+		E.features.Size = UDim2.new(1, 0, 0, 136)
+	else
+		-- ПК / планшет / телефон (альбом): боковое меню слева
+		sidebar.Position = UDim2.fromOffset(0, 0)
+		sidebar.Size = UDim2.new(0, LAND.SIDE, 1, 0)
+		topbar.Position = UDim2.fromOffset(LAND.SIDE, 0)
+		topbar.Size = UDim2.new(1, -LAND.SIDE, 0, LAND.TOP)
+		body.Position = UDim2.fromOffset(LAND.SIDE, LAND.TOP)
+		body.Size = UDim2.new(1, -LAND.SIDE, 1, -LAND.TOP)
+
+		divider.Visible = true
+		logoHolder.Visible = true
+		placeName.Visible = true
+		sideFoot.Visible = true
+		dragHint.Visible = true
+
+		navHolder.Position = UDim2.fromOffset(12, 96)
+		navHolder.Size = UDim2.new(1, -24, 1, -96 - 70)
+		navHolder.ScrollingDirection = Enum.ScrollingDirection.Y
+		navLayout.FillDirection = Enum.FillDirection.Vertical
+		navLayout.Padding = UDim.new(0, 8)
+
+		E.hero.Position = UDim2.fromOffset(0, 0)
+		E.hero.Size = UDim2.new(1, 0, 0, 120)
+		E.news.Position = UDim2.fromOffset(0, 132)
+		E.news.Size = UDim2.new(0, 330, 0, 172)
+		E.profile.Position = UDim2.fromOffset(342, 132)
+		E.profile.Size = UDim2.new(0, 210, 0, 84)
+		E.premium.Position = UDim2.fromOffset(342, 228)
+		E.premium.Size = UDim2.new(0, 210, 0, 76)
+		E.features.Position = UDim2.fromOffset(0, 316)
+		E.features.Size = UDim2.new(1, 0, 0, 90)
+	end
+
+	-- Кнопки навигации
+	for _, item in pairs(navItems) do
+		if portrait then
+			item.Button.Size = UDim2.fromOffset(118, 34)
+			item.Icon.Visible = false
+			item.Label.Position = UDim2.new(0, 0, 0, 0)
+			item.Label.Size = UDim2.new(1, 0, 1, 0)
+			item.Label.TextXAlignment = Enum.TextXAlignment.Center
+			if item.Badge then
+				item.Badge.Visible = false
+			end
+		else
+			item.Button.Size = UDim2.new(1, 0, 0, 40)
+			item.Icon.Visible = true
+			item.Label.Position = UDim2.new(0, 42, 0, 0)
+			item.Label.Size = UDim2.new(1, item.Badge and -124 or -56, 1, 0)
+			item.Label.TextXAlignment = Enum.TextXAlignment.Left
+			if item.Badge then
+				item.Badge.Visible = true
+			end
+		end
+	end
+
+	-- Возможности: две колонки (ПК) или один столбик (телефон)
+	local featH = portrait and 136 or 90
+	for i, feat in ipairs(E.feats) do
+		local cs, row = 0, i - 1
+		if not portrait then
+			cs = ((i - 1) % 2 == 0) and 0 or 0.5
+			row = math.floor((i - 1) / 2)
+		end
+		local y = 38 + row * 24
+		feat.Dot.Position = UDim2.new(cs, 14, 0, y + 6)
+		feat.Text.Position = UDim2.new(cs, 30, 0, y)
+		feat.Text.Size = portrait and UDim2.new(1, -44, 0, 20) or UDim2.new(0.5, -40, 0, 20)
+	end
+	E.features.Size = UDim2.new(1, 0, 0, featH)
+end
+
 --==================== LOGIC ====================
 showPage = function(name)
 	currentPage = name
@@ -752,7 +842,7 @@ showPage = function(name)
 end
 showPage("Home")
 
--- Восстановление окна после сворачивания
+-- Кнопка восстановления (после сворачивания)
 local restoreBtn = new("TextButton", {
 	Name = "Restore",
 	Text = "HISANNO",
@@ -775,12 +865,12 @@ local function setMenuVisible(state)
 	restoreBtn.Visible = not state
 end
 
-btnMin.MouseButton1Click:Connect(function()
+track(btnMin.MouseButton1Click:Connect(function()
 	setMenuVisible(false)
-end)
-restoreBtn.MouseButton1Click:Connect(function()
+end))
+track(restoreBtn.MouseButton1Click:Connect(function()
 	setMenuVisible(true)
-end)
+end))
 
 local function unload()
 	for _, conn in ipairs(connections) do
@@ -788,24 +878,24 @@ local function unload()
 	end
 	gui:Destroy()
 end
-btnClose.MouseButton1Click:Connect(unload)
+track(btnClose.MouseButton1Click:Connect(unload))
 
--- Перетаскивание окна за верхнюю панель
+-- Перетаскивание окна за верхнюю панель (мышь и касание)
 local dragging = false
 local dragStart, startPos
 
-topbar.InputBegan:Connect(function(input)
+track(topbar.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		dragging = true
 		dragStart = input.Position
 		startPos = window.Position
-		input.Changed:Connect(function()
+		track(input.Changed:Connect(function()
 			if input.UserInputState == Enum.UserInputState.End then
 				dragging = false
 			end
-		end)
+		end))
 	end
-end)
+end))
 
 track(UserInputService.InputChanged:Connect(function(input)
 	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
@@ -819,7 +909,7 @@ track(UserInputService.InputChanged:Connect(function(input)
 	end
 end))
 
--- Показать / скрыть клавишей
+-- Показать / скрыть клавишей (на ПК)
 track(UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -828,3 +918,18 @@ track(UserInputService.InputBegan:Connect(function(input, processed)
 		setMenuVisible(not window.Visible)
 	end
 end))
+
+-- Пересчёт размеров при повороте экрана и смене камеры
+local camConn
+local function bindCamera()
+	if camConn then
+		camConn:Disconnect()
+	end
+	local cam = Workspace.CurrentCamera
+	if cam then
+		camConn = track(cam:GetPropertyChangedSignal("ViewportSize"):Connect(applyLayout))
+	end
+	applyLayout()
+end
+track(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera))
+bindCamera()
