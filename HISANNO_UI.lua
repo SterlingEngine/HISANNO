@@ -19,6 +19,12 @@ local CONFIG = {
 
 	PlaceName = nil, -- nil = название плейса Roblox подставится автоматически
 
+	-- Картинки: "github" — скачиваются из папки assets/ этой ветки и сохраняются через writefile.
+	-- Если экзекутор этого не умеет, используются ID Roblox ниже.
+	ImageSource = "github",
+	GithubRawBase = "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/b54cd83a-hisanno/assets/",
+	ImageFiles = { Logo = "logo.png", Banner = "banner.png", Avatar = "avatar.png" },
+
 	-- ID картинок (rbxassetid://...). Если картинка не грузится — видна текстовая подпись.
 	LogoImage = "rbxassetid://107134074743039",
 	BannerImage = "rbxassetid://88496977106953",
@@ -169,6 +175,51 @@ local function getGuiParent()
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
 
+-- Загрузка картинок: GitHub -> файл в папке экзекутора -> getcustomasset
+local function fetchImage(fileName)
+	if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or typeof(getcustomasset) ~= "function" then
+		return nil
+	end
+	local path = "HISANNO/" .. fileName
+	local ok, asset = pcall(function()
+		if typeof(makefolder) == "function" and typeof(isfolder) == "function" and not isfolder("HISANNO") then
+			makefolder("HISANNO")
+		end
+		if not isfile(path) then
+			local data = game:HttpGet(CONFIG.GithubRawBase .. fileName)
+			-- Сохраняем только настоящие PNG (защита от ответа 404 в виде текста)
+			if string.sub(data, 1, 4) ~= "\137PNG" then
+				error("not a png")
+			end
+			writefile(path, data)
+		end
+		return getcustomasset(path)
+	end)
+	if ok and typeof(asset) == "string" then
+		return asset
+	end
+	return nil
+end
+
+local function resolveImage(fileName, robloxId)
+	if CONFIG.ImageSource == "github" then
+		local url = fetchImage(fileName)
+		if url then
+			return url
+		end
+	end
+	if hasImage(robloxId) then
+		return robloxId
+	end
+	return nil
+end
+
+local IMG = {
+	Logo = resolveImage(CONFIG.ImageFiles.Logo, CONFIG.LogoImage),
+	Banner = resolveImage(CONFIG.ImageFiles.Banner, CONFIG.BannerImage),
+	Avatar = resolveImage(CONFIG.ImageFiles.Avatar, CONFIG.AvatarImage),
+}
+
 --==================== GUI ====================
 local guiParent = getGuiParent()
 local old = guiParent:FindFirstChild("HISANNO_UI")
@@ -240,8 +291,8 @@ text("HISANNO", {
 	TextXAlignment = Enum.TextXAlignment.Center,
 	Parent = logoHolder,
 })
-if hasImage(CONFIG.LogoImage) then
-	image(CONFIG.LogoImage, { Size = UDim2.fromScale(1, 1), Parent = logoHolder })
+if IMG.Logo then
+	image(IMG.Logo, { Size = UDim2.fromScale(1, 1), Parent = logoHolder })
 end
 
 -- Название плейса Roblox
@@ -384,8 +435,8 @@ text("HISANNO", {
 	TextXAlignment = Enum.TextXAlignment.Center,
 	Parent = footBox,
 })
-if hasImage(CONFIG.BannerImage) then
-	image(CONFIG.BannerImage, {
+if IMG.Banner then
+	image(IMG.Banner, {
 		Size = UDim2.fromScale(1, 1),
 		ScaleType = Enum.ScaleType.Crop,
 		Parent = footBox,
@@ -485,8 +536,8 @@ text("HISANNO", {
 	TextXAlignment = Enum.TextXAlignment.Center,
 	Parent = E.hero,
 })
-if hasImage(CONFIG.BannerImage) then
-	image(CONFIG.BannerImage, {
+if IMG.Banner then
+	image(IMG.Banner, {
 		Size = UDim2.fromScale(1, 1),
 		ScaleType = Enum.ScaleType.Crop,
 		Parent = E.hero,
@@ -589,8 +640,8 @@ text("H", {
 	TextXAlignment = Enum.TextXAlignment.Center,
 	Parent = avatar,
 })
-if hasImage(CONFIG.AvatarImage) then
-	image(CONFIG.AvatarImage, {
+if IMG.Avatar then
+	image(IMG.Avatar, {
 		Size = UDim2.new(1, -8, 1, -8),
 		Position = UDim2.fromOffset(4, 4),
 		Parent = avatar,
