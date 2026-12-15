@@ -46,7 +46,7 @@ local function srvRun (mode)
 end
 v676 ["Server"] = function (srvFrame)
   local srvRoot = v70 ("Frame", {Name = "ServerRoot", Size = UDim2 .fromScale (1, 1), BackgroundColor3 = v17 .BG, BorderSizePixel = 0, Parent = srvFrame})
-  local srvScroll = v70 ("ScrollingFrame", {Name = "Inner", Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2 .new (0, 0, 0, 340), ScrollingBarThickness = 4, Parent = srvRoot})
+  local srvScroll = v70 ("ScrollingFrame", {Name = "Inner", Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2 .new (0, 0, 0, 340), ScrollBarThickness = 4, Parent = srvRoot})
   v70 ("UIListLayout", {Padding = UDim .new (0, 8), SortOrder = Enum .SortOrder .LayoutOrder, Parent = srvScroll})
   local c1, h1 = v687 (srvScroll, "Small Server", "Smallest live servers - teleport right away.", 1, 62)
   v142 (h1, srvRead ("small"), function (on) srvSave ("small", on) if on then srvState .small = false srvRun ("small") end end)
