@@ -228,17 +228,21 @@ end
 
 local function vR10Cutscene ()
   pcall (function ()
-    local vOld = v219 :FindFirstChild ("HISANNO_Cutscene")
-    if vOld then vOld :Destroy () end
+    local vPg = v185 ()
+    local vOld1 = vPg :FindFirstChild ("HISANNO_CutsceneGui")
+    if vOld1 then vOld1 :Destroy () end
+    local vOld2 = v219 :FindFirstChild ("HISANNO_Cutscene")
+    if vOld2 then vOld2 :Destroy () end
   end)
-  local vScr = v70 ("Frame", {Name = "HISANNO_Cutscene", Size = UDim2 .fromScale (1, 1), BackgroundColor3 = Color3 .fromRGB (6, 5, 12), BorderSizePixel = 0, ZIndex = 60, Parent = v219})
+  local vGui = v70 ("ScreenGui", {Name = "HISANNO_CutsceneGui", ResetOnSpawn = false, ZIndexBehavior = Enum .ZIndexBehavior .Sibling, IgnoreGuiInset = true, DisplayOrder = 10000, Parent = v185 ()})
+  local vScr = v70 ("Frame", {Name = "HISANNO_Cutscene", Size = UDim2 .fromScale (1, 1), BackgroundColor3 = Color3 .fromRGB (6, 5, 12), BorderSizePixel = 0, ZIndex = 60, Parent = vGui})
   v70 ("ImageLabel", {Name = "CutBg", BackgroundTransparency = 1, Size = UDim2 .fromScale (1, 1), Image = v180f ("cutscene.png", nil) or "", ScaleType = Enum .ScaleType .Crop, ZIndex = 60, Parent = vScr})
   local vRow = v70 ("Frame", {Name = "CutRow", BackgroundTransparency = 1, Size = UDim2 .fromScale (1, 1), ZIndex = 61, Parent = vScr})
   v70 ("UIListLayout", {FillDirection = Enum .FillDirection .Horizontal, HorizontalAlignment = Enum .HorizontalAlignment .Center, VerticalAlignment = Enum .VerticalAlignment .Center, Padding = UDim .new (0, 4), SortOrder = Enum .SortOrder .LayoutOrder, Parent = vRow})
   local vLabs = {}
   local vLetters = {"H", "I", "S", "A", "N", "N", "O"}
   for vI, vCh in ipairs (vLetters) do
-    local vL = v88 (vCh, {Name = "Cut" .. vCh, Size = UDim2 .fromOffset (96, 120), Font = v23 .Black, TextScaled = true, TextColor3 = Color3 .fromRGB (255, 255, 255), TextStrokeColor3 = Color3 .fromRGB (8, 6, 14), TextStrokeTransparency = 0.35, TextTransparency = 1, TextXAlignment = Enum .TextXAlignment .Center, LayoutOrder = vI, ZIndex = 62, Parent = vRow})
+    local vL = v88 (vCh, {Name = "Cut" .. vCh, Size = UDim2 .new (1 / 7, -6, 0.26, 0), Font = v23 .Black, TextScaled = true, TextColor3 = Color3 .fromRGB (255, 255, 255), TextStrokeColor3 = Color3 .fromRGB (8, 6, 14), TextStrokeTransparency = 0.35, TextTransparency = 1, TextXAlignment = Enum .TextXAlignment .Center, LayoutOrder = vI, ZIndex = 62, Parent = vRow})
     vLabs [# vLabs + 1] = vL
   end
   task .spawn (function ()
@@ -261,7 +265,7 @@ local function vR10Cutscene ()
       end
       task .wait (0.07)
     end
-    pcall (function () vScr :Destroy () end)
+    pcall (function () vGui :Destroy () end)
   end)
 end
 
@@ -345,7 +349,7 @@ task .spawn (function () local vCsOk, vCsErr = pcall (vR10Cutscene) if not vCsOk
 v676 [_D ("57696e646f7773")] = function (vWp)
   local vWroot = v70 (_D ("4672616d65"), {Name = _D ("57696e646f7773526f6f74"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, Parent = vWp})
   local vWlist = v70 (_D ("5363726f6c6c696e674672616d65"), {Name = _D ("4c697374"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = v17 .Accent, CanvasSize = UDim2 .new (0, 0, 0, 0), AutomaticCanvasSize = Enum .AutomaticSize .Y, ScrollingDirection = Enum .ScrollingDirection .Y, Parent = vWroot})
-  v70 (_D ("55494c6973744c61796f74"), {Padding = UDim .new (0, 8), SortOrder = Enum .SortOrder .LayoutOrder, Parent = vWlist})
+  v70 (_D ("55494c6973744c61796f7574"), {Padding = UDim .new (0, 8), SortOrder = Enum .SortOrder .LayoutOrder, Parent = vWlist})
   local vW1, vW1h = v687 (vWlist, "Quick Bar 1", "Speed BOOST and Fly", 1, 62)
   v142 (vW1h, v31 ("quickbar1", false), function (vOn) v45 ("quickbar1", vOn) vQBVis [1] = vOn if vQB1 then vQB1 .Visible = vOn end end)
   local vW2, vW2h = v687 (vWlist, "Quick Bar 2", "Fast Teleport to Craft Machine/Taco Merchant", 2, 62)
@@ -367,7 +371,7 @@ pcall (function ()
       cutNames = function ()
         local vOut = {}
         pcall (function ()
-          for _, vD in ipairs (v219 :GetDescendants ()) do
+          for _, vD in ipairs (v185 () :GetDescendants ()) do
             local vNm = tostring (vD .Name or "")
             if vNm :sub (1, 3) == "Cut" and # vNm == 4 then vOut [# vOut + 1] = vNm end
           end
