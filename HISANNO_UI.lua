@@ -1,4 +1,4 @@
-print("HISANNO | loading...") local _D=function(h)local t={}for i=1,#h,2 do t[#t+1]=string.char(tonumber(h:sub(i,i+1),16))end return table.concat(t)end if typeof (getgenv) == _D("66756e6374696f6e") then local v1, v2 = pcall (getgenv) if v1 and v2 and typeof (v2 .HISANNO_UNLOAD) == _D("66756e6374696f6e") then pcall (v2 .HISANNO_UNLOAD) end end local v3 = game :GetService (_D("506c6179657273")) local v4 = game :GetService (_D("547765656e53657276696365")) local v5 = game :GetService (_D("55736572496e70757453657276696365")) local v6 = game :GetService (_D("4d61726b6574706c61636553657276696365")) local v7 = game :GetService (_D("576f726b7370616365")) local v8 = game :GetService (_D("52756e53657276696365")) local v9 = game :GetService (_D("5265706c69636174656453746f72616765")) local v10 = game :GetService (_D("53746172746572477569")) local v11 = v3 .LocalPlayer local v12 = nil pcall (function () v12 = game :GetService (_D("436f7265477569")) end) local v13 = {Version = _D("322e31322e30"), Plan = _D("46726565"), ToggleKey = Enum .KeyCode .RightShift, PlaceName = nil, Discord = _D("686973616e6e6f78797a"), GitHub = _D("6769746875622e636f6d2f537465726c696e67456e67696e652f484953414e4e4f"), Staff = {[_D("7261737465723232383238")] = _D("4f574e4552"), [_D("7370696b655f626f73733333")] = _D("41444d494e")}, ImageSource = _D("676974687562"), GithubRawBases = {_D("68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f537465726c696e67456e67696e652f484953414e4e4f2f6172656e612f64336362333538652d686973616e6e6f2f6173736574732f"), _D("68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f537465726c696e67456e67696e652f484953414e4e4f2f6172656e612f62353463643833612d686973616e6e6f2f6173736574732f"), _D("68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f537465726c696e67456e67696e652f484953414e4e4f2f6d61696e2f6173736574732f")}, ImageFiles = {Logo = _D("6c6f676f5f76322e706e67"), Banner = _D("62616e6e65722e706e67"), BannerWinter = _D("62616e6e65725f786d61732e706e67"), Avatar = _D("6176617461725f76332e706e67"), Mark = _D("685f6d61726b2e706e67"), PremiumBg = _D("7072656d69756d5f62672e706e67")}, LogoImage = _D("726278617373657469643a2f2f313037313334303734373433303339"), BannerImage = _D("726278617373657469643a2f2f3838343936393737313036393533"), AvatarImage = _D("726278617373657469643a2f2f3738373639323030313737353738"), NavIcons = {[_D("486f6d65")] = _D("69636f6e5f686f6d652e706e67"), [_D("41646d696e204162757365")] = _D("69636f6e5f736869656c642e706e67"), [_D("486973616e6e6f204149")] = _D("69636f6e5f61692e706e67"), [_D("437573746f6d")] = _D("69636f6e5f63726f776e2e706e67"), [_D("4d697363")] = _D("69636f6e5f6c61796572732e706e67"), [_D("536572766572")] = _D("69636f6e5f7365727665722e706e67"), [_D("53657474696e6773")] = _D("69636f6e5f676561722e706e67")}, News = {{Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e31322e30"), Text = _D("517569636b20426172732c20416e7469204375747363656e652c20484953414e4e4f20696e74726f2073706c6173682c204578636c7573697665206261646765732e")},{Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e392e30"), Text = _D("53657276657220746162207769746820536d616c6c2f486f702f4e6f726d616c2074656c65706f7274732c207175616c697479207368696d6d6572732c204368726973746d6173206465636f722c207374726f6e67657220554c545241204d4f44452e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e382e30"), Text = _D("467265652043616d6572612066697820706c757320554c545241204d4f4445202d20656666656374732c20746578747572657320616e6420706172742047554973207374726970706564206c6976652e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e372e30"), Text = _D("42696767657220666c6f77696e67206f76657268656164207461672c204f574e45522f41444d494e207469746c657320616e64206c697665204d69736320746f6f6c732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e362e31"), Text = _D("546578742d6f6e6c79206f76657268656164207461672c2041646d696e207469746c657320616e642061206c697665205072656d69756d20706167652e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e362e30"), Text = _D("57696e746572207468656d652c206f766572686561642074616720616e64206c6976652041646d696e20416275736520746f6f6c732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("41646d696e204162757365206973206c697665"), Text = _D("436f646520536e697065722c204175746f205461636f20616e64204175746f20467573652077697468206372657363656e74206d6f6f6e2073776974636865732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("4f7665726865616420746167"), Text = _D("446973636f7264206368616e6e656c2061626f766520796f757220686561642c206e69636b6e616d652062656c6f772c20616e696d6174656420636f6c6f72732077697468205072656d69756d2e")}, {Date = _D("4465632031342c2032303236"), Title = _D("57696e746572207468656d65"), Text = _D("466c697020746865206d656e7520696e746f206120736e6f777920686f6c69646179206c6f6f6b2066726f6d2053657474696e67732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("436c65616e6572206d656e75"), Text = _D("4e6577207479706f6772617068792c2063616c6d657220636f6c6f72732c207469646965722063617264732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("5461627320696e2070726f6772657373"), Text = _D("45766572792073656374696f6e206973206265696e672072656275696c7420666f722072656c656173652e")}, {Date = _D("4465632031302c2032303236"), Title = _D("56657273696f6e20312e302e30"), Text = _D("467265736820696e7465726661636520616e6420737461626c6520706572666f726d616e63652e")}, {Date = _D("4465632030352c2032303236"), Title = _D("4d6f62696c65206c61796f7574"), Text = _D("506f7274726169742073637265656e7320676574206120646564696361746564206c61796f75742e")}, {Date = _D("4465632030312c2032303236"), Title = _D("484953414e4e4f"), Text = _D("4f6e652068756220666f7220746f6f6c732c206e65777320616e6420757064617465732e")}}, Features = {_D("5072656d69756d20696e74657266616365"), _D("506f77657266756c20746f6f6c73"), _D("526567756c61722075706461746573"), _D("576f726b73206f6e2070686f6e652c207461626c657420616e64205043")}} do local v14, v15 = false, nil if typeof (getgenv) == _D("66756e6374696f6e") then v14, v15 = pcall (getgenv) end if v14 and v15 then if typeof (v15 .HISANNO_DISCORD) == _D("737472696e67") and v15 .HISANNO_DISCORD ~= _D("") then v13 .Discord = v15 .HISANNO_DISCORD end if typeof (v15 .HISANNO_GITHUB) == _D("737472696e67") and v15 .HISANNO_GITHUB ~= _D("") then v13 .GitHub = v15 .HISANNO_GITHUB end if typeof (v15 .HISANNO_RAW) == _D("737472696e67") and v15 .HISANNO_RAW ~= _D("") then v13 .GithubRawBases = {v15 .HISANNO_RAW} end end end local v16 = {_D("486f6d65"), _D("41646d696e204162757365"), _D("486973616e6e6f204149"), _D("437573746f6d"), _D("4d697363"), _D("57696e646f7773"), _D("536572766572"), _D("436f6e736f6c65"), _D("53657474696e6773")} local v17 = {BG = Color3 .fromRGB (14, 15, 20), Panel = Color3 .fromRGB (25, 26, 34), Panel2 = Color3 .fromRGB (36, 38, 47), Panel3 = Color3 .fromRGB (48, 51, 62), Accent = Color3 .fromRGB (150, 98, 252), Accent2 = Color3 .fromRGB (232, 220, 255), Text = Color3 .fromRGB (248, 247, 252), Muted = Color3 .fromRGB (188, 194, 210), Dim = Color3 .fromRGB (150, 157, 174), Green = Color3 .fromRGB (84, 222, 136), Red = Color3 .fromRGB (236, 84, 84), Edge = Color3 .fromRGB (120, 92, 190), OnAccent = Color3 .fromRGB (16, 12, 26)} local v18 = {W = 780, H = 480, SIDE = 220, TOP = 46} local v19 = {W = 440, H = 800, TOP = 46, NAV = 44} local v20 = 14 local v21 = 8 local v22 = {Mega = 24, H1 = 18, H3 = 14, Body = 13, Small = 12, Caption = 11, Badge = 10} local v23 = {Black = Enum .Font .GothamBlack, Bold = Enum .Font .GothamBold, Medium = Enum .Font .GothamMedium} local v24 = TweenInfo .new (0.22, Enum .EasingStyle .Quint, Enum .EasingDirection .Out) local v25 = TweenInfo .new (0.14, Enum .EasingStyle .Quad, Enum .EasingDirection .Out) local v26 = _D("484953414e4e4f2f73657474696e67732e747874") local v27 = {} local function v28 () if typeof (readfile) ~= _D("66756e6374696f6e") or typeof (isfile) ~= _D("66756e6374696f6e") then return end pcall (function () if not isfile (v26) then return end for v29, v30 in string .gmatch (readfile (v26), _D("285b25775f5d2b293d285b5e3b0a5d2b29")) do v27 [v29] = v30 end end) end local function v31 (v32, v33) local v34 = v27 [v32] if v34 == nil then return v33 end return v34 == _D("74727565") or v34 == _D("31") end v28 () local function v35 () if typeof (writefile) ~= _D("66756e6374696f6e") then return end pcall (function () if typeof (makefolder) == _D("66756e6374696f6e") and typeof (isfolder) == _D("66756e6374696f6e") and not isfolder (_D("484953414e4e4f")) then makefolder (_D("484953414e4e4f")) end local v36 = {} for v37 in pairs (v27) do v36 [# v36 + 1] = tostring (v37) end table .sort (v36) local v38 = {} for v39, v40 in ipairs (v36) do local v41 = v27 [v40] if v41 ~= nil then v38 [# v38 + 1] = v40 .. _D("3d") .. tostring (v41) end end writefile (v26, table .concat (v38, _D("3b"))) end) end local function v42 (v43, v44) v27 [v43] = v44 v35 () end local function v45 (v46, v47) v42 (v46, v47 and _D("74727565") or _D("66616c7365")) end local v48 = {dark = {colors = {BG = Color3 .fromRGB (14, 15, 20), Panel = Color3 .fromRGB (25, 26, 34), Panel2 = Color3 .fromRGB (36, 38, 47), Panel3 = Color3 .fromRGB (48, 51, 62), Accent = Color3 .fromRGB (150, 98, 252), Accent2 = Color3 .fromRGB (232, 220, 255), Text = Color3 .fromRGB (248, 247, 252), Muted = Color3 .fromRGB (188, 194, 210), Dim = Color3 .fromRGB (150, 157, 174), Green = Color3 .fromRGB (84, 222, 136), Red = Color3 .fromRGB (236, 84, 84), Edge = Color3 .fromRGB (120, 92, 190), OnAccent = Color3 .fromRGB (16, 12, 26)}, extras = {gradBottom = Color3 .fromRGB (214, 214, 226), shineMid = Color3 .fromRGB (226, 196, 255), premiumShade = Color3 .fromRGB (12, 8, 20)}}, winter = {colors = {BG = Color3 .fromRGB (10, 12, 24), Panel = Color3 .fromRGB (19, 22, 40), Panel2 = Color3 .fromRGB (28, 33, 56), Panel3 = Color3 .fromRGB (40, 48, 78), Accent = Color3 .fromRGB (110, 160, 255), Accent2 = Color3 .fromRGB (212, 232, 255), Text = Color3 .fromRGB (244, 248, 255), Muted = Color3 .fromRGB (180, 196, 222), Dim = Color3 .fromRGB (138, 152, 180), Green = Color3 .fromRGB (84, 222, 136), Red = Color3 .fromRGB (238, 92, 92), Edge = Color3 .fromRGB (86, 112, 172), OnAccent = Color3 .fromRGB (10, 14, 30)}, extras = {gradBottom = Color3 .fromRGB (200, 220, 244), shineMid = Color3 .fromRGB (176, 214, 255), premiumShade = Color3 .fromRGB (8, 10, 24)}}} local v49 = _D("6461726b") if false and v27 .theme == _D("77696e746572") and (v31 (_D ("7072656d69756d"), false) or v13 .Plan == _D ("5072656d69756d") or (v13 .Staff or {}) [tostring (v11 and v11 .Name or _D ("")):lower ()] or (v13 .Staff or {}) [tostring (v11 and v11 .DisplayName or _D ("")):lower ()]) then v49 = _D("77696e746572") for v50, v51 in pairs (v48 .winter .colors) do v17 [v50] = v51 end end local function v52 (v53) if v53 >= 1000000000000 then return string .format (_D("256754"), v53 / 1000000000000) end if v53 >= 1000000000 then return string .format (_D("256742"), v53 / 1000000000) end if v53 >= 1000000 then return string .format (_D("25674d"), v53 / 1000000) end if v53 >= 1000 then return string .format (_D("25674b"), v53 / 1000) end return string .format (_D("2567"), v53) end local function v54 () local v55 = v13 .Staff or {} local v56 = tostring (v11 and v11 .Name or _D("")) :lower () local v57 = tostring (v11 and v11 .DisplayName or _D("")) :lower () return v55 [v56] or v55 [v57] end local function v58 () if v54 () then return true end if v31 (_D("7072656d69756d"), v13 .Plan == _D("5072656d69756d")) then return true end if v13 .Plan == _D("5072656d69756d") then return true end if typeof (getgenv) == _D("66756e6374696f6e") then local v59, v60 = pcall (getgenv) if v59 and v60 and v60 .HISANNO_PREMIUM then return true end end return false end local function v61 () local v62 = v27 .scale or _D("4175746f") if v62 == _D("383525") then return 0.85 end if v62 == _D("31313525") then return 1.15 end if v62 == _D("31303025") then return 1 end return 1 end local v63 = {{_D("52696768745368696674"), Enum .KeyCode .RightShift}, {_D("5269676874436f6e74726f6c"), Enum .KeyCode .RightControl}, {_D("496e73657274"), Enum .KeyCode .Insert}, {_D("4d"), Enum .KeyCode .M}, {_D("4b"), Enum .KeyCode .K}} local v64 = v27 .toggle or _D("52696768745368696674") local v65 = v13 .ToggleKey for v66, v67 in ipairs (v63) do if v67 [1] == v64 then v65 = v67 [2] end end local function v68 (v69) return typeof (v69) == _D("737472696e67") and v69 ~= _D("") and v69 ~= _D("726278617373657469643a2f2f30") end local function v70 (v71, v72, v73) local v74 = Instance .new (v71) local v75 = nil for v76, v77 in pairs (v72 or {}) do if v76 == _D("506172656e74") then v75 = v77 else v74 [v76] = v77 end end for v78, v79 in ipairs (v73 or {}) do v79 .Parent = v74 end if v75 then v74 .Parent = v75 end return v74 end local function v80 (v81, v82) return v70 (_D("5549436f726e6572"), {CornerRadius = UDim .new (0, v81), Parent = v82}) end local function v83 (v84, v85, v86, v87) return v70 (_D("55495374726f6b65"), {Color = v84, Thickness = v85 or 1, Transparency = v86 or 0, ApplyStrokeMode = Enum .ApplyStrokeMode .Border, Parent = v87}) end local function v88 (v89, v90) local v91 = {BackgroundTransparency = 1, BorderSizePixel = 0, Font = v23 .Medium, TextColor3 = v17 .Text, TextSize = v22 .Body, TextXAlignment = Enum .TextXAlignment .Left, TextYAlignment = Enum .TextYAlignment .Center, TextTruncate = Enum .TextTruncate .AtEnd, RichText = false, Text = v89} for v92, v93 in pairs (v90 or {}) do v91 [v92] = v93 end return v70 (_D("546578744c6162656c"), v91) end local function v94 (v95, v96) local v97 = {BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum .ScaleType .Fit, Image = v95} for v98, v99 in pairs (v96 or {}) do v97 [v98] = v99 end return v70 (_D("496d6167654c6162656c"), v97) end local function v100 (v101, v102, v103) v70 (_D("55494772616469656e74"), {Color = ColorSequence .new (v102 or Color3 .fromRGB (255, 255, 255), v103 or Color3 .fromRGB (198, 198, 210)), Rotation = 90, Parent = v101,}) end local function v104 (v105, v106) local v107 = {BackgroundColor3 = v17 .Panel, BorderSizePixel = 0} for v108, v109 in pairs (v105 or {}) do v107 [v108] = v109 end local v110 = v70 (_D("4672616d65"), v107) v80 (v106 or 12, v110) v83 (v17 .Edge, 1, 0.72, v110) v100 (v110, Color3 .fromRGB (255, 255, 255), Color3 .fromRGB (214, 214, 226)) return v110 end local function v111 (v112, v113, v114) local v115 = v4 :Create (v112, v113, v114) v115 :Play () return v115 end local v116 = TweenInfo .new (2.4, Enum .EasingStyle .Linear, Enum .EasingDirection .InOut, - 1, false) local v117 = TweenInfo .new (1.4, Enum .EasingStyle .Sine, Enum .EasingDirection .InOut, - 1, true) local v118 = {} local function v119 (v120) local v121 = v70 (_D("55494772616469656e74"), {Color = ColorSequence .new ({ColorSequenceKeypoint .new (0, v17 .Accent), ColorSequenceKeypoint .new (0.5, Color3 .fromRGB (226, 196, 255)), ColorSequenceKeypoint .new (1, v17 .Accent)}), Offset = Vector2 .new (- 1, 0), Parent = v120}) local v122 = v111 (v121, v116, {Offset = Vector2 .new (1, 0)}) local v123 = v70 (_D("55495363616c65"), {Scale = 1, Parent = v120}) local v124 = v111 (v123, v117, {Scale = 1.06}) v118 [# v118 + 1] = {v122, v124} if not v31 (_D("7368696e65"), true) then pcall (function () v122 :Pause () end) pcall (function () v124 :Pause () end) end end local function v125 (v126, v127, v128, v129, v130, v131, v132) local v133 = v70 (_D("4672616d65"), {Position = UDim2 .fromOffset (v127, v128), Size = UDim2 .fromOffset (v129, v129), BackgroundTransparency = 1, ZIndex = v131 or 5, Parent = v126}) local v134 = math .max (2, math .floor (v129 * 0.22)) local v135 = {} local v136 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0.5, 0.5), Position = UDim2 .fromScale (0.5, 0.5), Size = UDim2 .fromOffset (v134, v129), BackgroundColor3 = v130, BackgroundTransparency = v132 or 0, BorderSizePixel = 0, ZIndex = v131 or 5, Parent = v133}) v80 (9, v136) v135 [# v135 + 1] = v136 local v137 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0.5, 0.5), Position = UDim2 .fromScale (0.5, 0.5), Size = UDim2 .fromOffset (v129, v134), BackgroundColor3 = v130, BackgroundTransparency = v132 or 0, BorderSizePixel = 0, ZIndex = v131 or 5, Parent = v133}) v80 (9, v137) v135 [# v135 + 1] = v137 local v138 = math .max (3, math .floor (v129 * 0.42)) local v139 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0.5, 0.5), Position = UDim2 .fromScale (0.5, 0.5), Size = UDim2 .fromOffset (v138, v138), BackgroundColor3 = v130, BackgroundTransparency = v132 or 0, BorderSizePixel = 0, Rotation = 45, ZIndex = v131 or 5, Parent = v133}) v80 (2, v139) v135 [# v135 + 1] = v139 return v135 end local v140 = {TrackOn = Color3 .fromRGB (236, 236, 244), TrackOff = Color3 .fromRGB (28, 28, 34), MoonOn = Color3 .fromRGB (16, 16, 20), MoonOff = Color3 .fromRGB (228, 228, 238)} local v141 = TweenInfo .new (0.22, Enum .EasingStyle .Quart, Enum .EasingDirection .Out) local vSwList = {} local v180f local function v142 (v143, v144, v145, v146) local v147 = v144 == true local v148 = v70 (_D("54657874427574746f6e"), {Text = _D(""), AutoButtonColor = false, AnchorPoint = Vector2 .new (1, 0.5), Position = UDim2 .new (1, - 16, 0.5, 0), Size = UDim2 .fromOffset (52, 26), BackgroundColor3 = v147 and v140 .TrackOn or v140 .TrackOff, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 4, Parent = v143}) for v149, v150 in pairs (v146 or {}) do v148 [v149] = v150 end v80 (13, v148) local v151 = v83 (Color3 .fromRGB (255, 255, 255), 1, v147 and 0.25 or 0.72, v148) local v152 = v125 (v148, 9, 8, 9, v140 .MoonOn, 5, v147 and 0.15 or 1) local v153 = v125 (v148, 32, 8, 9, v140 .MoonOff, 5, v147 and 1 or 0.35) local v154 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0, 0.5), Position = UDim2 .new (0, v147 and 29 or 4, 0.5, 0), Size = UDim2 .fromOffset (19, 19), Rotation = v147 and - 18 or 12, BackgroundTransparency = 1, ZIndex = 6, Parent = v148}) local v155 = v70 (_D("4672616d65"), {Position = UDim2 .fromScale (0, 0), Size = UDim2 .fromScale (1, 1), BackgroundColor3 = v147 and v140 .MoonOn or v140 .MoonOff, BorderSizePixel = 0, ZIndex = 6, Parent = v154}) v80 (99, v155) local v156 = v70 (_D("4672616d65"), {Position = UDim2 .fromOffset (6, - 3), Size = UDim2 .fromOffset (16, 16), BackgroundColor3 = v147 and v140 .TrackOn or v140 .TrackOff, BorderSizePixel = 0, ZIndex = 7, Parent = v154}) v80 (99, v156) local v155x = v70 ("ImageLabel", {BackgroundTransparency = 1, Size = UDim2 .fromScale (1, 1), Image = v180f ("snowflake.png", nil), ImageColor3 = v147 and Color3 .fromRGB (255, 255, 255) or Color3 .fromRGB (140, 180, 255), ZIndex = 7, Parent = v154})
+print("HISANNO | loading...") local _D=function(h)local t={}for i=1,#h,2 do t[#t+1]=string.char(tonumber(h:sub(i,i+1),16))end return table.concat(t)end if typeof (getgenv) == _D("66756e6374696f6e") then local v1, v2 = pcall (getgenv) if v1 and v2 and typeof (v2 .HISANNO_UNLOAD) == _D("66756e6374696f6e") then pcall (v2 .HISANNO_UNLOAD) end end local v3 = game :GetService (_D("506c6179657273")) local v4 = game :GetService (_D("547765656e53657276696365")) local v5 = game :GetService (_D("55736572496e70757453657276696365")) local v6 = game :GetService (_D("4d61726b6574706c61636553657276696365")) local v7 = game :GetService (_D("576f726b7370616365")) local v8 = game :GetService (_D("52756e53657276696365")) local v9 = game :GetService (_D("5265706c69636174656453746f72616765")) local v10 = game :GetService (_D("53746172746572477569")) local v11 = v3 .LocalPlayer local v12 = nil pcall (function () v12 = game :GetService (_D("436f7265477569")) end) local v13 = {Version = _D("322e31332e30"), Plan = _D("46726565"), ToggleKey = Enum .KeyCode .RightShift, PlaceName = nil, Discord = _D("686973616e6e6f78797a"), GitHub = _D("6769746875622e636f6d2f537465726c696e67456e67696e652f484953414e4e4f"), Staff = {[_D("7261737465723232383238")] = _D("4f574e4552"), [_D("7370696b655f626f73733333")] = _D("41444d494e")}, ImageSource = _D("676974687562"), GithubRawBases = {_D("68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f537465726c696e67456e67696e652f484953414e4e4f2f6172656e612f64336362333538652d686973616e6e6f2f6173736574732f"), _D("68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f537465726c696e67456e67696e652f484953414e4e4f2f6172656e612f62353463643833612d686973616e6e6f2f6173736574732f"), _D("68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f537465726c696e67456e67696e652f484953414e4e4f2f6d61696e2f6173736574732f")}, ImageFiles = {Logo = _D("6c6f676f5f76322e706e67"), Banner = _D("62616e6e65722e706e67"), BannerWinter = _D("62616e6e65725f786d61732e706e67"), Avatar = _D("6176617461725f76332e706e67"), Mark = _D("685f6d61726b2e706e67"), PremiumBg = _D("7072656d69756d5f62672e706e67")}, LogoImage = _D("726278617373657469643a2f2f313037313334303734373433303339"), BannerImage = _D("726278617373657469643a2f2f3838343936393737313036393533"), AvatarImage = _D("726278617373657469643a2f2f3738373639323030313737353738"), NavIcons = {[_D("486f6d65")] = _D("69636f6e5f686f6d652e706e67"), [_D("41646d696e204162757365")] = _D("69636f6e5f736869656c642e706e67"), [_D("486973616e6e6f204149")] = _D("69636f6e5f61692e706e67"), [_D("437573746f6d")] = _D("69636f6e5f63726f776e2e706e67"), [_D("4d697363")] = _D("69636f6e5f6c61796572732e706e67"), [_D("536572766572")] = _D("69636f6e5f7365727665722e706e67"), [_D("53657474696e6773")] = _D("69636f6e5f676561722e706e67")}, News = {{Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e31332e30"), Text = _D("484953414e4e4f20414920636f6d70616e696f6e3a20636861742c2073756d6d6f6e2c2077616c6b20616e642074616c6b2e20517569636b2042617220706c6163656d656e742066697865732c205461636f2073686f702074656c65706f72742e")},{Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e31322e30"), Text = _D("517569636b20426172732c20416e7469204375747363656e652c20484953414e4e4f20696e74726f2073706c6173682c204578636c7573697665206261646765732e")},{Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e392e30"), Text = _D("53657276657220746162207769746820536d616c6c2f486f702f4e6f726d616c2074656c65706f7274732c207175616c697479207368696d6d6572732c204368726973746d6173206465636f722c207374726f6e67657220554c545241204d4f44452e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e382e30"), Text = _D("467265652043616d6572612066697820706c757320554c545241204d4f4445202d20656666656374732c20746578747572657320616e6420706172742047554973207374726970706564206c6976652e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e372e30"), Text = _D("42696767657220666c6f77696e67206f76657268656164207461672c204f574e45522f41444d494e207469746c657320616e64206c697665204d69736320746f6f6c732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e362e31"), Text = _D("546578742d6f6e6c79206f76657268656164207461672c2041646d696e207469746c657320616e642061206c697665205072656d69756d20706167652e")}, {Date = _D("4465632031342c2032303236"), Title = _D("56657273696f6e20322e362e30"), Text = _D("57696e746572207468656d652c206f766572686561642074616720616e64206c6976652041646d696e20416275736520746f6f6c732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("41646d696e204162757365206973206c697665"), Text = _D("436f646520536e697065722c204175746f205461636f20616e64204175746f20467573652077697468206372657363656e74206d6f6f6e2073776974636865732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("4f7665726865616420746167"), Text = _D("446973636f7264206368616e6e656c2061626f766520796f757220686561642c206e69636b6e616d652062656c6f772c20616e696d6174656420636f6c6f72732077697468205072656d69756d2e")}, {Date = _D("4465632031342c2032303236"), Title = _D("57696e746572207468656d65"), Text = _D("466c697020746865206d656e7520696e746f206120736e6f777920686f6c69646179206c6f6f6b2066726f6d2053657474696e67732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("436c65616e6572206d656e75"), Text = _D("4e6577207479706f6772617068792c2063616c6d657220636f6c6f72732c207469646965722063617264732e")}, {Date = _D("4465632031342c2032303236"), Title = _D("5461627320696e2070726f6772657373"), Text = _D("45766572792073656374696f6e206973206265696e672072656275696c7420666f722072656c656173652e")}, {Date = _D("4465632031302c2032303236"), Title = _D("56657273696f6e20312e302e30"), Text = _D("467265736820696e7465726661636520616e6420737461626c6520706572666f726d616e63652e")}, {Date = _D("4465632030352c2032303236"), Title = _D("4d6f62696c65206c61796f7574"), Text = _D("506f7274726169742073637265656e7320676574206120646564696361746564206c61796f75742e")}, {Date = _D("4465632030312c2032303236"), Title = _D("484953414e4e4f"), Text = _D("4f6e652068756220666f7220746f6f6c732c206e65777320616e6420757064617465732e")}}, Features = {_D("5072656d69756d20696e74657266616365"), _D("506f77657266756c20746f6f6c73"), _D("526567756c61722075706461746573"), _D("576f726b73206f6e2070686f6e652c207461626c657420616e64205043")}} do local v14, v15 = false, nil if typeof (getgenv) == _D("66756e6374696f6e") then v14, v15 = pcall (getgenv) end if v14 and v15 then if typeof (v15 .HISANNO_DISCORD) == _D("737472696e67") and v15 .HISANNO_DISCORD ~= _D("") then v13 .Discord = v15 .HISANNO_DISCORD end if typeof (v15 .HISANNO_GITHUB) == _D("737472696e67") and v15 .HISANNO_GITHUB ~= _D("") then v13 .GitHub = v15 .HISANNO_GITHUB end if typeof (v15 .HISANNO_RAW) == _D("737472696e67") and v15 .HISANNO_RAW ~= _D("") then v13 .GithubRawBases = {v15 .HISANNO_RAW} end end end local v16 = {_D("486f6d65"), _D("41646d696e204162757365"), _D("486973616e6e6f204149"), _D("437573746f6d"), _D("4d697363"), _D("57696e646f7773"), _D("536572766572"), _D("436f6e736f6c65"), _D("53657474696e6773")} local v17 = {BG = Color3 .fromRGB (14, 15, 20), Panel = Color3 .fromRGB (25, 26, 34), Panel2 = Color3 .fromRGB (36, 38, 47), Panel3 = Color3 .fromRGB (48, 51, 62), Accent = Color3 .fromRGB (150, 98, 252), Accent2 = Color3 .fromRGB (232, 220, 255), Text = Color3 .fromRGB (248, 247, 252), Muted = Color3 .fromRGB (188, 194, 210), Dim = Color3 .fromRGB (150, 157, 174), Green = Color3 .fromRGB (84, 222, 136), Red = Color3 .fromRGB (236, 84, 84), Edge = Color3 .fromRGB (120, 92, 190), OnAccent = Color3 .fromRGB (16, 12, 26)} local v18 = {W = 780, H = 480, SIDE = 220, TOP = 46} local v19 = {W = 440, H = 800, TOP = 46, NAV = 44} local v20 = 14 local v21 = 8 local v22 = {Mega = 24, H1 = 18, H3 = 14, Body = 13, Small = 12, Caption = 11, Badge = 10} local v23 = {Black = Enum .Font .GothamBlack, Bold = Enum .Font .GothamBold, Medium = Enum .Font .GothamMedium} local v24 = TweenInfo .new (0.22, Enum .EasingStyle .Quint, Enum .EasingDirection .Out) local v25 = TweenInfo .new (0.14, Enum .EasingStyle .Quad, Enum .EasingDirection .Out) local v26 = _D("484953414e4e4f2f73657474696e67732e747874") local v27 = {} local function v28 () if typeof (readfile) ~= _D("66756e6374696f6e") or typeof (isfile) ~= _D("66756e6374696f6e") then return end pcall (function () if not isfile (v26) then return end for v29, v30 in string .gmatch (readfile (v26), _D("285b25775f5d2b293d285b5e3b0a5d2b29")) do v27 [v29] = v30 end end) end local function v31 (v32, v33) local v34 = v27 [v32] if v34 == nil then return v33 end return v34 == _D("74727565") or v34 == _D("31") end v28 () local function v35 () if typeof (writefile) ~= _D("66756e6374696f6e") then return end pcall (function () if typeof (makefolder) == _D("66756e6374696f6e") and typeof (isfolder) == _D("66756e6374696f6e") and not isfolder (_D("484953414e4e4f")) then makefolder (_D("484953414e4e4f")) end local v36 = {} for v37 in pairs (v27) do v36 [# v36 + 1] = tostring (v37) end table .sort (v36) local v38 = {} for v39, v40 in ipairs (v36) do local v41 = v27 [v40] if v41 ~= nil then v38 [# v38 + 1] = v40 .. _D("3d") .. tostring (v41) end end writefile (v26, table .concat (v38, _D("3b"))) end) end local function v42 (v43, v44) v27 [v43] = v44 v35 () end local function v45 (v46, v47) v42 (v46, v47 and _D("74727565") or _D("66616c7365")) end local v48 = {dark = {colors = {BG = Color3 .fromRGB (14, 15, 20), Panel = Color3 .fromRGB (25, 26, 34), Panel2 = Color3 .fromRGB (36, 38, 47), Panel3 = Color3 .fromRGB (48, 51, 62), Accent = Color3 .fromRGB (150, 98, 252), Accent2 = Color3 .fromRGB (232, 220, 255), Text = Color3 .fromRGB (248, 247, 252), Muted = Color3 .fromRGB (188, 194, 210), Dim = Color3 .fromRGB (150, 157, 174), Green = Color3 .fromRGB (84, 222, 136), Red = Color3 .fromRGB (236, 84, 84), Edge = Color3 .fromRGB (120, 92, 190), OnAccent = Color3 .fromRGB (16, 12, 26)}, extras = {gradBottom = Color3 .fromRGB (214, 214, 226), shineMid = Color3 .fromRGB (226, 196, 255), premiumShade = Color3 .fromRGB (12, 8, 20)}}, winter = {colors = {BG = Color3 .fromRGB (10, 12, 24), Panel = Color3 .fromRGB (19, 22, 40), Panel2 = Color3 .fromRGB (28, 33, 56), Panel3 = Color3 .fromRGB (40, 48, 78), Accent = Color3 .fromRGB (110, 160, 255), Accent2 = Color3 .fromRGB (212, 232, 255), Text = Color3 .fromRGB (244, 248, 255), Muted = Color3 .fromRGB (180, 196, 222), Dim = Color3 .fromRGB (138, 152, 180), Green = Color3 .fromRGB (84, 222, 136), Red = Color3 .fromRGB (238, 92, 92), Edge = Color3 .fromRGB (86, 112, 172), OnAccent = Color3 .fromRGB (10, 14, 30)}, extras = {gradBottom = Color3 .fromRGB (200, 220, 244), shineMid = Color3 .fromRGB (176, 214, 255), premiumShade = Color3 .fromRGB (8, 10, 24)}}} local v49 = _D("6461726b") if false and v27 .theme == _D("77696e746572") and (v31 (_D ("7072656d69756d"), false) or v13 .Plan == _D ("5072656d69756d") or (v13 .Staff or {}) [tostring (v11 and v11 .Name or _D ("")):lower ()] or (v13 .Staff or {}) [tostring (v11 and v11 .DisplayName or _D ("")):lower ()]) then v49 = _D("77696e746572") for v50, v51 in pairs (v48 .winter .colors) do v17 [v50] = v51 end end local function v52 (v53) if v53 >= 1000000000000 then return string .format (_D("256754"), v53 / 1000000000000) end if v53 >= 1000000000 then return string .format (_D("256742"), v53 / 1000000000) end if v53 >= 1000000 then return string .format (_D("25674d"), v53 / 1000000) end if v53 >= 1000 then return string .format (_D("25674b"), v53 / 1000) end return string .format (_D("2567"), v53) end local function v54 () local v55 = v13 .Staff or {} local v56 = tostring (v11 and v11 .Name or _D("")) :lower () local v57 = tostring (v11 and v11 .DisplayName or _D("")) :lower () return v55 [v56] or v55 [v57] end local function v58 () if v54 () then return true end if v31 (_D("7072656d69756d"), v13 .Plan == _D("5072656d69756d")) then return true end if v13 .Plan == _D("5072656d69756d") then return true end if typeof (getgenv) == _D("66756e6374696f6e") then local v59, v60 = pcall (getgenv) if v59 and v60 and v60 .HISANNO_PREMIUM then return true end end return false end local function v61 () local v62 = v27 .scale or _D("4175746f") if v62 == _D("383525") then return 0.85 end if v62 == _D("31313525") then return 1.15 end if v62 == _D("31303025") then return 1 end return 1 end local v63 = {{_D("52696768745368696674"), Enum .KeyCode .RightShift}, {_D("5269676874436f6e74726f6c"), Enum .KeyCode .RightControl}, {_D("496e73657274"), Enum .KeyCode .Insert}, {_D("4d"), Enum .KeyCode .M}, {_D("4b"), Enum .KeyCode .K}} local v64 = v27 .toggle or _D("52696768745368696674") local v65 = v13 .ToggleKey for v66, v67 in ipairs (v63) do if v67 [1] == v64 then v65 = v67 [2] end end local function v68 (v69) return typeof (v69) == _D("737472696e67") and v69 ~= _D("") and v69 ~= _D("726278617373657469643a2f2f30") end local function v70 (v71, v72, v73) local v74 = Instance .new (v71) local v75 = nil for v76, v77 in pairs (v72 or {}) do if v76 == _D("506172656e74") then v75 = v77 else v74 [v76] = v77 end end for v78, v79 in ipairs (v73 or {}) do v79 .Parent = v74 end if v75 then v74 .Parent = v75 end return v74 end local function v80 (v81, v82) return v70 (_D("5549436f726e6572"), {CornerRadius = UDim .new (0, v81), Parent = v82}) end local function v83 (v84, v85, v86, v87) return v70 (_D("55495374726f6b65"), {Color = v84, Thickness = v85 or 1, Transparency = v86 or 0, ApplyStrokeMode = Enum .ApplyStrokeMode .Border, Parent = v87}) end local function v88 (v89, v90) local v91 = {BackgroundTransparency = 1, BorderSizePixel = 0, Font = v23 .Medium, TextColor3 = v17 .Text, TextSize = v22 .Body, TextXAlignment = Enum .TextXAlignment .Left, TextYAlignment = Enum .TextYAlignment .Center, TextTruncate = Enum .TextTruncate .AtEnd, RichText = false, Text = v89} for v92, v93 in pairs (v90 or {}) do v91 [v92] = v93 end return v70 (_D("546578744c6162656c"), v91) end local function v94 (v95, v96) local v97 = {BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum .ScaleType .Fit, Image = v95} for v98, v99 in pairs (v96 or {}) do v97 [v98] = v99 end return v70 (_D("496d6167654c6162656c"), v97) end local function v100 (v101, v102, v103) v70 (_D("55494772616469656e74"), {Color = ColorSequence .new (v102 or Color3 .fromRGB (255, 255, 255), v103 or Color3 .fromRGB (198, 198, 210)), Rotation = 90, Parent = v101,}) end local function v104 (v105, v106) local v107 = {BackgroundColor3 = v17 .Panel, BorderSizePixel = 0} for v108, v109 in pairs (v105 or {}) do v107 [v108] = v109 end local v110 = v70 (_D("4672616d65"), v107) v80 (v106 or 12, v110) v83 (v17 .Edge, 1, 0.72, v110) v100 (v110, Color3 .fromRGB (255, 255, 255), Color3 .fromRGB (214, 214, 226)) return v110 end local function v111 (v112, v113, v114) local v115 = v4 :Create (v112, v113, v114) v115 :Play () return v115 end local v116 = TweenInfo .new (2.4, Enum .EasingStyle .Linear, Enum .EasingDirection .InOut, - 1, false) local v117 = TweenInfo .new (1.4, Enum .EasingStyle .Sine, Enum .EasingDirection .InOut, - 1, true) local v118 = {} local function v119 (v120) local v121 = v70 (_D("55494772616469656e74"), {Color = ColorSequence .new ({ColorSequenceKeypoint .new (0, v17 .Accent), ColorSequenceKeypoint .new (0.5, Color3 .fromRGB (226, 196, 255)), ColorSequenceKeypoint .new (1, v17 .Accent)}), Offset = Vector2 .new (- 1, 0), Parent = v120}) local v122 = v111 (v121, v116, {Offset = Vector2 .new (1, 0)}) local v123 = v70 (_D("55495363616c65"), {Scale = 1, Parent = v120}) local v124 = v111 (v123, v117, {Scale = 1.06}) v118 [# v118 + 1] = {v122, v124} if not v31 (_D("7368696e65"), true) then pcall (function () v122 :Pause () end) pcall (function () v124 :Pause () end) end end local function v125 (v126, v127, v128, v129, v130, v131, v132) local v133 = v70 (_D("4672616d65"), {Position = UDim2 .fromOffset (v127, v128), Size = UDim2 .fromOffset (v129, v129), BackgroundTransparency = 1, ZIndex = v131 or 5, Parent = v126}) local v134 = math .max (2, math .floor (v129 * 0.22)) local v135 = {} local v136 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0.5, 0.5), Position = UDim2 .fromScale (0.5, 0.5), Size = UDim2 .fromOffset (v134, v129), BackgroundColor3 = v130, BackgroundTransparency = v132 or 0, BorderSizePixel = 0, ZIndex = v131 or 5, Parent = v133}) v80 (9, v136) v135 [# v135 + 1] = v136 local v137 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0.5, 0.5), Position = UDim2 .fromScale (0.5, 0.5), Size = UDim2 .fromOffset (v129, v134), BackgroundColor3 = v130, BackgroundTransparency = v132 or 0, BorderSizePixel = 0, ZIndex = v131 or 5, Parent = v133}) v80 (9, v137) v135 [# v135 + 1] = v137 local v138 = math .max (3, math .floor (v129 * 0.42)) local v139 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0.5, 0.5), Position = UDim2 .fromScale (0.5, 0.5), Size = UDim2 .fromOffset (v138, v138), BackgroundColor3 = v130, BackgroundTransparency = v132 or 0, BorderSizePixel = 0, Rotation = 45, ZIndex = v131 or 5, Parent = v133}) v80 (2, v139) v135 [# v135 + 1] = v139 return v135 end local v140 = {TrackOn = Color3 .fromRGB (236, 236, 244), TrackOff = Color3 .fromRGB (28, 28, 34), MoonOn = Color3 .fromRGB (16, 16, 20), MoonOff = Color3 .fromRGB (228, 228, 238)} local v141 = TweenInfo .new (0.22, Enum .EasingStyle .Quart, Enum .EasingDirection .Out) local vSwList = {} local v180f local function v142 (v143, v144, v145, v146) local v147 = v144 == true local v148 = v70 (_D("54657874427574746f6e"), {Text = _D(""), AutoButtonColor = false, AnchorPoint = Vector2 .new (1, 0.5), Position = UDim2 .new (1, - 16, 0.5, 0), Size = UDim2 .fromOffset (52, 26), BackgroundColor3 = v147 and v140 .TrackOn or v140 .TrackOff, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 4, Parent = v143}) for v149, v150 in pairs (v146 or {}) do v148 [v149] = v150 end v80 (13, v148) local v151 = v83 (Color3 .fromRGB (255, 255, 255), 1, v147 and 0.25 or 0.72, v148) local v152 = v125 (v148, 9, 8, 9, v140 .MoonOn, 5, v147 and 0.15 or 1) local v153 = v125 (v148, 32, 8, 9, v140 .MoonOff, 5, v147 and 1 or 0.35) local v154 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0, 0.5), Position = UDim2 .new (0, v147 and 29 or 4, 0.5, 0), Size = UDim2 .fromOffset (19, 19), Rotation = v147 and - 18 or 12, BackgroundTransparency = 1, ZIndex = 6, Parent = v148}) local v155 = v70 (_D("4672616d65"), {Position = UDim2 .fromScale (0, 0), Size = UDim2 .fromScale (1, 1), BackgroundColor3 = v147 and v140 .MoonOn or v140 .MoonOff, BorderSizePixel = 0, ZIndex = 6, Parent = v154}) v80 (99, v155) local v156 = v70 (_D("4672616d65"), {Position = UDim2 .fromOffset (6, - 3), Size = UDim2 .fromOffset (16, 16), BackgroundColor3 = v147 and v140 .TrackOn or v140 .TrackOff, BorderSizePixel = 0, ZIndex = 7, Parent = v154}) v80 (99, v156) local v155x = v70 ("ImageLabel", {BackgroundTransparency = 1, Size = UDim2 .fromScale (1, 1), Image = v180f ("snowflake.png", nil), ImageColor3 = v147 and Color3 .fromRGB (255, 255, 255) or Color3 .fromRGB (140, 180, 255), ZIndex = 7, Parent = v154})
 local function v155a ()
   local vWin = v49 == _D ("77696e746572")
   for _, v16a in ipairs (v152) do v16a .Visible = not vWin end
@@ -146,10 +146,10 @@ end
 
 local function vR10Find (vPats)
   local vOk, vList = pcall (function () return v7 :GetDescendants () end)
-  if not vOk or not vList then return nil end
-  for _, vD in ipairs (vList) do
-    local vNm = tostring (vD .Name or "") :lower ()
-    for _, vPt in ipairs (vPats) do
+  if not vOk or vList == nil then return nil end
+  for _, vPt in ipairs (vPats) do
+    for _, vD in ipairs (vList) do
+      local vNm = tostring (vD .Name or "") :lower ()
       if vNm :find (vPt, 1, true) then
         if vD :IsA (_D ("4261736550617274")) then
           local vPp = vD .Position
@@ -271,7 +271,7 @@ end
 
 -- ===== QB1 widget: Speed BOOST slider + Fly =====
 local function vR10BuildQB1 ()
-  local vW = v70 ("Frame", {Name = "QB1", AnchorPoint = Vector2 .new (1, 0), Position = UDim2 .new (1, -10, 0, 10), Size = UDim2 .fromOffset (210, 114), BackgroundColor3 = v17 .Panel, BorderSizePixel = 0, ZIndex = 30, Visible = v31 ("quickbar1", false), Parent = v219})
+  local vW = v70 ("Frame", {Name = "QB1", AnchorPoint = Vector2 .new (1, 0), Position = UDim2 .new (1, -10, 0, 6), Size = UDim2 .fromOffset (210, 114), BackgroundColor3 = v17 .Panel, BorderSizePixel = 0, ZIndex = 30, Visible = v31 ("quickbar1", false), Parent = v219})
   v80 (12, vW)
   v83 (v17 .Edge, 1, 0.6, vW)
   local vHdr = v70 ("Frame", {Name = "Header", BackgroundTransparency = 1, Size = UDim2 .new (1, 0, 0, 30), ZIndex = 31, Parent = vW})
@@ -315,7 +315,7 @@ end
 
 -- ===== QB2 widget: Teleport buttons, collapsible =====
 local function vR10BuildQB2 ()
-  local vW = v70 ("Frame", {Name = "QB2", AnchorPoint = Vector2 .new (1, 0), Position = UDim2 .new (1, -10, 0, 132), Size = UDim2 .fromOffset (210, 140), BackgroundColor3 = v17 .Panel, BorderSizePixel = 0, ZIndex = 30, Visible = v31 ("quickbar2", false), Parent = v219})
+  local vW = v70 ("Frame", {Name = "QB2", AnchorPoint = Vector2 .new (1, 0), Position = UDim2 .new (1, -228, 0, 6), Size = UDim2 .fromOffset (210, 140), BackgroundColor3 = v17 .Panel, BorderSizePixel = 0, ZIndex = 30, Visible = v31 ("quickbar2", false), Parent = v219})
   v80 (12, vW)
   v83 (v17 .Edge, 1, 0.6, vW)
   local vHdr = v70 ("Frame", {Name = "Header", BackgroundTransparency = 1, Size = UDim2 .new (1, 0, 0, 30), ZIndex = 31, Parent = vW})
@@ -323,7 +323,7 @@ local function vR10BuildQB2 ()
   v88 ("Quick Bar 2", {Position = UDim2 .fromOffset (32, 0), Size = UDim2 .new (1, -70, 0, 30), Font = v23 .Bold, TextSize = v22 .Small, TextColor3 = v17 .Text, ZIndex = 32, Parent = vHdr})
   local vCol = v70 ("TextButton", {Name = "Collapse", Text = "\226\128\147", Font = v23 .Bold, TextSize = v22 .H3, TextColor3 = v17 .Muted, BackgroundTransparency = 1, AutoButtonColor = false, AnchorPoint = Vector2 .new (1, 0.5), Position = UDim2 .new (1, -8, 0.5, 0), Size = UDim2 .fromOffset (24, 24), ZIndex = 33, Parent = vHdr})
   local vBody = v70 ("Frame", {Name = "Body", BackgroundTransparency = 1, Position = UDim2 .fromOffset (0, 30), Size = UDim2 .new (1, 0, 0, 110), ZIndex = 31, Parent = vW})
-  local vDefs = {{"Craft Machine", {"craft"}}, {"Taco Merchant", {"taco"}}, {"Fuse Machine", {"fuse"}}}
+  local vDefs = {{"Craft Machine", {"craft"}}, {"Taco Merchant", {"taco shop", "tacoshop", "taco store", "tacostore", "taco stand", "tacostand", "shop", "taco merchant", "merchant", "taco"}}, {"Fuse Machine", {"fuse"}}}
   for vI, vDef in ipairs (vDefs) do
     local vLabel, vPats = vDef [1], vDef [2]
     local vBtn = v70 ("TextButton", {Name = "TP_" .. vLabel, Text = vLabel, Font = v23 .Bold, TextSize = v22 .Small, TextColor3 = v17 .Text, BackgroundColor3 = v17 .Panel2, BorderSizePixel = 0, AutoButtonColor = false, Position = UDim2 .fromOffset (10, 6 + (vI - 1) * 34), Size = UDim2 .new (1, -20, 0, 30), ZIndex = 32, Parent = vBody})
@@ -384,10 +384,838 @@ end)
 v676 ["r10_anti"] = vR10AntiCut
 end) ()
 
-v676 [_D("53657474696e6773")] = function (v748) local v749 = v70 (_D("4672616d65"), {Name = _D("53657474696e6773526f6f74"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, Parent = v748}) local v750 = v70 (_D("5363726f6c6c696e674672616d65"), {Name = _D("4c697374"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = v17 .Accent, CanvasSize = UDim2 .new (0, 0, 0, 0), AutomaticCanvasSize = Enum .AutomaticSize .Y, ScrollingDirection = Enum .ScrollingDirection .Y, Parent = v749}) v70 (_D("55494c6973744c61796f7574"), {Padding = UDim .new (0, 8), SortOrder = Enum .SortOrder .LayoutOrder, Parent = v750,})  local v755, v756 = v687 (v750, _D("4f7665726865616420546167"), _D("446973636f7264206368616e6e656c206f6e20746f702c20796f7572206e69636b6e616d652062656c6f77"), 2, 62) v142 (v756, v31 (_D("6f76657268656164"), true), function (v757) v45 (_D("6f76657268656164"), v757) v252 () end) local v755b, v756b = v687 (v750, _D("4175746f204c6f6164"), _D("52656c6f61642074686520736372697074206175746f6d61746963616c6c792061667465722072656a6f696e206f722073657276657220686f702e"), 3, 62) v142 (v756b, v31 (_D("6175746f5f6c6f6164"), false), function (v757b) v45 (_D("6175746f5f6c6f6164"), v757b) autoLoadQueue (v757b) end) local v758 = v104 ({Name = _D("466f6f746572"), Size = UDim2 .new (1, - 8, 0, 56), BackgroundColor3 = v17 .Panel2, LayoutOrder = 4, Parent = v750}, 12) v88 (_D("56657273696f6e20") .. v13 .Version, {Position = UDim2 .fromOffset (14, 8), Size = UDim2 .new (1, - 28, 0, 18), Font = v23 .Bold, TextSize = v22 .Small, Parent = v758,}) v88 (_D("53657474696e67732061726520736176656420746f20484953414e4e4f2f73657474696e67732e7478742e"), {Position = UDim2 .fromOffset (14, 26), Size = UDim2 .new (1, - 28, 0, 16), TextSize = v22 .Caption, TextColor3 = v17 .Muted, Parent = v758,}) end v676 [_D ("486973616e6e6f204149")] = function (v759)
-  local vA0 = v70 (_D ("4672616d65"), {Name = _D ("4149526f6f74"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, Parent = v759})
-  v680 (vA0, {name = _D ("486973616e6e6f204149"), headline = _D ("486973616e6e6f204149"), text = _D ("417373697374616e7420746f6f6c7320617265206265696e67206275696c74207269676874206e6f772e"), note = _D ("436865636b206261636b20736f6f6e2e")})
+;(function ()
+-- ===== r11 block: HISANNO AI companion (chat · summon · follow · talk) =====
+local vR11 = {model = nil, hum = nil, root = nil, bubble = nil, bubbleLbl = nil,
+  conns = {}, history = {}, busy = false, lastAsk = 0, follow = true, summoned = false,
+  statusText = "В меню ♡", statusLbl = nil, log = nil, logN = 0, input = nil,
+  look = "lunar", stuckTime = 0, lastPos = nil, lastTarget = nil, targetAt = 0,
+  askToken = 0, lastErr = nil, prov = nil, url = nil, model = nil, key = nil, char = nil,
+  cd = 45, pending = nil, provBtn = nil, provLbl = nil, genvKey = nil}
+
+local vR11Looks = {
+  {key = "lunar", label = "Lunar", Shirt = 17295821072, Pants = 16735745422,
+   Torso = 115745153758680, Head = 111199583201991, LeftArm = 86499716, RightArm = 86499698,
+   Idle = 4708191566, Walk = 4708193840, Run = 4708192705, Jump = 4708188025, Fall = 4708186162,
+   Skin = Color3 .fromRGB (248, 248, 248),
+   Body = {BodyTypeScale = 0.15, ProportionScale = 0.95, HeightScale = 1, WidthScale = 0.65, DepthScale = 0.8, HeadScale = 1},
+   Accessories = {
+     {AssetId = 76858784435024, AccessoryType = Enum .AccessoryType .Hat, IsLayered = false},
+     {AssetId = 90832607641454, AccessoryType = Enum .AccessoryType .Face, IsLayered = false},
+     {AssetId = 94829143783707, AccessoryType = Enum .AccessoryType .Face, IsLayered = false},
+     {AssetId = 18310540072, AccessoryType = Enum .AccessoryType .Hair, IsLayered = false},
+     {AssetId = 17568565132, AccessoryType = Enum .AccessoryType .Hair, IsLayered = false},
+     {AssetId = 108831746763739, AccessoryType = Enum .AccessoryType .DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5},
+   }},
+  {key = "noir", label = "Noir", Shirt = 17295821072, Pants = 16735745422,
+   Torso = 115745153758680, Head = 111199583201991, LeftArm = 86499716, RightArm = 86499698,
+   Idle = 4708191566, Walk = 4708193840, Run = 4708192705, Jump = 4708188025, Fall = 4708186162,
+   Skin = Color3 .fromRGB (236, 236, 240),
+   Body = {BodyTypeScale = 0.3, ProportionScale = 1, HeightScale = 1.02, WidthScale = 0.8, DepthScale = 0.9, HeadScale = 1},
+   Accessories = {
+     {AssetId = 18310540072, AccessoryType = Enum .AccessoryType .Hair, IsLayered = false},
+     {AssetId = 90832607641454, AccessoryType = Enum .AccessoryType .Face, IsLayered = false},
+   }},
+  {key = "spirit", label = "Spirit", Shirt = 17295821072, Pants = 16735745422,
+   Torso = 115745153758680, Head = 111199583201991, LeftArm = 86499716, RightArm = 86499698,
+   Idle = 4708191566, Walk = 4708193840, Run = 4708192705, Jump = 4708188025, Fall = 4708186162,
+   Skin = Color3 .fromRGB (255, 255, 255),
+   Body = {BodyTypeScale = 0.05, ProportionScale = 0.9, HeightScale = 0.96, WidthScale = 0.55, DepthScale = 0.7, HeadScale = 1.06},
+   Accessories = {
+     {AssetId = 17568565132, AccessoryType = Enum .AccessoryType .Hair, IsLayered = false},
+     {AssetId = 94829143783707, AccessoryType = Enum .AccessoryType .Face, IsLayered = false},
+     {AssetId = 108831746763739, AccessoryType = Enum .AccessoryType .DressSkirt, IsLayered = true, Order = 6, Puffiness = 0.5},
+   }},
+}
+local vR11LookBy = {}
+for _, vL in ipairs (vR11Looks) do vR11LookBy [vL.key] = vL end
+vR11.look = (v27 ["ai_look"] and vR11LookBy [v27 ["ai_look"]] and v27 ["ai_look"]) or "lunar"
+
+-- Провайдеры: первый — полностью бесплатный без ключа (pollinations, анонимный
+-- лимит ~1 ответ / 45 c). Остальные — официальные бесплатные ключи провайдеров.
+local vR11Prov = {
+  {id = "free", label = "Бесплатно (без ключа)", url = "https://text.pollinations.ai/openai/chat/completions", model = "gpt-oss-20b", cd = 45},
+  {id = "gemini", label = "Google Gemini (free)", url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model = "gemini-2.0-flash", cd = 10},
+  {id = "groq", label = "Groq (free)", url = "https://api.groq.com/openai/v1/chat/completions", model = "openai/gpt-oss-20b", cd = 8},
+  {id = "router", label = "OpenRouter (free)", url = "https://openrouter.ai/api/v1/chat/completions", model = "openrouter/free", cd = 15},
+}
+
+local function vR11Mag (v)
+  local vOk, vM = pcall (function () return v .Magnitude end)
+  if vOk and type (vM) == "number" then return vM end
+  vOk, vM = pcall (function () return v :Magnitude () end)
+  if vOk and type (vM) == "number" then return vM end
+  return 0
 end
+
+local function vR11Status (vTxt)
+  vR11 .statusText = tostring (vTxt or "")
+  if vR11 .statusLbl then pcall (function () vR11 .statusLbl .Text = vR11 .statusText end) end
+end
+
+local function vR11ApplyProv ()
+  local vId = v27 ["ai_provider"] or "free"
+  local vPv
+  for _, vP in ipairs (vR11Prov) do if vP .id == vId then vPv = vP end end
+  vPv = vPv or vR11Prov [1]
+  vR11 .prov = vPv
+  vR11 .url = vPv .url
+  vR11 .model = v27 ["ai_model_" .. vPv .id] or vPv .model
+  vR11 .key = v27 ["ai_key_" .. vPv .id] or vR11 .genvKey
+  vR11 .cd = vPv .cd or 45
+  return vPv
+end
+
+-- genv-оверрайды: HISANNO_AI_URL / HISANNO_AI_MODEL / HISANNO_AI_KEY
+if typeof (getgenv) == "function" then
+  local vOkG, vG = pcall (getgenv)
+  if vOkG and vG then
+    if typeof (vG .HISANNO_AI_URL) == "string" and vG .HISANNO_AI_URL ~= "" then vR11 .url = vG .HISANNO_AI_URL end
+    if typeof (vG .HISANNO_AI_MODEL) == "string" and vG .HISANNO_AI_MODEL ~= "" then vR11 .model = vG .HISANNO_AI_MODEL end
+    if typeof (vG .HISANNO_AI_KEY) == "string" and vG .HISANNO_AI_KEY ~= "" then vR11 .genvKey = vG .HISANNO_AI_KEY end
+  end
+end
+local vR11GenvUrl, vR11GenvModel = vR11 .url, vR11 .model
+vR11ApplyProv ()
+if vR11GenvUrl then vR11 .url = vR11GenvUrl end
+if vR11GenvModel then vR11 .model = vR11GenvModel end
+
+local function vR11LooksLikeHtml (vTxt)
+  local vT = tostring (vTxt or "") :gsub ("^%s+", "") :sub (1, 200) :lower ()
+  if vT :sub (1, 1) == "<" then return true end
+  for _, vPat in ipairs ({"<!doctype", "<html", "<head", "<body", "<div", "<p>", "<script",
+      "<title", "cloudflare", "bad gateway", "error 5", "service unavailable", "not found"}) do
+    if vT :find (vPat, 1, true) then return true end
+  end
+  return false
+end
+
+local function vR11Http (vOpts)
+  local vFn = request or http_request or (syn and syn .request) or (http and http .request) or (fluxus and fluxus .request)
+  if vFn then
+    local vRes, vDone = nil, false
+    task .spawn (function ()
+      local vOk, vR = pcall (vFn, vOpts)
+      vDone = true
+      if vOk then vRes = vR end
+    end)
+    local vW = 0
+    while not vDone and vW < 12 do task .wait (0.1) vW = vW + 0.1 end
+    if not vDone then vR11 .lastErr = "таймаут запроса" return nil end
+    if type (vRes) == "table" then
+      vRes .StatusCode = tonumber (vRes .StatusCode or vRes .status_code or vRes .Status) or 0
+      vRes .Body = vRes .Body or vRes .body or ""
+      return vRes
+    end
+  end
+  local vOk, vR = pcall (function () return game :GetService ("HttpService") :RequestAsync (vOpts) end)
+  if vOk and type (vR) == "table" then return vR end
+  vR11 .lastErr = "нет HTTP-клиента"
+  return nil
+end
+
+local function vR11Enc (vS)
+  return tostring (vS) :gsub ("[^%w%-%._~]", function (vC) return string .format ("%%%02X", vC :byte ()) end)
+end
+
+local function vR11Get (vBase)
+  local vSys = "Ты — HISANNO Ai, дружелюбная компаньонка игрока. Отвечай по-русски, коротко."
+  local vQ = table .concat ({
+    "model=" .. tostring (vR11 .model or "openai"),
+    "json=1",
+    "system=" .. vR11Enc (vSys),
+    "prompt=" .. vR11Enc (vR11 .pending or "Привет"),
+    "seed=" .. tostring (math .floor (os .clock () * 1000) % 100000),
+  }, "&")
+  local vUrl = vBase .. (vBase :find ("?", 1, true) and "&" or "?") .. vQ
+  local vRes = vR11Http ({Url = vUrl, Method = "GET"})
+  if type (vRes) ~= "table" or type (vRes .Body) ~= "string" or #vRes .Body < 2 then return nil end
+  local vBody = vRes .Body
+  local vOkJ, vData = pcall (function () return game :GetService ("HttpService") :JSONDecode (vBody) end)
+  if vOkJ and type (vData) == "table" and type (vData .choices) == "table" then
+    local vC = vData .choices [1] and vData .choices [1].message and vData .choices [1].message .content
+    if type (vC) == "string" and not vR11LooksLikeHtml (vC) then return vData end
+    return nil
+  end
+  if not vR11LooksLikeHtml (vBody) and #vBody > 1 then
+    return {choices = {{message = {role = "assistant", content = vBody}}}}
+  end
+  return nil
+end
+
+local function vR11Request (vPayload)
+  pcall (function ()
+    vPayload .seed = (vPayload .seed or 0) + math .floor (os .clock () * 1000) % 100000
+    vPayload .cache = false
+  end)
+  local vBody = game :GetService ("HttpService") :JSONEncode (vPayload)
+  local vList = {vR11 .url, "https://text.pollinations.ai/openai/chat/completions"}
+  local vSeen, vLast = {}, "нет ответа"
+  for _, vUrl in ipairs (vList) do
+    if type (vUrl) == "string" and vUrl ~= "" and not vSeen [vUrl] then
+      vSeen [vUrl] = true
+      local vH = {["Content-Type"] = "application/json"}
+      if vR11 .key and vR11 .key ~= "" then vH ["Authorization"] = "Bearer " .. vR11 .key end
+      local vOk, vRes = pcall (vR11Http, {Url = vUrl, Method = "POST", Headers = vH, Body = vBody})
+      if vOk and type (vRes) == "table" then
+        local vCode = tonumber (vRes .StatusCode) or 0
+        if type (vRes .Body) == "string" and #vRes .Body > 2 and vCode >= 200 and vCode < 300 and not vR11LooksLikeHtml (vRes .Body) then
+          local vOkJ, vData = pcall (function () return game :GetService ("HttpService") :JSONDecode (vRes .Body) end)
+          if vOkJ and type (vData) == "table" and type (vData .choices) == "table"
+              and vData .choices [1] and type (vData .choices [1].message) == "table" then
+            local vMsg = vData .choices [1].message .content
+            if type (vMsg) == "string" and not vR11LooksLikeHtml (vMsg) then
+              vR11 .lastErr = nil
+              return vData
+            end
+            vLast = "в ответе пришла HTML-страница"
+          else
+            vLast = "битый JSON"
+          end
+        elseif vCode == 402 then
+          vLast = "лимит бесплатного шлюза (подожди ~45 сек)"
+        else
+          vLast = "HTTP " .. tostring (vCode)
+        end
+      else
+        vLast = vR11 .lastErr or "нет HTTP-клиента"
+      end
+    end
+  end
+  local vGot = vR11Get ("https://text.pollinations.ai/")
+  if type (vGot) == "table" then
+    vR11 .lastErr = nil
+    return vGot
+  end
+  vR11 .lastErr = vLast
+  return nil
+end
+
+local function vR11LocalReply (vText)
+  local vT = tostring (vText or "") :lower ()
+  local function vPick (vList) return vList [math .random (1, #vList)] end
+  local vHello = {"Привет ♡ Я тут, рядом.", "О, ты вернулся! Я скучала ✧", "Привет-привет. Как прошёл день?"}
+  local vBye = {"Пока… я буду ждать тебя здесь ♡", "Уходишь? Я погуляю пока по плейсу.", "До встречи. Не забудь про луну ✧"}
+  local vThanks = {"Всегда пожалуйста ♡", "Рада помочь, правда.", "Это тебе спасибо, что не забываешь меня ✧"}
+  local vWho = {"Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡"}
+  local vSad = {"Эй… я рядом. Хочешь, просто постоим вместе?", "Обниму, если бы могла. Ты справишься ♡", "Бывают такие дни. Я никуда не уйду."}
+  local vLove = {"Я тоже к тебе тепло отношусь ♡", "Ты самый любимый мой игрок, честно ✧"}
+  local vTopics = {
+    {"лун", {"Луна сегодня особенно тонкая, как улыбка ✧", "Я всегда смотрю на луну — это мой дом ♡"}},
+    {"звезд", {"Звёзды на самом деле не мигают — это воздух играет. Красиво, да?", "Если увидишь падающую звезду — загадай меня ♡"}},
+    {"робло", {"Ты сегодня долго строишь? Я люблю гулять по чужим плейсам.", "В Roblox главное — не донат, а компания. У тебя есть я ✧"}},
+    {"музык", {"Поставь что-нибудь тихое — и я потанцую рядом ♡", "Я бы выбрала piano и дождь за окном."}},
+    {"аниме", {"Аниме — это про боль и луну, я знаю толк ✧", "Мой любимый жанр — махо-сёдзё, конечно."}},
+    {"сон", {"Тогда я тоже зеваю… давай договоримся сны вместе?", "Спи. Я посторожу твой плейс."}},
+    {"игр", {"Игры — это маленькие миры. В каком ты сейчас живёшь?", "Я люблю игры, где можно гулять и смотреть на небо."}},
+    {"друг", {"Друзья — это те, кто остаётся, когда скучно. Я остаюсь ♡", "У тебя есть я, а это уже неплохо."}},
+    {"котик", {"Котики — это маленькие луны с ушами ♡", "Я бы завела чёрного кота и назвала его Ночь."}},
+  }
+  if vT :find ("привет") or vT :find ("хай") or vT :find ("ку ") or vT :find ("здравств") or vT :find ("hello") then return vPick (vHello) end
+  if vT :find ("пока") or vT :find ("бай") or vT :find ("ухожу") or vT :find ("спать") then return vPick (vBye) end
+  if vT :find ("спасибо") or vT :find ("благодар") then return vPick (vThanks) end
+  if vT :find ("кто ты") or vT :find ("как тебя") or vT :find ("твоё имя") or vT :find ("твое имя") then return vPick (vWho) end
+  if vT :find ("груст") or vT :find ("плохо") or vT :find ("устал") or vT :find ("одинок") then return vPick (vSad) end
+  if vT :find ("любл") or vT :find ("нрав") then return vPick (vLove) end
+  for _, vTp in ipairs (vTopics) do
+    if vT :find (vTp [1]) then return vPick (vTp [2]) end
+  end
+  return vPick ({"Я рядом и слушаю ♡", "Расскажи ещё, мне интересно ✧", "Хм, а расскажи подробнее?", "Я тут, продолжай ♡"})
+end
+
+local function vR11Add (vWho, vText)
+  if not vR11 .log then return end
+  vR11 .logN = vR11 .logN + 1
+  local vPrefix, vCol
+  if vWho == "you" then vPrefix, vCol = "Ты", Color3 .fromRGB (190, 190, 205)
+  elseif vWho == "ai" then vPrefix, vCol = "HISANNO Ai", v17 .Text
+  else vPrefix, vCol = "·", v17 .Dim end
+  local vPlain = (vWho == "sys") and tostring (vText) or (vPrefix .. ": " .. tostring (vText))
+  local vLines = math .max (1, math .ceil (#vPlain / 54))
+  local vH = math .max (16, vLines * 16)
+  local vL = v88 (vPlain, {
+    LayoutOrder = vR11 .logN, Size = UDim2 .new (1, -6, 0, vH),
+    TextSize = v22 .Body, TextColor3 = vCol,
+    TextWrapped = true, TextTruncate = Enum .TextTruncate .None,
+    TextYAlignment = Enum .TextYAlignment .Top, Parent = vR11 .log})
+  pcall (function ()
+    local vY = vR11 .log .AbsoluteContentSize and vR11 .log .AbsoluteContentSize .Y or 0
+    vR11 .log .CanvasSize = UDim2 .new (0, 0, 0, (vY or 0) + 12)
+  end)
+  if vR11 .logN > 60 then
+    for _, vC in ipairs (vR11 .log :GetChildren ()) do
+      if vC :IsA ("TextLabel") and (vC .LayoutOrder or 0) <= vR11 .logN - 60 then pcall (function () vC :Destroy () end) end
+    end
+  end
+end
+
+local function vR11Say (vText, vDur)
+  if not vR11 .bubble or not vR11 .bubble .Parent then return end
+  vR11 .bubbleToken = (vR11 .bubbleToken or 0) + 1
+  local vTok = vR11 .bubbleToken
+  pcall (function () vR11 .bubbleLbl .Text = tostring (vText) end)
+  pcall (function () vR11 .bubble .Enabled = true end)
+  task .delay (vDur or 6, function ()
+    if vR11 .bubbleToken == vTok and vR11 .bubble and vR11 .bubble .Parent then
+      pcall (function () vR11 .bubble .Enabled = false end)
+    end
+  end)
+end
+
+local function vR11Desc (vWithAcc)
+  local vD = Instance .new ("HumanoidDescription")
+  local vL = vR11LookBy [vR11.look] or vR11Looks [1]
+  vD .Head = vL .Head
+  vD .Torso = vL .Torso
+  vD .LeftArm = vL .LeftArm
+  vD .RightArm = vL .RightArm
+  vD .LeftLeg = 0
+  vD .RightLeg = 0
+  vD .Shirt = vL .Shirt
+  vD .Pants = vL .Pants
+  vD .GraphicTShirt = 0
+  vD .Face = 0
+  vD .HeadColor = vL .Skin
+  vD .TorsoColor = vL .Skin
+  vD .LeftArmColor = vL .Skin
+  vD .RightArmColor = vL .Skin
+  vD .LeftLegColor = vL .Skin
+  vD .RightLegColor = vL .Skin
+  for vK, vV in pairs (vL .Body or {}) do pcall (function () vD [vK] = vV end) end
+  vD .IdleAnimation = 0
+  vD .WalkAnimation = 0
+  vD .RunAnimation = 0
+  vD .JumpAnimation = 0
+  vD .FallAnimation = 0
+  vD .ClimbAnimation = 0
+  vD .SwimAnimation = 0
+  if vWithAcc then pcall (function () vD :SetAccessories (vL .Accessories or {}, true) end) end
+  return vD
+end
+
+local vR11SkinParts = {
+  Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
+  LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
+  RightUpperArm = true, RightLowerArm = true, RightHand = true,
+  LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,
+  RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+  ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
+}
+
+local function vR11Paint (vModel)
+  local vL = vR11LookBy [vR11.look] or vR11Looks [1]
+  for _, vP in ipairs (vModel :GetDescendants ()) do
+    if vP :IsA ("BasePart") and vR11SkinParts [vP .Name] then
+      pcall (function () vP .Color = vL .Skin end)
+    end
+  end
+  pcall (function ()
+    local vBc = vModel :FindFirstChildOfClass ("BodyColors")
+    if not vBc then
+      vBc = Instance .new ("BodyColors")
+      local vHum = vModel :FindFirstChildOfClass ("Humanoid")
+      vBc .Parent = vHum or vModel
+    end
+    vBc .HeadColor3, vBc .TorsoColor3 = vL .Skin, vL .Skin
+    vBc .LeftArmColor3, vBc .RightArmColor3 = vL .Skin, vL .Skin
+    vBc .LeftLegColor3, vBc .RightLegColor3 = vL .Skin, vL .Skin
+  end)
+end
+
+local function vR11Dress (vModel)
+  local vL = vR11LookBy [vR11.look] or vR11Looks [1]
+  local vTorso = vModel :FindFirstChild ("UpperTorso") or vModel :FindFirstChild ("Torso") or vModel :FindFirstChild ("LowerTorso")
+  if not vTorso then return end
+  for _, vOld in ipairs (vTorso :GetChildren ()) do
+    if vOld :IsA ("Shirt") or vOld :IsA ("Pants") or vOld :IsA ("ShirtGraphic") then pcall (function () vOld :Destroy () end) end
+  end
+  pcall (function ()
+    local vSk = Instance .new ("Shirt")
+    vSk .ShirtTemplate = "rbxassetid://" .. tostring (vL .Shirt)
+    vSk .Parent = vTorso
+  end)
+  pcall (function ()
+    local vPn = Instance .new ("Pants")
+    vPn .PantsTemplate = "rbxassetid://" .. tostring (vL .Pants)
+    vPn .Parent = vTorso
+  end)
+end
+
+local function vR11Make ()
+  local vOk, vM = pcall (function ()
+    return v3 :CreateHumanoidModelFromDescription (vR11Desc (true), Enum .HumanoidRigType .R15)
+  end)
+  if vOk and vM then return vM end
+  vOk, vM = pcall (function ()
+    return v3 :CreateHumanoidModelFromDescription (vR11Desc (false), Enum .HumanoidRigType .R15)
+  end)
+  if vOk and vM then return vM end
+  vOk, vM = pcall (function () return v3 :CreateHumanoidModelFromUserId (v11 .UserId) end)
+  if vOk and vM then return vM end
+  return nil
+end
+
+local function vR11Destroy ()
+  for _, vC in ipairs (vR11 .conns) do pcall (function () vC :Disconnect () end) end
+  vR11 .conns = {}
+  if vR11 .char then pcall (function () vR11 .char :Destroy () end) end
+  vR11 .char, vR11 .hum, vR11 .root, vR11 .bubble, vR11 .bubbleLbl = nil, nil, nil, nil, nil
+  vR11 .lastPos, vR11 .stuckTime, vR11 .lastTarget = nil, 0, nil
+  if typeof (getgenv) == "function" then
+    pcall (function () local vG = getgenv () if vG then vG .HISANNO_AI_MODEL = nil end end)
+  end
+end
+
+local function vR11Spawn ()
+  vR11Destroy ()
+  vR11Status ("Призываю…")
+  task .spawn (function ()
+    local vModel = vR11Make ()
+    if not vModel then
+      vR11Status ("Ошибка призыва")
+      v244 ("Не удалось создать HISANNO Ai", Color3 .fromRGB (255, 80, 80))
+      return
+    end
+    if not vR11 .summoned then pcall (function () vModel :Destroy () end) return end
+    vModel .Name = "HISANNO Ai"
+    local vHum = vModel :FindFirstChildOfClass ("Humanoid")
+    local vRoot = vModel :FindFirstChild ("HumanoidRootPart")
+    local vHead = vModel :FindFirstChild ("Head")
+    if not vHum or not vRoot then
+      pcall (function () vModel :Destroy () end)
+      vR11Status ("Ошибка модели")
+      return
+    end
+    local vAn = vModel :FindFirstChild ("Animate")
+    if vAn then pcall (function () vAn .Disabled = true end) end
+    pcall (function ()
+      vHum .DisplayName = "HISANNO Ai"
+      vHum .NameDisplayDistance = 0
+      vHum .HealthDisplayDistance = 0
+      vHum .BreakJointsOnDeath = false
+      vHum .RequiresNeck = false
+      vHum .WalkSpeed = 14
+      vHum .JumpPower = 50
+      vHum .JumpHeight = 7
+      vHum .AutoRotate = true
+      vHum .HipHeight = math .max (vHum .HipHeight or 0, 2)
+      vHum .MaxHealth = 100
+      vHum .Health = 100
+    end)
+    pcall (function () vR11Paint (vModel) end)
+    pcall (function () vR11Dress (vModel) end)
+    for _, vP in ipairs (vModel :GetDescendants ()) do
+      if vP :IsA ("BasePart") then
+        pcall (function () vP .CanQuery = false vP .CanTouch = false vP .Massless = false end)
+      end
+    end
+    pcall (function () vRoot .Anchored = false end)
+
+    -- ник-тег над головой
+    local vOkT, vTag = pcall (function ()
+      local vT = v70 ("BillboardGui", {Name = "HisannoTag", Size = UDim2 .fromOffset (132, 22),
+        StudsOffset = Vector3 .new (0, 2.05, 0), MaxDistance = 26, AlwaysOnTop = false,
+        Adornee = vHead or vRoot, Parent = vHead or vRoot})
+      local vTf = v70 ("Frame", {Size = UDim2 .fromScale (1, 1), BackgroundColor3 = Color3 .fromRGB (12, 12, 16),
+        BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = vT})
+      v80 (8, vTf)
+      v83 (Color3 .fromRGB (255, 255, 255), 1, 0.45, vTf)
+      v88 ("HISANNO Ai", {Position = UDim2 .fromOffset (0, 0), Size = UDim2 .fromScale (1, 1),
+        Font = v23 .Bold, TextSize = v22 .Caption, TextColor3 = Color3 .fromRGB (232, 232, 240),
+        TextXAlignment = Enum .TextXAlignment .Center, Parent = vTf})
+      return vT
+    end)
+
+    -- пузырь речи
+    pcall (function ()
+      local vBb = v70 ("BillboardGui", {Name = "HisannoBubble", Size = UDim2 .fromOffset (230, 66),
+        StudsOffset = Vector3 .new (0, 3.6, 0), MaxDistance = 70, Enabled = false,
+        Adornee = vHead or vRoot, Parent = vHead or vRoot})
+      local vBf = v70 ("Frame", {Size = UDim2 .fromScale (1, 1), BackgroundColor3 = Color3 .fromRGB (16, 16, 21),
+        BackgroundTransparency = 0.08, BorderSizePixel = 0, Parent = vBb})
+      v80 (10, vBf)
+      v83 (Color3 .fromRGB (255, 255, 255), 1.1, 0.3, vBf)
+      vR11 .bubbleLbl = v88 ("", {Position = UDim2 .fromOffset (8, 6), Size = UDim2 .new (1, -16, 1, -12),
+        Font = v23 .Medium, TextSize = v22 .Body, TextColor3 = v17 .Text,
+        TextWrapped = true, TextTruncate = Enum .TextTruncate .None,
+        TextYAlignment = Enum .TextYAlignment .Top, Parent = vBf})
+      vR11 .bubble = vBb
+    end)
+
+    -- анимации (в моке их нет — всё в pcall)
+    pcall (function ()
+      local vAnim = vHum :FindFirstChildOfClass ("Animator")
+      if not vAnim then vAnim = Instance .new ("Animator") vAnim .Parent = vHum end
+      local vL = vR11LookBy [vR11.look] or vR11Looks [1]
+      local function vLoad (vId, vLoop, vPrio)
+        local vOkA, vTrk = pcall (function ()
+          local vA = Instance .new ("Animation")
+          vA .AnimationId = "rbxassetid://" .. tostring (vId)
+          vA .Name = "HISANNO_AI_" .. tostring (vId)
+          local vT = vAnim :LoadAnimation (vA)
+          vT .Looped = vLoop
+          vT .Priority = vPrio
+          return vT
+        end)
+        if vOkA then return vTrk end
+        return nil
+      end
+      local vTrk = vLoad (vL .Idle, true, Enum .AnimationPriority .Idle)
+      if vTrk then pcall (function () vTrk :Play (0.2, 1, 1) end) end
+      vR11 .walkTrk = vLoad (vL .Walk, true, Enum .AnimationPriority .Movement)
+    end)
+
+    vModel .Parent = v7
+    pcall (function ()
+      local vCh = v11 .Character
+      local vHrp = vCh and vCh :FindFirstChild ("HumanoidRootPart")
+      local vPos
+      if vHrp then
+        vPos = (vHrp .CFrame * CFrame .new (3, 0, 4)) .Position
+      else
+        vPos = Vector3 .new (0, 5, 0)
+      end
+      pcall (function ()
+        local vRp = RaycastParams .new ()
+        vRp .FilterDescendantsInstances = {vModel, vCh}
+        vRp .FilterType = Enum .RaycastFilterType .Exclude
+        local vHit = v7 :Raycast (vPos + Vector3 .new (0, 12, 0), Vector3 .new (0, -60, 0), vRp)
+        if vHit then vPos = vHit .Position + Vector3 .new (0, 3, 0) end
+      end)
+      vModel :PivotTo (CFrame .new (vPos))
+    end)
+
+    vR11 .char, vR11 .hum, vR11 .root = vModel, vHum, vRoot
+    if typeof (getgenv) == "function" then
+      pcall (function () local vG = getgenv () if vG then vG .HISANNO_AI_MODEL = vModel end end)
+    end
+    vR11Status ("Рядом с тобой ♡")
+    v244 ("HISANNO Ai призвана ♡", Color3 .fromRGB (200, 220, 255))
+    vR11Add ("ai", "Привет! Я HISANNO Ai, рядом с тобой ♡")
+    vR11Say ("Привет! ♡", 6)
+
+    pcall (function ()
+      local vConn = vHum .Died :Connect (function ()
+        if vR11 .summoned and vR11 .char == vModel then
+          task .delay (2, function ()
+            if vR11 .summoned then vR11Spawn () end
+          end)
+        end
+      end)
+      table .insert (vR11 .conns, vConn)
+      if v226 then v226 (vConn) end
+    end)
+
+    -- следование за игроком
+    task .spawn (function ()
+      while vR11 .summoned and vR11 .char == vModel and vModel .Parent do
+        task .wait (0.35)
+        pcall (function ()
+          local vCh2 = v11 .Character
+          local vHrp2 = vCh2 and vCh2 :FindFirstChild ("HumanoidRootPart")
+          if not vHrp2 then return end
+          local vDist = vR11Mag (vRoot .Position - vHrp2 .Position)
+          if vR11 .follow then
+            if vDist > 90 then
+              local vP = (vHrp2 .CFrame * CFrame .new (3, 0, 4)) .Position
+              vModel :PivotTo (CFrame .new (vP))
+              vR11 .stuckTime = 0
+            elseif vDist > 7 then
+              if not vR11 .lastTarget or (os .clock () - (vR11 .targetAt or 0)) > 1.2
+                  or vR11Mag (vR11 .lastTarget - vHrp2 .Position) > 10 then
+                vR11 .lastTarget = (vHrp2 .CFrame * CFrame .new (2.5, 0, 3.5)) .Position
+                vR11 .targetAt = os .clock ()
+              end
+              vHum :MoveTo (vR11 .lastTarget)
+              if vR11 .lastPos and vR11Mag (vRoot .Position - vR11 .lastPos) < 0.4 then
+                vR11 .stuckTime = vR11 .stuckTime + 0.35
+                if vR11 .stuckTime > 1.2 then pcall (function () vHum .Jump = true end) end
+                if vR11 .stuckTime > 5 then
+                  local vP5 = (vHrp2 .CFrame * CFrame .new (3, 0, 4)) .Position
+                  vModel :PivotTo (CFrame .new (vP5))
+                  vR11 .stuckTime = 0
+                end
+              else
+                vR11 .stuckTime = 0
+              end
+              vR11 .lastPos = vRoot .Position
+            else
+              vR11 .stuckTime = 0
+            end
+          end
+        end)
+      end
+    end)
+  end)
+end
+
+local function vR11SetSummon (vOn)
+  vR11 .summoned = vOn
+  if vOn then
+    vR11Spawn ()
+  else
+    vR11Destroy ()
+    vR11Status ("Не призвана")
+    v244 ("HISANNO Ai убрана", Color3 .fromRGB (200, 220, 255))
+  end
+end
+
+local function vR11Messages (vText)
+  local vSys = "Ты — HISANNO Ai, дружелюбная компаньонка игрока из хаба HISANNO. Отвечай по-русски, коротко (1-3 предложения), тепло и с характером. Игрока зовут " .. tostring (v11 and v11 .Name or "игрок") .. "."
+  local vOut = {{role = "system", content = vSys}}
+  for _, vM in ipairs (vR11 .history) do vOut [# vOut + 1] = vM end
+  return vOut
+end
+
+local function vR11Finalize (vAns, vOffline)
+  vR11 .busy = false
+  vR11Status (vOffline and "Без сети: отвечаю сама" or "Онлайн ♡")
+  table .insert (vR11 .history, {role = "assistant", content = tostring (vAns)})
+  while # vR11 .history > 8 do table .remove (vR11 .history, 1) end
+  vR11Add ("ai", tostring (vAns))
+  vR11Say (tostring (vAns) :sub (1, 120), math .min (12, math .max (5, 4 + # tostring (vAns) * 0.04)))
+  vR11Status (vR11 .summoned and "Рядом с тобой ♡" or "В меню ♡")
+  if vOffline then
+    vR11Add ("sys", "· сеть недоступна (" .. tostring (vR11 .lastErr or "нет ответа API") .. "): это заготовка, не ответ ИИ.")
+    vR11Add ("sys", "· свой шлюз: getgenv().HISANNO_AI_URL = \"адрес\" и перезапусти.")
+  end
+end
+
+local function vR11Ask (vText)
+  vText = tostring (vText or "") :sub (1, 400)
+  if vText == "" then return end
+  if vR11 .busy then v244 ("HISANNO Ai ещё думает…", Color3 .fromRGB (255, 200, 100)) return end
+  local vNow = os .clock ()
+  local vCd = vR11 .cd or 45
+  if vR11 .lastAsk > 0 and vNow - vR11 .lastAsk < vCd then
+    v244 ("Подожди " .. math .ceil (vCd - (vNow - vR11 .lastAsk)) .. " сек ♡", Color3 .fromRGB (255, 200, 100))
+    return
+  end
+  vR11 .lastAsk = vNow
+  vR11 .busy = true
+  if vR11 .input then vR11 .input .Text = "" end
+  vR11Add ("you", vText)
+  vR11Say ("…", 60)
+  vR11Status ("Думает…")
+  vR11 .askToken = (vR11 .askToken or 0) + 1
+  local vTok = vR11 .askToken
+  task .delay (35, function ()
+    if vR11 .askToken == vTok and vR11 .busy then
+      vR11 .busy = false
+      vR11Add ("sys", "· сервер ИИ не ответил за 35 с (" .. tostring (vR11 .lastErr or "нет ответа") .. "). Спроси ещё раз.")
+      vR11Status ("Без сети: отвечаю сама")
+    end
+  end)
+  vR11 .pending = vText
+  task .spawn (function ()
+    local vOk, vErr = pcall (function ()
+      table .insert (vR11 .history, {role = "user", content = vText})
+      while # vR11 .history > 8 do table .remove (vR11 .history, 1) end
+      local vData = vR11Request ({model = vR11 .model, messages = vR11Messages (vText), max_tokens = 260})
+      local vAns
+      if vData and type (vData .choices) == "table" and vData .choices [1]
+          and type (vData .choices [1].message) == "table" then
+        vAns = vData .choices [1].message .content
+      end
+      local vOffline = false
+      if type (vAns) ~= "string" or vAns == "" or vR11LooksLikeHtml (vAns) then
+        vAns = vR11LocalReply (vText)
+        vOffline = true
+        vR11 .lastErr = vR11 .lastErr or "нет ответа API"
+      end
+      vR11Finalize (vAns, vOffline)
+    end)
+    if not vOk then
+      vR11 .busy = false
+      vR11Add ("sys", "· сбой помощницы: " .. tostring (vErr) :sub (1, 140))
+      vR11Finalize ("Я рядом, но ответ не дошёл ♡ Попробуй ещё раз.", true)
+    end
+  end)
+end
+
+-- ================= страница «Hisanno AI» =================
+v676 ["Hisanno AI"] = function (vPg)
+  local vList = v70 ("ScrollingFrame", {Name = "List", Size = UDim2 .fromScale (1, 1),
+    BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
+    ScrollBarImageColor3 = v17 .Accent, CanvasSize = UDim2 .new (0, 0, 0, 0),
+    AutomaticCanvasSize = Enum .AutomaticSize .Y, ScrollingDirection = Enum .ScrollingDirection .Y, Parent = vPg})
+  v70 ("UIListLayout", {Padding = UDim .new (0, 10), SortOrder = Enum .SortOrder .LayoutOrder, Parent = vList})
+  v70 ("UIPadding", {PaddingLeft = UDim .new (0, 5), PaddingRight = UDim .new (0, 5),
+    PaddingTop = UDim .new (0, 4), PaddingBottom = UDim .new (0, 8), Parent = vList})
+
+  local vHead = v104 ({Name = "AIHead", LayoutOrder = 1, Size = UDim2 .new (1, 0, 0, 44),
+    BackgroundColor3 = v17 .Panel, Parent = vList}, 12)
+  v88 ("HISANNO AI", {Position = UDim2 .fromOffset (14, 7), Size = UDim2 .new (1, -150, 0, 20),
+    Font = v23 .Bold, TextSize = v22 .H1, Parent = vHead})
+  v88 ("личный компаньон · виден только тебе", {AnchorPoint = Vector2 .new (1, 0),
+    Position = UDim2 .new (1, -14, 0, 9), Size = UDim2 .fromOffset (240, 16),
+    TextSize = v22 .Caption, TextColor3 = v17 .Muted, TextXAlignment = Enum .TextXAlignment .Right, Parent = vHead})
+  vR11 .statusLbl = v88 (vR11 .statusText, {AnchorPoint = Vector2 .new (1, 0),
+    Position = UDim2 .new (1, -14, 0, 24), Size = UDim2 .fromOffset (240, 14),
+    TextSize = v22 .Badge, TextColor3 = v17 .Accent2, TextXAlignment = Enum .TextXAlignment .Right, Parent = vHead})
+
+  -- карточка чата
+  local vChat = v104 ({Name = "AIChat", LayoutOrder = 2, Size = UDim2 .new (1, 0, 0, 316),
+    BackgroundColor3 = v17 .Panel2, Parent = vList}, 12)
+  v88 ("Чат с ИИ", {Position = UDim2 .fromOffset (12, 8), Size = UDim2 .new (1, -24, 0, 18),
+    Font = v23 .Bold, TextSize = v22 .H3, Parent = vChat})
+  vR11 .log = v70 ("ScrollingFrame", {Name = "AIChatLog", Position = UDim2 .fromOffset (8, 32),
+    Size = UDim2 .new (1, -16, 0, 214), BackgroundTransparency = 1, BorderSizePixel = 0,
+    ScrollBarThickness = 3, ScrollBarImageColor3 = v17 .Accent, CanvasSize = UDim2 .new (0, 0, 0, 0),
+    AutomaticCanvasSize = Enum .AutomaticSize .Y, ScrollingDirection = Enum .ScrollingDirection .Y, Parent = vChat})
+  v70 ("UIListLayout", {Padding = UDim .new (0, 6), SortOrder = Enum .SortOrder .LayoutOrder, Parent = vR11 .log})
+  vR11 .input = v70 ("TextBox", {Name = "AIInput", Text = "", PlaceholderText = "Спроси HISANNO Ai…",
+    ClearTextOnFocus = false, Font = v23 .Medium, TextSize = v22 .Body, TextColor3 = v17 .Text,
+    PlaceholderColor3 = v17 .Muted, BackgroundColor3 = v17 .Panel, BorderSizePixel = 0,
+    TextXAlignment = Enum .TextXAlignment .Left, Position = UDim2 .fromOffset (8, 254),
+    Size = UDim2 .new (1, -104, 0, 34), Parent = vChat})
+  v80 (9, vR11 .input)
+  v83 (v17 .Edge, 1, 0.5, vR11 .input)
+  local vSend = v70 ("TextButton", {Name = "AISend", Text = "Send →", AutoButtonColor = false,
+    Font = v23 .Black, TextSize = v22 .Small, TextColor3 = v17 .OnAccent,
+    BackgroundColor3 = v17 .Accent, BorderSizePixel = 0, AnchorPoint = Vector2 .new (1, 0),
+    Position = UDim2 .new (1, -8, 0, 254), Size = UDim2 .fromOffset (88, 34), Parent = vChat})
+  v80 (9, vSend)
+  v88 ("HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.",
+    {Position = UDim2 .fromOffset (12, 294), Size = UDim2 .new (1, -24, 0, 16),
+     TextSize = v22 .Caption, TextColor3 = v17 .Dim, Parent = vChat})
+  local function vSendMsg ()
+    local vT = vR11 .input and vR11 .input .Text or ""
+    if tostring (vT) :gsub ("%s", "") ~= "" then vR11Ask (vT) end
+  end
+  v226 (vSend .MouseButton1Click :Connect (vSendMsg))
+  v226 (vR11 .input .FocusLost :Connect (function (vEnter)
+    if vEnter then vSendMsg () end
+  end))
+
+  -- карточка управления
+  local vCtrl = v104 ({Name = "AIControls", LayoutOrder = 3, Size = UDim2 .new (1, 0, 0, 208),
+    BackgroundColor3 = v17 .Panel2, Parent = vList}, 12)
+  local vSumRow = v70 ("Frame", {Name = "AISumRow", BackgroundColor3 = v17 .Panel,
+    BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2 .fromOffset (10, 8),
+    Size = UDim2 .new (1, -20, 0, 30), Parent = vCtrl})
+  v80 (8, vSumRow)
+  v88 ("Призвать в игру", {Position = UDim2 .fromOffset (10, 0), Size = UDim2 .new (1, -84, 0, 30), Parent = vSumRow})
+  v142 (vSumRow, v31 ("ai_summon", false), function (vOn)
+    vR11SetSummon (vOn)
+    v45 ("ai_summon", vOn)
+  end)
+  local vFolRow = v70 ("Frame", {Name = "AIFollowRow", BackgroundColor3 = v17 .Panel,
+    BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2 .fromOffset (10, 42),
+    Size = UDim2 .new (1, -20, 0, 30), Parent = vCtrl})
+  v80 (8, vFolRow)
+  v88 ("Следовать за мной", {Position = UDim2 .fromOffset (10, 0), Size = UDim2 .new (1, -84, 0, 30), Parent = vFolRow})
+  v142 (vFolRow, v31 ("ai_follow", true), function (vOn)
+    vR11 .follow = vOn
+    v45 ("ai_follow", vOn)
+  end)
+  vR11 .follow = v31 ("ai_follow", true)
+
+  v88 ("Образ", {Position = UDim2 .fromOffset (12, 80), Size = UDim2 .fromOffset (60, 14),
+    Font = v23 .Bold, TextSize = v22 .Caption, TextColor3 = v17 .Muted, Parent = vCtrl})
+  local vLookBtns = {}
+  for vI, vLk in ipairs (vR11Looks) do
+    local vOn = (vLk .key == vR11 .look)
+    local vB = v70 ("TextButton", {Name = "AILook_" .. vLk .key, Text = vLk .label, AutoButtonColor = false,
+      Font = v23 .Bold, TextSize = v22 .Caption, TextColor3 = vOn and v17 .OnAccent or v17 .Text,
+      BackgroundColor3 = vOn and v17 .Accent or v17 .Panel3, BorderSizePixel = 0,
+      Position = UDim2 .fromOffset (12 + (vI - 1) * 84, 98), Size = UDim2 .fromOffset (78, 24), Parent = vCtrl})
+    v80 (7, vB)
+    vLookBtns [vLk .key] = vB
+    v226 (vB .MouseButton1Click :Connect (function ()
+      vR11 .look = vLk .key
+      v42 ("ai_look", vLk .key)
+      for vK, vBb in pairs (vLookBtns) do
+        local vSel = (vK == vR11 .look)
+        vBb .BackgroundColor3 = vSel and v17 .Accent or v17 .Panel3
+        vBb .TextColor3 = vSel and v17 .OnAccent or v17 .Text
+      end
+      v244 ("Образ HISANNO Ai: " .. vLk .label, Color3 .fromRGB (200, 220, 255))
+      if vR11 .summoned then vR11Spawn () end
+    end))
+  end
+
+  vR11 .provLbl = nil
+  local vProvBtn = v70 ("TextButton", {Name = "AIProv", Text = "", AutoButtonColor = false,
+    Font = v23 .Bold, TextSize = v22 .Caption, TextColor3 = v17 .Text,
+    BackgroundColor3 = v17 .Panel3, BorderSizePixel = 0, Position = UDim2 .fromOffset (12, 130),
+    Size = UDim2 .new (1, -156, 0, 26), Parent = vCtrl})
+  v80 (7, vProvBtn)
+  vR11 .provLbl = v88 ("", {Position = UDim2 .fromOffset (8, 0), Size = UDim2 .new (1, -16, 1, 0),
+    Font = v23 .Bold, TextSize = v22 .Caption, TextColor3 = v17 .Text, Parent = vProvBtn})
+  local vKeyBox = v70 ("TextBox", {Name = "AIKey", Text = "", PlaceholderText = "API ключ (опц.)",
+    ClearTextOnFocus = false, Font = v23 .Medium, TextSize = v22 .Caption, TextColor3 = v17 .Text,
+    PlaceholderColor3 = v17 .Muted, BackgroundColor3 = v17 .Panel3, BorderSizePixel = 0,
+    TextXAlignment = Enum .TextXAlignment .Left, AnchorPoint = Vector2 .new (1, 0),
+    Position = UDim2 .new (1, -12, 0, 130), Size = UDim2 .fromOffset (132, 26), Parent = vCtrl})
+  v80 (7, vKeyBox)
+  local function vRefreshProv ()
+    local vPv = vR11 .prov or vR11Prov [1]
+    local vHasKey = (vR11 .key and vR11 .key ~= "")
+    if vR11 .provLbl then
+      vR11 .provLbl .Text = vPv .label .. (vHasKey and " ✓" or "")
+      vR11 .provLbl .TextColor3 = vHasKey and Color3 .fromRGB (126, 235, 145) or v17 .Text
+    end
+    if vKeyBox then vKeyBox .Text = vR11 .key or "" end
+  end
+  vRefreshProv ()
+  v226 (vProvBtn .MouseButton1Click :Connect (function ()
+    local vIdx = 1
+    for vI, vP in ipairs (vR11Prov) do if vP .id == (vR11 .prov and vR11 .prov .id) then vIdx = vI end end
+    local vNext = vR11Prov [(vIdx % # vR11Prov) + 1]
+    v42 ("ai_provider", vNext .id)
+    vR11ApplyProv ()
+    vRefreshProv ()
+    v244 ("Модель ИИ: " .. vNext .label, Color3 .fromRGB (200, 220, 255))
+    vR11Add ("sys", "· модель: " .. vNext .label .. ", ключ " .. ((vR11 .key and vR11 .key ~= "") and "задан" or "не задан"))
+  end))
+  v226 (vKeyBox .FocusLost :Connect (function ()
+    local vTxt = tostring (vKeyBox .Text or "") :gsub ("%s+", "")
+    v42 ("ai_key_" .. ((vR11 .prov and vR11 .prov .id) or "free"), vTxt)
+    vR11ApplyProv ()
+    vRefreshProv ()
+    v244 (vTxt ~= "" and "Ключ сохранён ♡" or "Ключ очищен", Color3 .fromRGB (200, 220, 255))
+  end))
+  v88 ("Бесплатно без ключа — pollinations.ai (~1 ответ/45 c). Gemini/Groq/OpenRouter — официальные бесплатные ключи с их сайтов.",
+    {Position = UDim2 .fromOffset (12, 162), Size = UDim2 .new (1, -24, 0, 38),
+     TextSize = v22 .Caption, TextColor3 = v17 .Dim, TextWrapped = true,
+     TextTruncate = Enum .TextTruncate .None, TextYAlignment = Enum .TextYAlignment .Top, Parent = vCtrl})
+
+  if v31 ("ai_summon", false) then
+    task .delay (2, function ()
+      if not vR11 .summoned then vR11SetSummon (true) end
+    end)
+  end
+end
+
+-- мосты для консоли и тестов
+do
+  local vG = nil
+  if typeof (getgenv) == "function" then
+    local vOkG, vGg = pcall (getgenv)
+    if vOkG then vG = vGg end
+  end
+  if vG then
+    vG .HISANNO_R11 = {
+      destroy = vR11Destroy,
+      summon = function () vR11SetSummon (true) end,
+      dismiss = function () vR11SetSummon (false) end,
+      ask = vR11Ask,
+      status = function () return vR11 .statusText end,
+      model = function () return vR11 .char end,
+      follow = function (vOn) if vOn ~= nil then vR11 .follow = vOn end return vR11 .follow end,
+      provider = function () return vR11 .prov and vR11 .prov .id or "free" end,
+    }
+    vG .HISANNO_AI_SUMMON = function () vR11SetSummon (true) end
+    vG .HISANNO_AI_DISMISS = function () vR11SetSummon (false) end
+    vG .HISANNO_AI_ASK = function (vT) vR11Ask (vT) end
+  end
+end
+
+
+end) ()
+
+v676 [_D("53657474696e6773")] = function (v748) local v749 = v70 (_D("4672616d65"), {Name = _D("53657474696e6773526f6f74"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, Parent = v748}) local v750 = v70 (_D("5363726f6c6c696e674672616d65"), {Name = _D("4c697374"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = v17 .Accent, CanvasSize = UDim2 .new (0, 0, 0, 0), AutomaticCanvasSize = Enum .AutomaticSize .Y, ScrollingDirection = Enum .ScrollingDirection .Y, Parent = v749}) v70 (_D("55494c6973744c61796f7574"), {Padding = UDim .new (0, 8), SortOrder = Enum .SortOrder .LayoutOrder, Parent = v750,})  local v755, v756 = v687 (v750, _D("4f7665726865616420546167"), _D("446973636f7264206368616e6e656c206f6e20746f702c20796f7572206e69636b6e616d652062656c6f77"), 2, 62) v142 (v756, v31 (_D("6f76657268656164"), true), function (v757) v45 (_D("6f76657268656164"), v757) v252 () end) local v755b, v756b = v687 (v750, _D("4175746f204c6f6164"), _D("52656c6f61642074686520736372697074206175746f6d61746963616c6c792061667465722072656a6f696e206f722073657276657220686f702e"), 3, 62) v142 (v756b, v31 (_D("6175746f5f6c6f6164"), false), function (v757b) v45 (_D("6175746f5f6c6f6164"), v757b) autoLoadQueue (v757b) end) local v758 = v104 ({Name = _D("466f6f746572"), Size = UDim2 .new (1, - 8, 0, 56), BackgroundColor3 = v17 .Panel2, LayoutOrder = 4, Parent = v750}, 12) v88 (_D("56657273696f6e20") .. v13 .Version, {Position = UDim2 .fromOffset (14, 8), Size = UDim2 .new (1, - 28, 0, 18), Font = v23 .Bold, TextSize = v22 .Small, Parent = v758,}) v88 (_D("53657474696e67732061726520736176656420746f20484953414e4e4f2f73657474696e67732e7478742e"), {Position = UDim2 .fromOffset (14, 26), Size = UDim2 .new (1, - 28, 0, 16), TextSize = v22 .Caption, TextColor3 = v17 .Muted, Parent = v758,}) end
 v676 [_D("437573746f6d")] = function (v760) local v761 = v70 (_D("4672616d65"), {Name = _D("5072656d69756d526f6f74"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, Parent = v760}) local v762 = v70 (_D("5363726f6c6c696e674672616d65"), {Name = _D("4c697374"), Size = UDim2 .fromScale (1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = v17 .Accent, CanvasSize = UDim2 .new (0, 0, 0, 0), AutomaticCanvasSize = Enum .AutomaticSize .Y, ScrollingDirection = Enum .ScrollingDirection .Y, Parent = v761}) v70 (_D("55494c6973744c61796f7574"), {Padding = UDim .new (0, 8), SortOrder = Enum .SortOrder .LayoutOrder, Parent = v762,}) local v763 = v54 () local v764 = v58 () local v765, v766 = v687 (v762, _D("5072656d69756d20737461747573"), _D(""), 1, 74) v88 (v763 and _D("41646d696e206f6e2074686973206163636f756e74202d206576657279205072656d69756d206665617475726520697320756e6c6f636b65642e") or v764 and _D("5072656d69756d20697320616374697665206f6e2074686973206163636f756e742e") or _D("4672656520706c616e202d205072656d69756d20666561747572657320617265206c6f636b65642e"), {Position = UDim2 .fromOffset (14, 26), Size = UDim2 .new (1, - 120, 0, 14), TextSize = v22 .Caption, TextColor3 = v17 .Muted, Parent = v766,}) local v767 = v88 (v763 or v764 and "Exclusive" or _D("46524545"), {AnchorPoint = Vector2 .new (1, 0.5), Position = UDim2 .new (1, - 12, 0.5, 0), Size = UDim2 .fromOffset (86, 22), Font = v23 .Bold, TextSize = v22 .Badge, TextColor3 = v17 .OnAccent, BackgroundColor3 = v764 and v17 .Accent or v17 .Panel3, TextXAlignment = Enum .TextXAlignment .Center, BorderSizePixel = 0, Parent = v765}) v80 (8, v767) local v768 = v104 ({Name = _D("4e69636b6e616d6520636f6c6f7273"), Size = UDim2 .new (1, - 8, 0, 138), BackgroundColor3 = v17 .Panel2, LayoutOrder = 2, Parent = v762}, 12) v88 (_D("4e69636b6e616d6520636f6c6f7273"), {Position = UDim2 .fromOffset (14, 8), Size = UDim2 .new (1, - 28, 0, 20), Font = v23 .Bold, TextSize = v22 .H3, Parent = v768,}) v88 (v764 and _D("5072656d69756d20616374697665202d207069636b206120636f6c6f722074686174206661646573206f6e20796f7572206e69636b6e616d652e") or _D("546865206368616e6e656c206b6565707320697473207261696e626f7720676c6f772e20416e696d61746564206e69636b6e616d6520636f6c6f727320617265205072656d69756d206f6e6c792e"), {Position = UDim2 .fromOffset (14, 26), Size = UDim2 .new (1, - 28, 0, 14), TextSize = v22 .Caption, TextColor3 = v17 .Muted, Parent = v768,}) local v769 = {} for v770, v771 in ipairs (v249) do local v772 = v770 == v250 local v773, v774 = (v770 - 1) % 2, math .floor ((v770 - 1) / 2) local v775 = v70 (_D("54657874427574746f6e"), {Text = _D(""), AutoButtonColor = false, BackgroundColor3 = v17 .Panel, BorderSizePixel = 0, Position = v773 == 0 and UDim2 .new (0, 12, 0, 46 + v774 * 28) or UDim2 .new (0.5, 6, 0, 46 + v774 * 28), Size = UDim2 .new (0.5, - 18, 0, 24), Parent = v768}) v80 (8, v775) local v776 = v83 (v772 and v17 .Accent or v17 .Edge, v772 and 1.6 or 1, v772 and 0 or 0.6, v775) local v777 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0, 0.5), Position = UDim2 .new (0, 8, 0.5, 0), Size = UDim2 .fromOffset (13, 13), BackgroundColor3 = v771 .A, BorderSizePixel = 0, Parent = v775}) v80 (99, v777) local v778 = v70 (_D("4672616d65"), {AnchorPoint = Vector2 .new (0, 0.5), Position = UDim2 .new (0, 16, 0.5, 0), Size = UDim2 .fromOffset (13, 13), BackgroundColor3 = v771 .B, BorderSizePixel = 0, Parent = v775}) v80 (99, v778) v88 (v771 .Name, {Position = UDim2 .fromOffset (36, 0), Size = UDim2 .new (1, - 42, 1, 0), Font = v23 .Medium, TextSize = v22 .Caption, Parent = v775,}) v88 (v764 and _D("") or "Exclusive", {AnchorPoint = Vector2 .new (1, 0.5), Position = UDim2 .new (1, - 8, 0.5, 0), Size = UDim2 .fromOffset (66, 14), Font = v23 .Bold, TextSize = v22 .Badge - 1, TextColor3 = v17 .Dim, TextXAlignment = Enum .TextXAlignment .Right, Parent = v775,}) v769 [v770] = {Button = v775, Stroke = v776} v226 (v775 .MouseButton1Click :Connect (function () if not v58 () then v244 (_D("4e69636b6e616d6520636f6c6f7273206172652061205072656d69756d20666561747572652e"), Color3 .fromRGB (255, 200, 100)) return end v250 = v770 v42 (_D("6e69636b5f70616c65747465"), tostring (v770)) for v779, v780 in ipairs (v769) do local v781 = v779 == v250 v780 .Stroke .Color = v781 and v17 .Accent or v17 .Edge v780 .Stroke .Transparency = v781 and 0 or 0.6 v780 .Stroke .Thickness = v781 and 1.6 or 1 end v252 () end)) end local vCn0 = v104 ({Name = _D ("437573746f6d204e69636b4e616d65"), Size = UDim2 .new (1, - 8, 0, 88), BackgroundColor3 = v17 .Panel2, LayoutOrder = 3, Parent = v762}, 12)
 v88 (_D ("437573746f6d204e69636b4e616d65"), {Position = UDim2 .fromOffset (14, 8), Size = UDim2 .new (1, - 110, 0, 20), Font = v23 .Bold, TextSize = v22 .H3, Parent = vCn0})
 v88 (_D ("53686f776e2061626f766520796f7572206865616420756e74696c20796f75207475726e206974206f66662e"), {Position = UDim2 .fromOffset (14, 28), Size = UDim2 .new (1, - 28, 0, 14), TextSize = v22 .Caption, TextColor3 = v17 .Muted, Parent = vCn0})
@@ -597,4 +1425,4 @@ end
 if vHb1 > 0 then
   v653 .CanvasSize = UDim2 .new (0, 0, 0, vHb1 + 64)
   v653 .AutomaticCanvasSize = Enum .AutomaticSize .None
-end end local v927 = _D("6f70656e") local function v928 () local v929 = v111 (v611, v24, {Scale = v612 * 0.92}) v929 .Completed :Connect (function () if v927 ~= _D("6f70656e") then v610 .Visible = false end end) end v622 = function (v930) v927 = v930 if v930 == _D("6f70656e") then v610 .Visible = true v611 .Scale = v612 * 0.92 v111 (v611, v24, {Scale = v612}) v883 .Visible = false v887 .Visible = false elseif v930 == _D("70696c6c") then v928 () v887 .Visible = false v624 () v883 .Visible = true v883 .Position = UDim2 .fromOffset (v193, v194 - 16) v111 (v883, v24, {Position = UDim2 .fromOffset (v193, v194)}) elseif v930 == _D("69636f6e") then v928 () v883 .Visible = false v624 () v887 .Visible = true v887 .Size = UDim2 .fromOffset (v197 - 12, v197 - 12) v111 (v887, v24, {Size = UDim2 .fromOffset (v197, v197)}) end end v621 = function (v931) if v931 == v620 and v619 [v931] and v619 [v931] .Visible then return end local v932 = v619 [v620] if v932 then v932 .Visible = false end v620 = v931 v642 .Text = v931 for v933 in pairs (v618) do v626 (v933, v933 == v931) end local v934 = v619 [v931] if v934 then v934 .Visible = true v934 .Position = UDim2 .fromOffset (14, 0) v111 (v934, v24, {Position = UDim2 .fromOffset (0, 0)}) end end v619 .Home .Visible = true v621 (_D("486f6d65")) v226 (v649 .MouseButton1Click :Connect (function () v622 (_D("70696c6c")) end)) v226 (v650 .MouseButton1Click :Connect (function () v622 (_D("69636f6e")) end)) local v935, v936 = 0, 0 v625 (v883, function () v935, v936 = v193, v194 end, function (v937, v938) local v939 = v220 () v193 = v209 (v935 + v937, 0, v939 .X - v883 .Size .X .Offset) v194 = v209 (v936 + v938, 0, v939 .Y - v883 .Size .Y .Offset) v883 .Position = UDim2 .fromOffset (v193, v194) end, function (v940) if not v940 then v622 (_D("6f70656e")) return end local v941 = v220 () v189 = v193 / math .max (v941 .X - v883 .Size .X .Offset, 1) v190 = v194 / math .max (v941 .Y - v883 .Size .Y .Offset, 1) if v31 (_D("736176655f6c61796f7574"), true) then v204 () end end) local v942, v943 = 0, 0 v625 (v887, function () v942, v943 = v195, v196 end, function (v944, v945) local v946 = v220 () v195 = v209 (v942 + v944, 8, v946 .X - v887 .Size .X .Offset - 8) v196 = v209 (v943 + v945, 8, v946 .Y - v887 .Size .Y .Offset - 8) v887 .Position = UDim2 .fromOffset (v195, v196) end, function (v947) if not v947 then v622 (_D("6f70656e")) return end local v948 = v220 () v191 = v195 / math .max (v948 .X - v887 .Size .X .Offset, 1) v192 = v196 / math .max (v948 .Y - v887 .Size .Y .Offset, 1) if v31 (_D("736176655f6c61796f7574"), true) then v204 () end end) local v949 = false local v950, v951 v226 (v641 .InputBegan :Connect (function (v952) if v952 .UserInputType == Enum .UserInputType .MouseButton1 or v952 .UserInputType == Enum .UserInputType .Touch then v949 = true v950 = v952 .Position v951 = v610 .Position v226 (v952 .Changed :Connect (function () if v952 .UserInputState == Enum .UserInputState .End then v949 = false end end)) end end)) v226 (v5 .InputChanged :Connect (function (v953) if v949 and (v953 .UserInputType == Enum .UserInputType .MouseMovement or v953 .UserInputType == Enum .UserInputType .Touch) then local v954 = v953 .Position - v950 local v955 = v213 () local v956 = v610 .Size .X .Offset * v612 / 2 local v957 = v610 .Size .Y .Offset * v612 / 2 local v958 = math .max (v955 .X / 2 - math .min (v956, v955 .X / 2) * 0.4, 0) local v959 = math .max (v955 .Y / 2 - math .min (v957, v955 .Y / 2) * 0.4, 0) local v960 = v209 (v951 .X .Offset + v954 .X, - v958, v958) local v961 = v209 (v951 .Y .Offset + v954 .Y, - v959, v959) v610 .Position = UDim2 .new (v951 .X .Scale, v960, v951 .Y .Scale, v961) end end)) v226 (v5 .InputBegan :Connect (function (v962, v963) if v963 then return end if v927 == _D("6f70656e") and v962 .KeyCode == v65 then v622 (_D("69636f6e")) elseif v927 ~= _D("6f70656e") and v962 .KeyCode == v65 then v622 (_D("6f70656e")) end end)) local v964 local function v965 () if v964 then v964 :Disconnect () end local v966 = v7 .CurrentCamera if v966 then v964 = v226 (v966 :GetPropertyChangedSignal (_D("56696577706f727453697a65")) :Connect (v623)) end v623 () end v226 (v7 :GetPropertyChangedSignal (_D("43757272656e7443616d657261")) :Connect (v965)) v216 () v965 () v622 (_D("6f70656e")) v252 () pcall (function () v226 (v11 .CharacterAdded :Connect (function () task .wait (0.6) v252 () end)) end) if typeof (getgenv) == _D("66756e6374696f6e") then local v967, v968 = pcall (getgenv) if v967 and v968 then v968 .HISANNO_UNLOAD = v231 end end print("HISANNO v" .. v13.Version .. " | loaded OK")
+end end local v927 = _D("6f70656e") local function v928 () local v929 = v111 (v611, v24, {Scale = v612 * 0.92}) v929 .Completed :Connect (function () if v927 ~= _D("6f70656e") then v610 .Visible = false end end) end v622 = function (v930) v927 = v930 if v930 == _D("6f70656e") then v610 .Visible = true v611 .Scale = v612 * 0.92 v111 (v611, v24, {Scale = v612}) v883 .Visible = false v887 .Visible = false elseif v930 == _D("70696c6c") then v928 () v887 .Visible = false v624 () v883 .Visible = true v883 .Position = UDim2 .fromOffset (v193, v194 - 16) v111 (v883, v24, {Position = UDim2 .fromOffset (v193, v194)}) elseif v930 == _D("69636f6e") then v928 () v883 .Visible = false v624 () v887 .Visible = true v887 .Size = UDim2 .fromOffset (v197 - 12, v197 - 12) v111 (v887, v24, {Size = UDim2 .fromOffset (v197, v197)}) end end v621 = function (v931) if v931 == v620 and v619 [v931] and v619 [v931] .Visible then return end local v932 = v619 [v620] if v932 then v932 .Visible = false end v620 = v931 v642 .Text = v931 for v933 in pairs (v618) do v626 (v933, v933 == v931) end local v934 = v619 [v931] if v934 then v934 .Visible = true v934 .Position = UDim2 .fromOffset (14, 0) v111 (v934, v24, {Position = UDim2 .fromOffset (0, 0)}) end end v619 .Home .Visible = true v621 (_D("486f6d65")) v226 (v649 .MouseButton1Click :Connect (function () v622 (_D("70696c6c")) end)) v226 (v650 .MouseButton1Click :Connect (function () v622 (_D("69636f6e")) end)) local v935, v936 = 0, 0 v625 (v883, function () v935, v936 = v193, v194 end, function (v937, v938) local v939 = v220 () v193 = v209 (v935 + v937, 0, v939 .X - v883 .Size .X .Offset) v194 = v209 (v936 + v938, 0, v939 .Y - v883 .Size .Y .Offset) v883 .Position = UDim2 .fromOffset (v193, v194) end, function (v940) if not v940 then v622 (_D("6f70656e")) return end local v941 = v220 () v189 = v193 / math .max (v941 .X - v883 .Size .X .Offset, 1) v190 = v194 / math .max (v941 .Y - v883 .Size .Y .Offset, 1) if v31 (_D("736176655f6c61796f7574"), true) then v204 () end end) local v942, v943 = 0, 0 v625 (v887, function () v942, v943 = v195, v196 end, function (v944, v945) local v946 = v220 () v195 = v209 (v942 + v944, 8, v946 .X - v887 .Size .X .Offset - 8) v196 = v209 (v943 + v945, 8, v946 .Y - v887 .Size .Y .Offset - 8) v887 .Position = UDim2 .fromOffset (v195, v196) end, function (v947) if not v947 then v622 (_D("6f70656e")) return end local v948 = v220 () v191 = v195 / math .max (v948 .X - v887 .Size .X .Offset, 1) v192 = v196 / math .max (v948 .Y - v887 .Size .Y .Offset, 1) if v31 (_D("736176655f6c61796f7574"), true) then v204 () end end) local v949 = false local v950, v951 v226 (v641 .InputBegan :Connect (function (v952) if v952 .UserInputType == Enum .UserInputType .MouseButton1 or v952 .UserInputType == Enum .UserInputType .Touch then v949 = true v950 = v952 .Position v951 = v610 .Position v226 (v952 .Changed :Connect (function () if v952 .UserInputState == Enum .UserInputState .End then v949 = false end end)) end end)) v226 (v5 .InputChanged :Connect (function (v953) if v949 and (v953 .UserInputType == Enum .UserInputType .MouseMovement or v953 .UserInputType == Enum .UserInputType .Touch) then local v954 = v953 .Position - v950 local v955 = v213 () local v956 = v610 .Size .X .Offset * v612 / 2 local v957 = v610 .Size .Y .Offset * v612 / 2 local v958 = math .max (v955 .X / 2 - math .min (v956, v955 .X / 2) * 0.4, 0) local v959 = math .max (v955 .Y / 2 - math .min (v957, v955 .Y / 2) * 0.4, 0) local v960 = v209 (v951 .X .Offset + v954 .X, - v958, v958) local v961 = v209 (v951 .Y .Offset + v954 .Y, - v959, v959) v610 .Position = UDim2 .new (v951 .X .Scale, v960, v951 .Y .Scale, v961) end end)) v226 (v5 .InputBegan :Connect (function (v962, v963) if v963 then return end if v927 == _D("6f70656e") and v962 .KeyCode == v65 then v622 (_D("69636f6e")) elseif v927 ~= _D("6f70656e") and v962 .KeyCode == v65 then v622 (_D("6f70656e")) end end)) local v964 local function v965 () if v964 then v964 :Disconnect () end local v966 = v7 .CurrentCamera if v966 then v964 = v226 (v966 :GetPropertyChangedSignal (_D("56696577706f727453697a65")) :Connect (v623)) end v623 () end v226 (v7 :GetPropertyChangedSignal (_D("43757272656e7443616d657261")) :Connect (v965)) v216 () v965 () v622 (_D("6f70656e")) v252 () pcall (function () v226 (v11 .CharacterAdded :Connect (function () task .wait (0.6) v252 () end)) end) if typeof (getgenv) == _D("66756e6374696f6e") then local v967, v968 = pcall (getgenv) if v967 and v968 then v968 .HISANNO_UNLOAD = function () pcall (function () if v968 .HISANNO_R11 and v968 .HISANNO_R11 .destroy then v968 .HISANNO_R11 .destroy () end end) v231 () end end end print("HISANNO v" .. v13.Version .. " | loaded OK")
