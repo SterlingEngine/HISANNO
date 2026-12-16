@@ -47,7 +47,5 @@ for i, url in ipairs(sources) do
     errs[#errs + 1] = "#" .. i .. " не скачалось"
   end
 end
-local msg = "[HISANNO] ни одно зеркало не ответило: " .. table.concat(errs, " | ")
-warn(msg)
-print(msg)
+print("[HISANNO] ни одно зеркало не ответило: " .. table.concat(errs, " | "))
 return false
