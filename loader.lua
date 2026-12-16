@@ -4,13 +4,13 @@
 local sources = {
   -- актуальная сборка, закреплённая по SHA (CDN, обходит блокировки raw)
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@7b5075d0d329f38907d29ba257ff5f5680c4f7b3/HISANNO_UI.lua",
-  -- живая ссылка на дефолтную ветку репозитория
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/HEAD/HISANNO_UI.lua",
-  -- ветка репозитория по имени
+  -- ветка репозитория по имени (наш код всегда)
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua",
   -- дополнительные зеркала GitHub raw
   "https://raw.githack.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@de5b8e8a7bbf98d9541719b717eeff4792c95e80/HISANNO_UI.lua",
+  -- живая ссылка на дефолтную ветку (после переключения default = наша ветка)
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/HEAD/HISANNO_UI.lua",
 }
 
 local function fetch(url)
