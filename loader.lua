@@ -2,17 +2,17 @@
 -- Одна строка для друзей (через jsDelivr, не зависит от raw.githubusercontent):
 --   loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@<SHA>/loader.lua"))()
 local sources = {
-  -- актуальная сборка, закреплённая по SHA (CDN, обходит блокировки raw)
-  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@7b5075d0d329f38907d29ba257ff5f5680c4f7b3/HISANNO_UI.lua",
-  -- ветка репозитория по имени + сброс кэша экзекутора (?v= пробивает старую закэшированную сборку)
+  -- ★ новый репозиторий HISANNOXYZ: актуальная сборка, закреплённая по SHA
+  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNOXYZ@119075c8eb2f5418d2c642e8de72b73f9e2aa2ad/HISANNO_UI.lua",
+  -- ★ новый репозиторий: raw по ветке + сброс кэша экзекутора
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNOXYZ/arena/d3cb358e-hisanno/HISANNO_UI.lua?v=11",
+  -- старый репозиторий (запас, та же сборка)
+  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@119075c8eb2f5418d2c642e8de72b73f9e2aa2ad/HISANNO_UI.lua",
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua?v=11",
-  -- дополнительные зеркала GitHub raw
+  -- старые зеркала последними
   "https://raw.githack.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@de5b8e8a7bbf98d9541719b717eeff4792c95e80/HISANNO_UI.lua",
-  -- та же ветка без ?v (на случай, если кэш-бастер не зайдёт)
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua",
-  -- живая ссылка на дефолтную ветку (после переключения default = наша ветка)
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/HEAD/HISANNO_UI.lua?v=11",
 }
 
 local function fetch(url)
