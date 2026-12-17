@@ -1,15 +1,15 @@
 -- HISANNO loader v3
--- Единственная сборка: HISANNO.lua (readable, v2.13.1) из репозитория SterlingEngine/HISANNO.
+-- Единственная сборка: HISANNO.lua (readable, v2.14.2) из репозитория SterlingEngine/HISANNO.
 -- Особенности: пин по SHA + зеркала, таймаут на каждый источник, видимые тосты (консоль у многих пустая).
 
-local COMMIT = "b6612053b60d9ec1545fc689fffe15e4b5094ebd"
+local COMMIT = "51241ac600f860c097f7085d02e8fb3b15036b7c"
 local BRANCH = "arena/d3cb358e-hisanno"
 
 local sources = {
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. BRANCH .. "/HISANNO.lua",
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2141",
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2142",
   "https://raw.githack.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua",
 }
 
