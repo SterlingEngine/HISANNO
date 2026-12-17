@@ -2,9 +2,9 @@
 -- Keeps the old entry point .../HISANNO_UI.lua working and always launches the
 -- current build from HISANNO.lua (pinned commit first, then mirrors).
 
-local COMMIT = "1001d8497cc681839747c8f598c1973bb7d06316"
+local COMMIT = "bab03ce48dbdd122a0df07f183cc2858eab9eada"
 local BRANCH = "arena/d3cb358e-hisanno"
-local TAG = "?v=21414"
+local TAG = "?v=21415"
 
 local SOURCES = {
     "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua" .. TAG,
