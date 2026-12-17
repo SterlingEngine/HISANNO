@@ -183,6 +183,15 @@ for _, text in ipairs(noise) do
     local matchEnd = env.MatchTrigger(text)
     print(string.format("NOISE   %-34s -> %s", text, matchEnd and "FALSE POSITIVE" or "ignored"))
 end
+local codes = {
+    {"SNOW", true}, {"candy cane", true}, {"frosty1", true},
+    {"212", false}, {"zzz", false}, {"aaa", false},
+    {"how are you doing today", false}, {"skip", false}, {"???", false}, {"", false},
+}
+for _, pair in ipairs(codes) do
+    local got = env.IsLikelyCode and env.IsLikelyCode(pair[1])
+    print(string.format("ANSWER  %-26s -> %-5s %s", "\"" .. pair[1] .. "\"", tostring(got), got == pair[2] and "OK" or "WANT " .. tostring(pair[2])))
+end
 if ui then
     local checked = 0
     for _, node in ipairs(ui:GetDescendants()) do

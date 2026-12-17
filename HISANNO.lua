@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.4",
+    Version = "2.14.5",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.5",
+            Text = "Auto Sniper Codes is back on the old proven rules (2.14.0) and now checks the answer before sending: numbers like 212, repeated letters like zzz and random phrases are no longer redeemed.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.4",
@@ -1401,6 +1406,7 @@ do
         logAll = GetBool("log_all", true),
         awaiting = false,
         awaitingAnswer = false,
+        awaitSource = nil,
         lastCode = "",
         pending = {
         },
@@ -1512,111 +1518,28 @@ do
         ["@"] = "a",
         ["$"] = "s",
     }
-    local triggerPhrases = {
-        "use code",
-        "use the code",
-        "use this code",
-        "use my code",
-        "use codeword",
-        "use code word",
-        "use word",
-        "use passcode",
-        "code is",
-        "the code is",
-        "code word",
-        "code word is",
-        "codeword",
-        "codeword is",
-        "code name",
-        "code name is",
-        "type code",
-        "type the code",
-        "type in code",
-        "type in the code",
-        "enter code",
-        "enter the code",
-        "insert code",
-        "secret code",
-        "secret code is",
-        "new code",
-        "new code is",
-        "next code",
-        "final code",
-        "last code",
-        "og code",
-        "old code",
-        "first code",
-        "riddle",
-        "riddle is",
-        "riddle og is",
-        "ridle og is",
-        "og riddle",
-        "last riddle",
-        "final riddle",
-        "new riddle",
-        "answer the riddle",
-        "solve riddle",
-        "solve the riddle",
+    local triggerPatterns = {
+        "us+%s*e+%s*the%s*c+%s*o+%s*d+%s*e",
+        "us+%s*e+%s*c+%s*o+%s*d+%s*e",
+        "c+%s*o+%s*d+%s*e+%s*is",
+        "c+%s*o+%s*d+%s*e+%s*[:;=]",
+        "c+%s*o+%s*d+%s*e+%s*[%.,!%?]",
+        "c+%s*o+%s*d+%s*e+%s*[:;=%-]",
+        "c+%s*o+%s*d+%s*e+%s*i+%s*s+",
+        "r+%s*i+%s*d+%s*l+%s*e+",
+        "math%s*is",
+        "math%s*[:=]",
+        "math%s*og",
         "anagram",
-        "anagram is",
         "scramble",
-        "scrambled word",
-        "unscramble",
-        "math",
-        "math is",
-        "math og",
-        "math problem",
-        "solve this",
-        "solve this math",
-        "password",
-        "password is",
-        "passcode is",
-        "passcode",
-        "word is",
-        "keyword is",
-        "key is",
-        "phrase is",
-        "answer is",
-        "the answer is",
-        "og answer is",
-        "guess the word",
-        "guess the code",
+        "answer%s*is",
+        "answer%s*[:=]",
+        "word%s*is",
+        "og%s*c+%s*o+%s*d+%s*e",
+        "final%s*c+%s*o+%s*d+%s*e",
+        "last%s*c+%s*o+%s*d+%s*e",
+        "new%s*c+%s*o+%s*d+%s*e",
     }
-    local triggerRawPatterns = {
-        "code:",
-        "code :",
-        "code =",
-        "code -",
-        "code \226\128\148",
-        "riddle:",
-        "riddle :",
-        "riddle -",
-        "anagram:",
-        "anagram :",
-        "password:",
-        "password :",
-        "passcode:",
-        "math:",
-        "math :",
-        "answer:",
-        "word:",
-        "kw:",
-    }
-    local squashedPhrases = nil
-    local function buildPhrases()
-        if squashedPhrases then
-            return squashedPhrases
-        end
-        squashedPhrases = {
-        }
-        for _, phrase in ipairs(triggerPhrases) do
-            local squashed = SquashTriggerText(phrase)
-            if #squashed >= 4 then
-                squashedPhrases[#squashedPhrases + 1] = squashed
-            end
-        end
-        return squashedPhrases
-    end
     local leadWords = {
         "is",
         "are",
@@ -1627,76 +1550,49 @@ do
         "this",
         "og",
     }
-    function SquashTriggerText(text)
+    local function normalizeTriggerText(text)
         local lowered = string.lower(tostring(text or ""))
-        local chars, map, last = {
-        }, {
-        }, nil
-        for index = 1, #lowered do
-            local ch = string.sub(lowered, index, index)
-            local normalized = nil
-            if string.match(ch, "%a") then
-                normalized = triggerHomoglyphs[ch] or ch
-            elseif triggerHomoglyphs[ch] then
-                normalized = triggerHomoglyphs[ch]
-            end
-            if normalized and normalized ~= last then
-                chars[#chars + 1] = normalized
-                map[#map + 1] = index
-                last = normalized
-            end
-        end
-        return table.concat(chars), map
+        lowered = string.gsub(lowered, "0", "o")
+        lowered = string.gsub(lowered, "1", "l")
+        lowered = string.gsub(lowered, "3", "e")
+        lowered = string.gsub(lowered, "4", "a")
+        lowered = string.gsub(lowered, "5", "s")
+        lowered = string.gsub(lowered, "7", "t")
+        lowered = string.gsub(lowered, "8", "b")
+        lowered = string.gsub(lowered, "9", "g")
+        lowered = string.gsub(lowered, "@", "a")
+        lowered = string.gsub(lowered, "%$", "s")
+        return lowered
     end
-    local function triggerWordStart(text, index)
-        if index <= 1 then
-            return true
-        end
-        local prev = string.sub(text, index - 1, index - 1)
-        return string.match(prev, "%a") == nil
-    end
-    local function triggerEatDuplicates(text, index)
+    local function triggerEatRepeats(lowered, index)
+        local last = string.sub(lowered, index, index)
         local out = index
-        local base = string.lower(string.sub(text, index, index))
-        while true do
-            local nextChar = string.sub(text, out + 1, out + 1)
-            if nextChar ~= "" and string.lower(nextChar) == base then
-                out = out + 1
-            else
-                break
-            end
+        while last ~= "" and string.sub(lowered, out + 1, out + 1) == last do
+            out = out + 1
         end
         return out
     end
     function MatchTrigger(text)
-        local source = tostring(text or "")
-        local lowered = string.lower(source)
+        local lowered = normalizeTriggerText(text)
         local best = nil
-        local squashed, map = SquashTriggerText(source)
-        for _, phrase in ipairs(buildPhrases()) do
-            local startIndex, endIndex = string.find(squashed, phrase, 1, true)
-            while endIndex do
-                local originalStart = map[startIndex]
-                local originalEnd = map[endIndex]
-                if originalStart and originalEnd and triggerWordStart(source, originalStart) then
-                    originalEnd = triggerEatDuplicates(source, originalEnd)
-                    if not best or originalEnd > best then
-                        best = originalEnd
-                    end
-                end
-                startIndex, endIndex = string.find(squashed, phrase, endIndex + 1, true)
+        for _, pattern in ipairs(triggerPatterns) do
+            local _, matchEnd = string.find(lowered, pattern)
+            if matchEnd and (not best or matchEnd > best) then
+                best = matchEnd
             end
         end
-        for _, pattern in ipairs(triggerRawPatterns) do
-            local position = string.find(lowered, pattern, 1, true)
-            while position do
-                local patternEnd = position + #pattern - 1
-                if triggerWordStart(source, position) then
-                    if not best or patternEnd > best then
-                        best = patternEnd
+        for _, phrase in ipairs(seenCodes.triggers) do
+            local _, matchEnd = string.find(lowered, string.lower(phrase), 1, true)
+            while matchEnd do
+                local tail = triggerEatRepeats(lowered, matchEnd)
+                local nextChar = string.sub(lowered, tail + 1, tail + 1)
+                if nextChar == "" or not string.match(nextChar, "%a") then
+                    if not best or tail > best then
+                        best = tail
                     end
                 end
-                position = string.find(lowered, pattern, position + 1, true)
+                local _, nextEnd = string.find(lowered, string.lower(phrase), matchEnd + 1, true)
+                matchEnd = nextEnd
             end
         end
         return best
@@ -1706,15 +1602,16 @@ do
         out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)=><|/\\_+*~]+", "")
         for _ = 1, 5 do
             local changed = false
+            local loweredOut = string.lower(out)
             for _, word in ipairs(leadWords) do
-                if out == word then
+                if loweredOut == word then
                     out = ""
                     changed = true
                     break
                 end
-                local nextOut = string.gsub(out, "^" .. word .. "[:;=%-%.,!%s]+", "")
-                if nextOut ~= out then
-                    out = nextOut
+                local _, wordEnd = string.find(loweredOut, "^" .. word .. "[:;=%-%.,!%s]+")
+                if wordEnd then
+                    out = string.sub(out, wordEnd + 1)
                     changed = true
                     break
                 end
@@ -1726,6 +1623,76 @@ do
         out = string.gsub(out, "^[%s:;%-%.,!%?=><|/\\_]+", "")
         out = string.gsub(out, "[\"'`]+$", "")
         return string.match(out, "^%s*(.-)%s*$") or out
+    end
+    local answerStopWords = {
+        ["skip"] = true,
+        ["skipped"] = true,
+        ["the"] = true,
+        ["you"] = true,
+        ["your"] = true,
+        ["now"] = true,
+        ["yes"] = true,
+        ["no"] = true,
+        ["ok"] = true,
+        ["lol"] = true,
+        ["gg"] = true,
+        ["hi"] = true,
+        ["hello"] = true,
+        ["stop"] = true,
+        ["wait"] = true,
+        ["what"] = true,
+        ["why"] = true,
+        ["how"] = true,
+        ["when"] = true,
+        ["who"] = true,
+        ["this"] = true,
+        ["that"] = true,
+        ["there"] = true,
+        ["here"] = true,
+        ["and"] = true,
+        ["but"] = true,
+        ["not"] = true,
+        ["for"] = true,
+        ["with"] = true,
+        ["code"] = true,
+        ["riddle"] = true,
+        ["fuse"] = true,
+        ["taco"] = true,
+        ["stolen"] = true,
+        ["minutes"] = true,
+        ["seconds"] = true,
+    }
+    function IsLikelyCode(text)
+        local value = string.gsub(tostring(text or ""), "^%s+", "")
+        value = string.gsub(value, "%s+$", "")
+        if value == "" or #value > 24 then
+            return false
+        end
+        if not string.match(value, "^[%w_%-%s]+$") then
+            return false
+        end
+        local letters = 0
+        for _ in string.gmatch(value, "%a") do
+            letters = letters + 1
+        end
+        if letters < 2 then
+            return false
+        end
+        if string.match(value, "(%a)%1%1") then
+            return false
+        end
+        local words = 0
+        for _ in string.gmatch(value, "%S+") do
+            words = words + 1
+        end
+        if words > 3 then
+            return false
+        end
+        local first = string.lower(string.match(value, "^%S+") or "")
+        if answerStopWords[first] then
+            return false
+        end
+        return true
     end
     ENGINE_LOG = {
         items = {
@@ -2020,6 +1987,7 @@ do
         if processed then
             seenCodes.awaiting = true
             seenCodes.awaitingAnswer = false
+            seenCodes.awaitSource = lower
             if cleaned == "" then
                 logLine("Trigger found! Waiting for answer...", Color3.fromRGB(255, 200, 100))
                 seenCodes.awaitingAnswer = true
@@ -2033,16 +2001,31 @@ do
                 seenCodes.awaitingAnswer = false
                 return 
             end
+            if not IsLikelyCode(cleaned) then
+                logLine("Trigger found, answer ignored (not a code): " .. cleaned, Color3.fromRGB(255, 170, 90))
+                seenCodes.awaiting = false
+                seenCodes.awaitingAnswer = false
+                return 
+            end
             pushWords(cleaned, seenCodes.wordLimit)
             return 
         end
         if seenCodes.awaitingAnswer and seenCodes.awaiting then
+            if seenCodes.awaitSource and lower ~= seenCodes.awaitSource then
+                seenCodes.awaitingAnswer = false
+                return 
+            end
             local mathValue = evalMath(result)
             if mathValue then
                 logLine("[SYSTEM] Solved: " .. result .. " = " .. mathValue, Color3.fromRGB(100, 255, 150))
                 sendChat(mathValue)
                 seenCodes.awaiting = false
                 seenCodes.awaitingAnswer = false
+                return 
+            end
+            if not IsLikelyCode(result) then
+                seenCodes.awaitingAnswer = false
+                seenCodes.awaiting = false
                 return 
             end
             pushWords(result, seenCodes.wordLimit)
