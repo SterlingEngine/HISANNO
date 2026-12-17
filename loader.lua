@@ -2,14 +2,14 @@
 -- Единственная сборка: HISANNO.lua (readable, v2.13.1) из репозитория SterlingEngine/HISANNO.
 -- Особенности: пин по SHA + зеркала, таймаут на каждый источник, видимые тосты (консоль у многих пустая).
 
-local COMMIT = "94652a79d00a5f0e3f186eb2ad75094dd01b07ad"
+local COMMIT = "381da1c1e80195a8fa91d3264b5770ca8be853b6"
 local BRANCH = "arena/d3cb358e-hisanno"
 
 local sources = {
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. BRANCH .. "/HISANNO.lua",
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2131",
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2140",
   "https://raw.githack.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua",
 }
 
@@ -70,7 +70,7 @@ local function fetch(url)
   return nil, err or "ошибка загрузки"
 end
 
-toast("ZAPUSK loadera...")
+toast("HISANNO loader - starting...")
 
 local code, used, lastWhy = nil, nil, nil
 for i, url in ipairs(sources) do
@@ -83,21 +83,21 @@ for i, url in ipairs(sources) do
 end
 
 if not code then
-  toast("OSIBKA: skript ne skachalsya (" .. tostring(lastWhy) .. ")")
+  toast("Error: the script could not be downloaded (" .. tostring(lastWhy) .. ")")
   return false
 end
 
-toast("Skachano, zapuskayu (" .. tostring(used) .. "/" .. tostring(#sources) .. ")")
+toast("Downloaded from mirror " .. tostring(used) .. "/" .. tostring(#sources) .. ", launching...")
 
 local chunk, compileErr = loadstring(code, "@HISANNO.lua")
 if not chunk then
-  toast("OSIBKA: sintaksis ( " .. tostring(compileErr) .. " )")
+  toast("Error: syntax error (" .. tostring(compileErr) .. ")")
   return false
 end
 
 local ok, runErr = pcall(chunk)
 if not ok then
-  toast("OSIBKA: " .. tostring(runErr))
+  toast("Error: " .. tostring(runErr))
   return false
 end
 
