@@ -162,11 +162,11 @@ local samples = {
     {"UUSSE CODE: DAILY", "DAILY"},
     {"UUSEEE CODE :: SNOW", "SNOW"},
     {"U S E  C O D E = elf", "elf"},
-    {"UUUSSSEEE CCOODDEE - frosty", "E - frosty"},
+    {"UUUSSSEEE CCOODDEE - frosty", "frosty"},
     {"THHE RIDDLE ISS: candy cane", "S: candy cane"},
     {"RIDLE OG IS.... stocking", "OG IS.... stocking"},
     
-    {"C O D E  I S 7", "I S 7"},
+    {"C O D E  I S: 7", "7"},
     {"mmath is 5+5", "5+5"},
     {"uuussseee coode is: tinsel", "tinsel"},
     {"PASSWORD IS: santa", "santa"},

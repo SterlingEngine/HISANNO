@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.6",
+    Version = "2.14.7",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.7",
+            Text = "Auto Sniper Codes: the old logic with two fixes - the word code must now be followed by : = - . ! or ?, and the loose pass pattern is gone. Barcode, compass, decode and Code redeemed no longer trigger it.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.6",
@@ -1526,9 +1531,9 @@ do
         "us+%s*e+%s*the%s*c+%s*o+%s*d+%s*e",
         "us+%s*e+%s*c+%s*o+%s*d+%s*e",
         "c+%s*o+%s*d+%s*e+%s*is",
-        "c+%s*o+%s*d+%s*e+%s*[:;=]",
+        "c+%s*o+%s*d+%s*e+%s*i+%s*s+",
+        "c+%s*o+%s*d+%s*e+%s*[:;=%-]",
         "c+%s*o+%s*d+%s*e+%s*[%.,!%?]",
-        "c+%s*o+%s*d+%s*e",
         "r+%s*i+%s*d+%s*l+%s*e+",
         "math%s*is",
         "math%s*[:=]",
@@ -1539,7 +1544,6 @@ do
         "answer%s*is",
         "answer%s*[:=]",
         "word%s*is",
-        "pass",
         "secret",
         "og%s*c+%s*o+%s*d+%s*e",
         "final%s*c+%s*o+%s*d+%s*e",
