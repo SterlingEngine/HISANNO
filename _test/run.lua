@@ -1,0 +1,180 @@
+local mockSrc = io.open("_test/mock.lua", "r"):read("*a")
+local env = setmetatable({}, { __index = _G })
+env._G = env
+local M = assert(load(mockSrc, "@mock", "t", env))()
+M.install(env)
+
+-- cooperative task scheduler
+local threads = {}
+local threadArgs = {}
+local delayed = {}
+local function schedule(co, ...)
+    threads[#threads + 1] = co
+    threadArgs[co] = { n = select("#", ...), ... }
+end
+local taskLib = {}
+function taskLib.spawn(fn, ...)
+    schedule(coroutine.create(fn), ...)
+end
+function taskLib.defer(fn, ...)
+    schedule(coroutine.create(fn), ...)
+end
+function taskLib.delay(sec, fn, ...)
+    delayed[#delayed + 1] = { when = os.clock() + (sec or 0), fn = fn, args = { ... } }
+end
+function taskLib.wait(sec)
+    return coroutine.yield(sec)
+end
+function taskLib.cancel() end
+env.task = taskLib
+env.unpack = table.unpack
+env.loadstring = function(str, name) return load(str, name or "chunk", "t", env) end
+env.wait = function(t) return coroutine.yield(t) end
+env.spawn = taskLib.spawn
+env.delay = taskLib.delay
+
+local function pump(limit)
+    local steps = 0
+    while steps < (limit or 40000) do
+        steps = steps + 1
+        local co = table.remove(threads, 1)
+        if not co then
+            -- run delayed callbacks once their time passed
+            local ran = false
+            for i = #delayed, 1, -1 do
+                local item = delayed[i]
+                if item.when <= os.clock() then
+                    table.remove(delayed, i)
+                    local ok, err = pcall(item.fn, table.unpack(item.args))
+                    if not ok then
+                        M.errors = M.errors or {}
+                        M.errors[#M.errors + 1] = "delayed: " .. tostring(err)
+                    end
+                    ran = true
+                end
+            end
+            if not ran then break end
+        else
+            local args = threadArgs[co] or {}
+            threadArgs[co] = nil
+            local ok, err = coroutine.resume(co, table.unpack(args, 1, args.n or 0))
+            if not ok then
+                M.errors = M.errors or {}
+                M.errors[#M.errors + 1] = "thread: " .. tostring(err)
+            elseif coroutine.status(co) ~= "dead" then
+                threads[#threads + 1] = co
+            end
+        end
+    end
+    return steps
+end
+
+local src = io.open("HISANNO.lua", "r"):read("*a")
+local chunk = assert(load(src, "@HISANNO.lua", "t", env))
+local result = {}
+local mainCo = coroutine.create(function()
+    local ok, err = pcall(chunk)
+    result.ok = ok
+    result.err = err
+end)
+threads[#threads + 1] = mainCo
+local started = os.clock()
+local steps = 0
+while os.clock() - started < 25 do
+    steps = steps + pump(20000)
+    local co = table.remove(threads, 1)
+    if not co then
+        if coroutine.status(mainCo) == "dead" then
+            break
+        end
+    else
+        local args = threadArgs[co] or {}
+        threadArgs[co] = nil
+        local ok, err = coroutine.resume(co, table.unpack(args, 1, args.n or 0))
+        if not ok then
+            M.errors = M.errors or {}
+            M.errors[#M.errors + 1] = "thread: " .. tostring(err)
+        elseif coroutine.status(co) ~= "dead" then
+            threads[#threads + 1] = co
+        end
+    end
+end
+print("LOAD:", result.ok and "OK" or ("ERROR: " .. tostring(result.err)))
+print("MAIN STATUS:", coroutine.status(mainCo), "steps:", steps)
+
+print("BOOT STAGE:", tostring(rawget(env, "HISANNO_BOOT")))
+local playerGui = env.Players.LocalPlayer:FindFirstChild("PlayerGui")
+local ui = playerGui and playerGui:FindFirstChild("HISANNO_UI")
+print("UI ROOT:", ui and "present" or "MISSING")
+if ui then
+    local nodes = ui:GetDescendants()
+    print("UI NODES:", #nodes)
+    local buttons, toggles = 0, 0
+    for _, node in ipairs(nodes) do
+        if node.ClassName == "TextButton" then buttons = buttons + 1 end
+    end
+    print("TEXT BUTTONS:", buttons)
+end
+-- click every button to exercise handlers
+if ui then
+    local clicked = 0
+    for _, node in ipairs(ui:GetDescendants()) do
+        if node.ClassName == "TextButton" then
+            if node.MouseButton1Click then
+                local ok = pcall(function() node.MouseButton1Click:Fire() end)
+                clicked = clicked + 1
+            end
+        end
+    end
+    print("CLICKED:", clicked)
+    pump(30000)
+end
+print("BOOT AFTER CLICKS:", tostring(rawget(env, "HISANNO_BOOT")))
+if ui then
+    local wanted = {
+        "Auto Sniper Codes", "Auto Fuse Machine", "Auto Collect Taco", "Auto Craft Machine",
+        "Performance", "Anti Cutscene", "Camera FOV", "Free Camera", "COMING SOON...",
+        "discord.gg/qDYTj6ykD",
+    }
+    local found = {}
+    for _, node in ipairs(ui:GetDescendants()) do
+        if node.Text then
+            for _, w in ipairs(wanted) do
+                if tostring(node.Text):find(w, 1, true) then found[w] = true end
+            end
+        end
+    end
+    for _, w in ipairs(wanted) do
+        print(string.format("LABEL %-22s %s", w, found[w] and "found" or "MISSING"))
+    end
+    local nav = 0
+    for _, node in ipairs(ui:GetDescendants()) do
+        if node.ClassName == "ScrollingFrame" and node.Name == "Nav" then
+            for _, child in ipairs(node:GetChildren()) do
+                if child.ClassName == "TextButton" then nav = nav + 1 end
+            end
+        end
+    end
+    print("NAV ITEMS:", nav)
+end
+local samples = {
+    {"USSE CODE: HAPPY", "HAPPY"},
+    {"USEE CODE: DAILY", "DAILY"},
+    {"The riddle is: a man with a red coat", "a man with a red coat"},
+    {"ridle :: snowman", "snowman"},
+    {"math is 5+5", "5+5"},
+    {"use the code = elf", "elf"},
+}
+for _, pair in ipairs(samples) do
+    local text, expect = pair[1], pair[2]
+    local matchEnd = env.MatchTrigger(text)
+    local answer = matchEnd and env.CleanAnswer(text, matchEnd) or "<none>"
+    print(string.format("TRIGGER %-38s -> %-30s %s", text, tostring(answer), answer == expect and "OK" or ("WANT " .. expect)))
+end
+print("ERRORS:", M.errors and #M.errors or 0)
+if M.errors then
+    for i, e in ipairs(M.errors) do
+        if i > 12 then break end
+        print("  [" .. i .. "] " .. e)
+    end
+end

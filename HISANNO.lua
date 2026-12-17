@@ -47,7 +47,7 @@ local function stage(name)
     end
 end
 stage("start")
-toast("ZAPUSK - HISANNO gruzitsya...")
+toast("HISANNO - loading...")
 task.spawn(function()
     task.wait(20)
     local now = "?"
@@ -55,15 +55,15 @@ task.spawn(function()
         now = tostring(getgenv().HISANNO_BOOT or "?")
     end)
     if now ~= "ready" then
-        toast("OSIBKA: menyu ne poyavilos, etap=" .. now)
+        toast("Boot failed - the menu never appeared (stage: " .. now .. ")")
     end
 end)
 local Config = {
-    Version = "2.13.1",
+    Version = "2.14.0",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
-    Discord = "hisannoxyz",
+    Discord = "discord.gg/qDYTj6ykD",
     GitHub = "github.com/SterlingEngine/HISANNO",
     Staff = {
         ["raster22828"] = "OWNER",
@@ -89,27 +89,30 @@ local Config = {
     NavIcons = {
         ["Home"] = "icon_home.png",
         ["Admin Abuse"] = "icon_shield.png",
-        ["Hisanno AI"] = "icon_ai.png",
-        ["Custom"] = "icon_crown.png",
         ["Misc"] = "icon_layers.png",
         ["Server"] = "icon_server.png",
         ["Settings"] = "icon_gear.png",
     },
     News = {
         {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.0",
+            Text = "Auto Sniper Codes rebuilt with smarter triggers, Auto Collect Taco with 3 methods, Auto Fuse Machine, Performance section in Misc, faster boot.",
+        },
+        {
             Date = "Dec 14, 2026",
             Title = "Version 2.13.0",
-            Text = "HISANNO AI companion: chat, summon, walk and talk. Quick Bar placement fixes, Taco shop teleport.",
+            Text = "Quick Bar placement fixes and faster startup on weak connections.",
         },
         {
             Date = "Dec 14, 2026",
             Title = "Version 2.12.0",
-            Text = "Quick Bars, Anti Cutscene, HISANNO intro splash, Exclusive badges.",
+            Text = "Quick Bars, Anti Cutscene, HISANNO intro splash.",
         },
         {
             Date = "Dec 14, 2026",
             Title = "Version 2.9.0",
-            Text = "Server tab with Small/Hop/Normal teleports, quality shimmers, Christmas decor, stronger ULTRA MODE.",
+            Text = "Server tab with Small, Hop and Normal teleports, Christmas decor, stronger ULTRA MODE.",
         },
         {
             Date = "Dec 14, 2026",
@@ -117,54 +120,9 @@ local Config = {
             Text = "Free Camera fix plus ULTRA MODE - effects, textures and part GUIs stripped live.",
         },
         {
-            Date = "Dec 14, 2026",
-            Title = "Version 2.7.0",
-            Text = "Bigger flowing overhead tag, OWNER/ADMIN titles and live Misc tools.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Version 2.6.1",
-            Text = "Text-only overhead tag, Admin titles and a live Premium page.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Version 2.6.0",
-            Text = "Winter theme, overhead tag and live Admin Abuse tools.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Admin Abuse is live",
-            Text = "Code Sniper, Auto Taco and Auto Fuse with crescent moon switches.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Overhead tag",
-            Text = "Discord channel above your head, nickname below, animated colors with Premium.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Winter theme",
-            Text = "Flip the menu into a snowy holiday look from Settings.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Cleaner menu",
-            Text = "New typography, calmer colors, tidier cards.",
-        },
-        {
-            Date = "Dec 14, 2026",
-            Title = "Tabs in progress",
-            Text = "Every section is being rebuilt for release.",
-        },
-        {
             Date = "Dec 10, 2026",
             Title = "Version 1.0.0",
             Text = "Fresh interface and stable performance.",
-        },
-        {
-            Date = "Dec 05, 2026",
-            Title = "Mobile layout",
-            Text = "Portrait screens get a dedicated layout.",
         },
         {
             Date = "Dec 01, 2026",
@@ -173,9 +131,9 @@ local Config = {
         },
     },
     Features = {
-        "Premium interface",
-        "Powerful tools",
-        "Regular updates",
+        "Auto Sniper Codes",
+        "Auto Taco, Fuse and Server tools",
+        "Performance section with anti-lag",
         "Works on phone, tablet and PC",
     },
 }
@@ -201,8 +159,6 @@ end
 local tbl = {
     "Home",
     "Admin Abuse",
-    "Hisanno AI",
-    "Custom",
     "Misc",
     "Windows",
     "Server",
@@ -911,7 +867,6 @@ local sectionBannerBase = {
 local secBnNorm = {
     ["Admin Abuse"] = "banner_admin.jpg",
     ["Server"] = "banner_server.jpg",
-    ["Hisanno AI"] = "banner_ai.jpg",
     ["Settings"] = "banner_settings.jpg",
     ["Misc"] = "banner_frost.jpg",
     ["Premium"] = "banner.png",
@@ -919,7 +874,6 @@ local secBnNorm = {
 local secBnWin = {
     ["Admin Abuse"] = "banner_xmas_admin.jpg",
     ["Server"] = "banner_xmas_server.jpg",
-    ["Hisanno AI"] = "banner_xmas_ai.jpg",
     ["Settings"] = "banner_xmas_settings.jpg",
     ["Misc"] = "banner_xmas_misc.jpg",
     ["Premium"] = "banner_xmas.png",
@@ -1421,49 +1375,178 @@ do
         seenMessages = {
         },
         triggers = {
-            "the riddle og is :",
-            "the riddle og is",
-            "riddle og is :",
-            "riddle og is",
-            "the riddle is :",
-            "the riddle is...",
-            "the riddle is",
-            "the final riddle is :",
-            "the final riddle is...",
-            "riddle is...",
-            "riddle is :",
-            "riddle is",
-            "riddle...",
-            "riddle!",
-            "use riddle...",
-            "use riddle :",
-            "use riddle",
-            "the math is",
-            "the math is :",
-            "math is",
-            "math is :",
-            "code is :",
-            "code is...",
-            "use code :",
-            "use code",
-            "the code is :",
-            "the final code is :",
             "code is",
-            "the og code is :",
-            "the og code is",
-            "the last code is :",
-            "the last code is",
-            "the last riddle of today is :",
+            "code is:",
+            "code is :",
+            "code:",
+            "code :",
+            "code;",
+            "code =",
+            "code=",
+            "the code is",
+            "the code is:",
+            "the code is :",
+            "the code",
+            "new code",
+            "new code is",
+            "next code is",
+            "code drop",
+            "code drop is",
+            "code word",
+            "code word is",
+            "codeword",
+            "code-word",
+            "use code",
+            "use code:",
+            "use code :",
+            "use the code",
+            "usee code",
+            "usse code",
+            "us code",
+            "usecode",
+            "use-code",
+            "usee the code",
+            "riddle",
+            "riddles",
+            "ridle",
+            "the riddle",
+            "the riddle is",
+            "the riddle og is",
+            "riddle og is",
+            "riddle is",
+            "riddle:",
+            "riddle is:",
+            "use riddle",
+            "use the riddle",
+            "last riddle",
+            "last riddle is",
             "the last riddle of today is",
-            "the math og is :",
+            "final riddle",
+            "final riddle is",
+            "anagram",
+            "anagram is",
+            "math is",
+            "the math is",
+            "math:",
+            "math is:",
+            "math og is",
             "the math og is",
-            "the last math og is :",
-            "the las math og is",
-            "the last math is :",
             "the last math is",
-            "code is ;",
+            "the las math og is",
+            "solve",
+            "solve this",
+            "solve:",
+            "answer is",
+            "answer:",
+            "answer :",
+            "answer =",
+            "the answer is",
+            "word is",
+            "word:",
+            "the word is",
+            "password",
+            "the password is",
+            "pass:",
+            "secret",
+            "the secret is",
+            "og code is",
+            "the og code is",
+            "final code is",
+            "the final code is",
+            "last code is",
+            "the last code is",
+            "scramble",
+            "scrambled",
+            "unscramble",
+            "rearrange",
+            "last code",
+            "og code",
+            "final code",
+            "the last code",
         },
     }
+
+    local triggerPatterns = {
+        "us+%s*e+%s*the%s*c+%s*o+%s*d+%s*e",
+        "us+%s*e+%s*c+%s*o+%s*d+%s*e",
+        "c+%s*o+%s*d+%s*e+%s*is",
+        "c+%s*o+%s*d+%s*e+%s*[:;=]",
+        "c+%s*o+%s*d+%s*e+%s*[%.,!%?]",
+        "c+%s*o+%s*d+%s*e",
+        "r+%s*i+%s*d+%s*l+%s*e+",
+        "math%s*is",
+        "math%s*[:=]",
+        "math%s*og",
+        "anagram",
+        "scramble",
+        "solve",
+        "answer%s*is",
+        "answer%s*[:=]",
+        "word%s*is",
+        "pass",
+        "secret",
+        "og%s*c+%s*o+%s*d+%s*e",
+        "final%s*c+%s*o+%s*d+%s*e",
+        "last%s*c+%s*o+%s*d+%s*e",
+        "new%s*c+%s*o+%s*d+%s*e",
+    }
+    local leadWords = {
+        "is",
+        "are",
+        "was",
+        "equals",
+        "equal",
+        "answer",
+        "this",
+        "og",
+    }
+    function MatchTrigger(text)
+        local lowered = string.lower(tostring(text or ""))
+        local best = nil
+        for _, pattern in ipairs(triggerPatterns) do
+            local _, matchEnd = string.find(lowered, pattern)
+            if matchEnd and (not best or matchEnd > best) then
+                best = matchEnd
+            end
+        end
+        for _, phrase in ipairs(seenCodes.triggers) do
+            local _, matchEnd = string.find(lowered, string.lower(phrase), 1, true)
+            if matchEnd and (not best or matchEnd > best) then
+                best = matchEnd
+            end
+        end
+        return best
+    end
+    function CleanAnswer(text, matchEnd)
+        local out = string.sub(tostring(text or ""), (matchEnd or 0) + 1)
+        out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)]+", "")
+        for _ = 1, 5 do
+            local changed = false
+            for _, word in ipairs(leadWords) do
+                if out == word then
+                    out = ""
+                    changed = true
+                    break
+                end
+                local nextOut = string.gsub(out, "^" .. word .. "[:;=%-%.,!%s]+", "")
+                if nextOut ~= out then
+                    out = nextOut
+                    changed = true
+                    break
+                end
+            end
+            if not changed then
+                break
+            end
+        end
+        out = string.gsub(out, "^[%s:;%-%.,!%?]+", "")
+        out = string.gsub(out, "[\"'`]+$", "")
+        return string.match(out, "^%s*(.-)%s*$") or out
+    end
+    function MentionTrigger(text)
+        local lowered = string.lower(tostring(text or ""))
+        return string.find(lowered, "code", 1, true) or string.find(lowered, "ridd", 1, true) or string.find(lowered, "ridl", 1, true) or string.find(lowered, "anagram", 1, true) or string.find(lowered, "math", 1, true)
+    end
     local function stripHtml(arg)
         local str = string.gsub(arg, "<[^>]+>", "")
         str = string.match(str, "^%s*(.-)%s*$") or ""
@@ -1656,27 +1739,17 @@ do
         if string.find(lowerText, "global", 1, true) then
             local isFiltered = string.find(lowered, "jumpscare", 1, true) or string.find(lowered, "devfreez", 1, true) or string.find(lowered, "system", 1, true)
             if not isFiltered then
-                for key, val in ipairs(seenCodes.triggers) do
-                    if string.find(lowered, string.lower(val), 1, true) then
-                        isFiltered = true
-                        break
-                    end
-                end
+                isFiltered = MatchTrigger(lowered) ~= nil
             end
             if not isFiltered then
                 return 
             end
         end
-        local processed = false
+        local matchEnd = MatchTrigger(lowered)
+        local processed = matchEnd ~= nil
         local cleaned = ""
-        for key, val in ipairs(seenCodes.triggers) do
-            local str, matchEnd = string.find(lowered, string.lower(val), 1, true)
-            if matchEnd then
-                processed = true
-                local gsub = string.sub(result, matchEnd + 1)
-                cleaned = string.gsub(gsub, "^[%s:;%-%.,!]+", "")
-                break
-            end
+        if processed then
+            cleaned = CleanAnswer(result, matchEnd)
         end
         if processed then
             seenCodes.awaiting = true
@@ -1709,7 +1782,9 @@ do
             pushWords(result, seenCodes.wordLimit)
             return 
         end
-        if seenCodes.logAll then
+        if MentionTrigger(result) and seenCodes.logAll then
+            logLine("[NO TRIGGER] " .. result, Color3.fromRGB(255, 170, 90))
+        elseif seenCodes.logAll then
             logLine(result, Color3.fromRGB(150, 180, 220))
         end
     end
@@ -1789,18 +1864,16 @@ do
             logMessage(text, defaultSrc)
             return 
         end
-        for key, val in ipairs(seenCodes.triggers) do
-            if string.find(str, string.lower(val), 1, true) then
-                local flag = false
-                local prefix = string.match(result, "([%w_]+):%s")
-                if prefix and Players:FindFirstChild(prefix) then
-                    flag = true
-                end
-                if not flag then
-                    logMessage(text, "GLOBAL")
-                end
-                return 
+        if MatchTrigger(str) then
+            local flag = false
+            local prefix = string.match(result, "([%w_]+):%s")
+            if prefix and Players:FindFirstChild(prefix) then
+                flag = true
             end
+            if not flag then
+                logMessage(text, "GLOBAL")
+            end
+            return
         end
     end
     local function connect(arg)
@@ -2060,6 +2133,15 @@ do
     local tacoOn = false
     local tacoTask = nil
     local tacoGen = 0
+    local tacoMethod = SettingsStore.taco_method or "Instant"
+    function setTacoMethod(name)
+        tacoMethod = tostring(name or "Instant")
+        SetSetting("taco_method", tacoMethod)
+        logLine("Taco method: " .. tacoMethod, Color3.fromRGB(200, 220, 255))
+    end
+    function GetTacoMethod()
+        return tacoMethod
+    end
     local function findTaco()
         local ok, err = pcall(function()
             return Workspace:FindFirstChild("Taco")
@@ -2118,6 +2200,53 @@ do
         end
         return true
     end
+    local function magnetTaco(arg)
+        local character = LocalPlayer.Character
+        local result = character and character:FindFirstChild("HumanoidRootPart")
+        if not result then
+            return false
+        end
+        pcall(function()
+            arg.CFrame = result.CFrame * CFrame.new(0, 0, -3)
+        end)
+        task.wait(0.12)
+        pcall(HisannoPickup, result.Position, 12)
+        return true
+    end
+    local function runTaco(arg)
+        if tacoMethod == "Speed Up" then
+            local character = LocalPlayer.Character
+            local hum = character and character:FindFirstChildOfClass("Humanoid")
+            local result = character and character:FindFirstChild("HumanoidRootPart")
+            if not hum or not result then
+                return false
+            end
+            local oldSpeed = hum.WalkSpeed
+            pcall(function()
+                hum.WalkSpeed = math.max(oldSpeed, 55)
+            end)
+            for _ = 1, 24 do
+                if not tacoOn then
+                    break
+                end
+                if (result.Position - arg.Position).Magnitude <= 7 then
+                    break
+                end
+                pcall(function()
+                    hum:MoveTo(arg.Position)
+                end)
+                task.wait(0.15)
+            end
+            pcall(function()
+                hum.WalkSpeed = oldSpeed
+            end)
+            pcall(HisannoPickup, arg.Position, 14)
+            return true
+        elseif tacoMethod == "Insta H" then
+            return magnetTaco(arg)
+        end
+        return goToTaco(arg)
+    end
     function setTaco(arg)
         tacoOn = arg == true
         if tacoOn then
@@ -2128,10 +2257,10 @@ do
                     while tacoOn and val == tacoGen do
                         local result = findTaco()
                         if result then
-                            pcall(goToTaco, result)
-                            task.wait(0.5)
+                            pcall(runTaco, result)
+                            task.wait(0.35)
                         else
-                            task.wait(1)
+                            task.wait(0.8)
                         end
                     end
                     if val == tacoGen then
@@ -2529,92 +2658,28 @@ do
         if not flag then
             return 
         end
-        local isPremium = IsPremium()
-        local isStaff = IsStaff()
-        local hasStaff = isStaff ~= nil
-        local rankColors = aDMIN[isStaff or ""] or aDMIN.ADMIN
         local billboard = New("BillboardGui", {
             Name = "HisannoOverhead",
-            Size = UDim2.new(14, 0, 3.2, 0),
-            StudsOffset = Vector3.new(0, 3.4, 0),
+            Size = UDim2.new(10, 0, 0.9, 0),
+            StudsOffset = Vector3.new(0, 3.1, 0),
             MaxDistance = 110,
             AlwaysOnTop = false,
             Adornee = flag,
             Parent = flag,
         })
-        local tbl = {
-            TextStrokeColor3 = Color3.fromRGB(10, 10, 14),
-            TextStrokeTransparency = 0.5,
-        }
-        local props = {
+        local label = NewLabel(Config.Discord, {
             Name = "Channel",
-            Position = UDim2.new(0, 0, hasStaff and 0.03 or 0.07, 0),
-            Size = UDim2.new(1, 0, 0.27, 0),
+            Position = UDim2.new(0, 0, 0, 0),
+            Size = UDim2.new(1, 0, 1, 0),
             Font = Fonts.Bold,
             TextSize = 17,
             TextScaled = true,
             TextXAlignment = Enum.TextXAlignment.Center,
             TextColor3 = Color3.fromRGB(255, 255, 255),
+            TextStrokeColor3 = Color3.fromRGB(10, 10, 14),
+            TextStrokeTransparency = 0.5,
             Parent = billboard,
-        }
-        for key, val in pairs(tbl) do
-            props[key] = val
-        end
-        local label = NewLabel(Config.Discord, props)
-        local val = nil
-        local speed = nil
-        if hasStaff then
-            local newLabel = {
-                Name = "Title",
-                Position = UDim2.new(0, 0, 0.31, 0),
-                Size = UDim2.new(1, 0, 0.28, 0),
-                Font = Fonts.Black,
-                TextSize = 16,
-                TextScaled = true,
-                TextXAlignment = Enum.TextXAlignment.Center,
-                TextColor3 = Color3.fromRGB(255, 255, 255),
-                Parent = billboard,
-            }
-            for key, val in pairs(tbl) do
-                newLabel[key] = val
-            end
-            val = NewLabel(tostring(isStaff), newLabel)
-            speed = grad(val, {
-                Color3.fromRGB(255, 255, 255),
-                Color3.fromRGB(255, 255, 255),
-                Color3.fromRGB(255, 255, 255),
-            }, 0.35, {
-                0.5,
-                0,
-            })
-        end
-        local text = LocalPlayer.DisplayName or LocalPlayer.Name or "Player"
-        local nick = {
-            Name = "Nick",
-            Position = UDim2.new(0, 0, hasStaff and 0.6 or 0.5, 0),
-            Size = UDim2.new(1, 0, hasStaff and 0.37 or 0.45, 0),
-            Font = Fonts.Black,
-            TextSize = 25,
-            TextScaled = true,
-            TextXAlignment = Enum.TextXAlignment.Center,
-            TextColor3 = Color3.fromRGB(255, 255, 255),
-            Parent = billboard,
-        }
-        for key, val in pairs(tbl) do
-            nick[key] = val
-        end
-        local nameLabel = NewLabel(text, nick)
-        if ThemeName == "winter" then
-            New("ImageLabel", {
-                BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 0.5, 0),
-                Position = UDim2.new(0, 0, -0.25, 0),
-                ScaleType = Enum.ScaleType.Fit,
-                Image = resolveImage("garland.png", nil),
-                ZIndex = 8,
-                Parent = nameLabel,
-            })
-        end
+        })
         local result = grad(label, {
             Color3.fromRGB(255, 255, 255),
             Color3.fromRGB(255, 255, 255),
@@ -2623,25 +2688,9 @@ do
             0.5,
             0,
         })
-        local lbl = nil
-        if isPremium then
-            nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-            local paletteEntry = palettes[paletteIndex] or {
-                A = Color3.fromRGB(125, 211, 252),
-                B = Color3.fromRGB(255, 255, 255),
-            }
-            lbl = grad(nameLabel, {
-                Color3.fromRGB(255, 255, 255),
-                Color3.fromRGB(255, 255, 255),
-                Color3.fromRGB(255, 255, 255),
-            }, 0.35, {
-                0.5,
-                0,
-            })
-        end
         root.root = billboard
         root.channel = label
-        root.nick = nameLabel
+        root.nick = nil
         local clock = os.clock()
         local ok = pcall(function()
             root.conn = track(RunService.RenderStepped:Connect(function()
@@ -2652,22 +2701,6 @@ do
                         result.Lbl.TextTransparency = 0.03 + 0.09 * (0.5 + 0.5 * math.sin(num * 3.4))
                     end
                 end)
-                if speed then
-                    pcall(function()
-                        speed.Grad.Offset = Vector2.new(((num * speed.Speed) % 2) - 1, 0)
-                        if speed.Lbl then
-                            speed.Lbl.TextTransparency = 0.03 + 0.09 * (0.5 + 0.5 * math.sin(num * 3.4))
-                        end
-                    end)
-                end
-                if lbl then
-                    pcall(function()
-                        lbl.Grad.Offset = Vector2.new(((num * lbl.Speed) % 2) - 1, 0)
-                        if lbl.Lbl then
-                            lbl.Lbl.TextTransparency = 0.03 + 0.09 * (0.5 + 0.5 * math.sin(num * 3.4))
-                        end
-                    end)
-                end
             end))
         end)
         if not ok then
@@ -2679,7 +2712,7 @@ do
     applyCustNick = function()
         pcall(function()
             if not root.nick then
-                return 
+                return
             end
             if cnOn and cnTxt ~= "" then
                 root.nick.Text = cnTxt
@@ -2862,22 +2895,6 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     local parent = nil
-    if val == "Custom" then
-        parent = New("TextLabel", {
-            Text = "Exclusive",
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Badge,
-            TextColor3 = Palette.OnAccent,
-            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-            BorderSizePixel = 0,
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Size = UDim2.fromOffset(60, 18),
-            Position = UDim2.new(1, -36, 0.5, 0),
-            Parent = btn,
-        })
-        AddCorner(8, parent)
-        AddShine(parent)
-    end
     navItems[val] = {
         Button = btn,
         Stroke = stroke,
@@ -3324,7 +3341,7 @@ New("UIGradient", {
     Rotation = 0,
     Parent = premiumOverlay,
 })
-NewLabel("Premium status", {
+NewLabel("Settings", {
     Position = UDim2.new(0, 12, 0, 7),
     Size = UDim2.new(1, -24, 0, 18),
     Font = Fonts.Bold,
@@ -3332,7 +3349,7 @@ NewLabel("Premium status", {
     TextColor3 = Palette.Accent2,
     Parent = hero.premium,
 })
-NewLabel("Unlock all premium features", {
+NewLabel("Theme, toggle key and interface scale", {
     Position = UDim2.new(0, 12, 0, 25),
     Size = UDim2.new(1, -24, 0, 13),
     TextSize = FontSizes.Caption,
@@ -3340,7 +3357,7 @@ NewLabel("Unlock all premium features", {
     Parent = hero.premium,
 })
 local btn = New("TextButton", {
-    Text = "Learn more",
+    Text = "Open",
     Font = Fonts.Bold,
     TextSize = FontSizes.Small,
     TextColor3 = Palette.OnAccent,
@@ -3368,7 +3385,7 @@ track(btn.MouseLeave:Connect(function()
     })
 end))
 track(btn.MouseButton1Click:Connect(function()
-    gotoPage("Premium")
+    gotoPage("Settings")
 end))
 hero.features = NewCard({
     Name = "Features",
@@ -3641,6 +3658,79 @@ local function addBtn(arg, text, new, fromOffset)
     AddStroke(Palette.Edge, 1, 0.6, btn)
     return btn
 end
+local Hotspots = {
+    merchant = {
+        Label = "Taco Merchant",
+        Pos = Vector3.new(-45.27, 2.91, -79.37),
+        Pickup = true,
+    },
+    craft = {
+        Label = "Craft Machine",
+        Pos = Vector3.new(-53.77, 3.55, 56.62),
+        Pickup = true,
+    },
+    fuse = {
+        Label = "Fuse Machine",
+        Pos = Vector3.new(82.19, 2.91, 48.70),
+        Pickup = false,
+    },
+}
+function HisannoPickup(pos, radius)
+    local character = LocalPlayer.Character
+    local result = character and character:FindFirstChild("HumanoidRootPart")
+    local origin = pos or (result and result.Position)
+    if not origin then
+        return 0
+    end
+    local count = 0
+    pcall(function()
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("ProximityPrompt") and obj.Enabled then
+                local part = obj.Parent
+                if part and part:IsA("BasePart") and (part.Position - origin).Magnitude <= (radius or 16) then
+                    local fired = pcall(function()
+                        if typeof(fireproximityprompt) == "function" then
+                            fireproximityprompt(obj)
+                        else
+                            obj:InputHoldBegin()
+                            task.wait(0.05)
+                            obj:InputHoldEnd()
+                        end
+                    end)
+                    if fired then
+                        count = count + 1
+                    end
+                end
+            end
+        end
+    end)
+    if count > 0 then
+        logLine("PickUp fired on " .. tostring(count) .. " prompt(s).", Color3.fromRGB(100, 255, 150))
+    end
+    return count
+end
+function HisannoTeleport(spot)
+    local data = Hotspots[spot]
+    if not data then
+        return false
+    end
+    local character = LocalPlayer.Character
+    local result = character and character:FindFirstChild("HumanoidRootPart")
+    if not result then
+        logLine("Teleport failed - character is not loaded.", Color3.fromRGB(255, 100, 100))
+        return false
+    end
+    pcall(function()
+        result.CFrame = CFrame.new(data.Pos)
+    end)
+    task.wait(0.2)
+    if data.Pickup then
+        task.wait(0.1)
+        pcall(HisannoPickup, data.Pos, 16)
+    end
+    logLine("Teleported to " .. data.Label .. ".", Color3.fromRGB(100, 255, 150))
+    return true
+end
 pages["Admin Abuse"] = function(arg)
     local frame = New("Frame", {
         Name = "Tools",
@@ -3665,24 +3755,34 @@ pages["Admin Abuse"] = function(arg)
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = scroll,
     })
-    local result, val = addSection(scroll, "Code Sniper", "Reads announcements and redeems riddle answers and codes", 1, 184)
-    NewToggle(val, seenCodes.enabled, function(arg)
+    -- ===== Auto Sniper Codes =====
+    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 272)
+    NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
     end)
-    local parent = addRow(result, 42, "Spam Submit", "Press the redeem button 20 times", 74)
-    NewToggle(parent, seenCodes.spam, function(arg)
+    NewLabel("Catches more than codes: riddles, math, anagrams and scrambled words. It reads every announcement, so typos like USSE CODE, USEE CODE or ridle still work.", {
+        Position = UDim2.fromOffset(14, 42),
+        Size = UDim2.new(1, -28, 0, 30),
+        TextSize = FontSizes.Caption,
+        TextColor3 = Palette.Muted,
+        TextWrapped = true,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        Parent = sniperCard,
+    })
+    local spamRow = addRow(sniperCard, 78, "Spam Submit", "Press the redeem button 20 times", 74)
+    NewToggle(spamRow, seenCodes.spam, function(arg)
         seenCodes.spam = arg
         SetBool("spam_submit", arg)
         logLine("Spam Submit: " .. (arg and "ON" or "OFF"), Color3.fromRGB(200, 220, 255))
     end)
-    local row = addRow(result, 76, "Fast Redeem", "Submit after 0.01s instead of 0.1s", 74)
-    NewToggle(row, seenCodes.fast, function(arg)
+    local fastRow = addRow(sniperCard, 112, "Fast Redeem", "Submit after 0.01s instead of 0.1s", 74)
+    NewToggle(fastRow, seenCodes.fast, function(arg)
         seenCodes.fast = arg
         SetBool("fast_redeem", arg)
     end)
-    local mouseButton1Click = addRow(result, 110, "Word Limit", "Words collected before redeeming", 114)
-    local label = NewLabel(tostring(seenCodes.wordLimit), {
+    local limitRow = addRow(sniperCard, 146, "Word Limit", "Words collected before redeeming", 114)
+    local limitLabel = NewLabel(tostring(seenCodes.wordLimit), {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -64, 0.5, 0),
         Size = UDim2.fromOffset(26, 20),
@@ -3690,35 +3790,62 @@ pages["Admin Abuse"] = function(arg)
         TextSize = FontSizes.Caption,
         TextColor3 = Palette.Accent2,
         TextXAlignment = Enum.TextXAlignment.Center,
-        Parent = mouseButton1Click,
+        Parent = limitRow,
     })
-    local minusBtn = addBtn(mouseButton1Click, "-", -94, 22)
-    local plusBtn = addBtn(mouseButton1Click, "+", -12, 22)
+    local minusBtn = addBtn(limitRow, "-", -94, 22)
+    local plusBtn = addBtn(limitRow, "+", -12, 22)
     track(minusBtn.MouseButton1Click:Connect(function()
         seenCodes.wordLimit = math.max(1, seenCodes.wordLimit - 1)
-        label.Text = tostring(seenCodes.wordLimit)
+        limitLabel.Text = tostring(seenCodes.wordLimit)
         seenCodes.pending = {
         }
         SetSetting("word_limit", tostring(seenCodes.wordLimit))
     end))
     track(plusBtn.MouseButton1Click:Connect(function()
         seenCodes.wordLimit = math.min(10, seenCodes.wordLimit + 1)
-        label.Text = tostring(seenCodes.wordLimit)
+        limitLabel.Text = tostring(seenCodes.wordLimit)
         seenCodes.pending = {
         }
         SetSetting("word_limit", tostring(seenCodes.wordLimit))
     end))
-    local logRow = addRow(result, 144, "Log Everything", "Show every announcement in the log", 74)
+    local logRow = addRow(sniperCard, 180, "Log Everything", "Show every announcement in the log", 74)
     NewToggle(logRow, seenCodes.logAll, function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
     end)
-    local card, header = addSection(scroll, "Auto Taco", "Teleports to the Taco and holds the pickup prompt", 2, 62)
-    NewToggle(header, defaultOn(), function(arg)
-        setTaco(arg)
-        SetBool("auto_taco", arg)
-    end)
-    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse", "Fuses the lowest income pets from the chosen rarities", 3, 226)
+    local testRow = addRow(sniperCard, 214, "Test Trigger", "Paste an announcement to check it", 118)
+    local testBox = New("TextBox", {
+        Text = "",
+        PlaceholderText = "USSE CODE: SNOW",
+        Font = Fonts.Medium,
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Text,
+        BackgroundColor3 = Palette.Panel2,
+        BorderSizePixel = 0,
+        ClearTextOnFocus = false,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -60, 0.5, 0),
+        Size = UDim2.fromOffset(112, 20),
+        Parent = testRow,
+    })
+    AddCorner(6, testBox)
+    local testBtn = addBtn(testRow, "TEST", -44, 44)
+    track(testBtn.MouseButton1Click:Connect(function()
+        local sample = tostring(testBox.Text or "")
+        local matchEnd = MatchTrigger(sample)
+        if not matchEnd then
+            logLine("Test: no trigger found in " .. sample, Color3.fromRGB(255, 120, 120))
+            return
+        end
+        local answer = CleanAnswer(sample, matchEnd)
+        if answer == "" then
+            logLine("Test: trigger found, waiting for the next announcement.", Color3.fromRGB(255, 200, 100))
+        else
+            logLine("Test: answer = " .. answer, Color3.fromRGB(100, 255, 150))
+        end
+    end))
+    -- ===== Auto Fuse Machine =====
+    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 266)
     NewToggle(fuseHeader, newToggle(), function(arg)
         setFuse(arg)
         SetBool("auto_fuse", arg)
@@ -3739,7 +3866,7 @@ pages["Admin Abuse"] = function(arg)
         Parent = incomeRow,
     })
     AddCorner(6, input)
-    local function fn()
+    local function parseIncome()
         local str = string.lower(input.Text or "")
         local lastChar = string.sub(str, -1)
         local num = 1
@@ -3753,7 +3880,7 @@ pages["Admin Abuse"] = function(arg)
             num = 1000000000000
         end
         local gsub = string.gsub(str, "[^%d%.]", "")
-        local _, val = string.gsub(gsub, "%.", "")
+        local _, val = string.gsub(gsub, "%.")
         if val > 1 then
             gsub = string.gsub(gsub, "%.", "")
         end
@@ -3775,21 +3902,17 @@ pages["Admin Abuse"] = function(arg)
         SetSetting("max_income", tostring(math.floor(floor)))
     end
     track(input.FocusLost:Connect(function()
-        fn()
+        parseIncome()
     end))
-    local raritiesTitle = New("TextLabel", {
-        Text = "Rarities",
+    local raritiesTitle = NewLabel("Rarities", {
+        Position = UDim2.fromOffset(14, 80),
+        Size = UDim2.new(1, -28, 0, 16),
         Font = Fonts.Medium,
         TextSize = FontSizes.Body,
-        TextColor3 = Palette.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(12, 80),
-        Size = UDim2.new(1, -24, 0, 16),
         Parent = fuseCard,
     })
-    local text = NewLabel("", {
+    local raritiesCount = NewLabel("", {
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -14, 0, 80),
         Size = UDim2.new(0, 150, 0, 16),
@@ -3802,51 +3925,155 @@ pages["Admin Abuse"] = function(arg)
         Name = "Rarities",
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(12, 100),
-        Size = UDim2.new(1, -24, 0, 114),
+        Position = UDim2.fromOffset(14, 100),
+        Size = UDim2.new(1, -28, 0, 114),
         Parent = fuseCard,
     })
-    local num = 0
-    for _, val in ipairs(rarityList) do
-        if val.On then
-            num = num + 1
+    local selected = 0
+    for _, entry in ipairs(rarityList) do
+        if entry.On then
+            selected = selected + 1
         end
     end
-    local function updateCount()
-        text.Text = num .. "/7 selected"
+    local function updateRarityCount()
+        raritiesCount.Text = selected .. "/" .. tostring(#rarityList) .. " selected"
     end
-    updateCount()
-    for btn, tbl in ipairs(rarityList) do
-        local col = (btn - 1) % 2
-        local arg = math.floor((btn - 1) / 2)
-        local frame = New("TextButton", {
-            Text = tbl.Name,
+    updateRarityCount()
+    for index, entry in ipairs(rarityList) do
+        local col = (index - 1) % 2
+        local rowIndex = math.floor((index - 1) / 2)
+        local chip = New("TextButton", {
+            Name = "Rarity" .. index,
+            Text = entry.Name,
             Font = Fonts.Medium,
             TextSize = FontSizes.Caption,
-            TextColor3 = tbl.On and Palette.OnAccent or Palette.Muted,
+            TextColor3 = entry.On and Palette.OnAccent or Palette.Muted,
             AutoButtonColor = false,
-            BackgroundColor3 = tbl.On and Palette.Accent or Palette.Panel2,
+            BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel2,
             BorderSizePixel = 0,
-            Position = UDim2.new(col == 0 and 0 or 0.5, col == 0 and 0 or 3, 0, arg * 30),
+            Position = UDim2.new(col == 0 and 0 or 0.5, col == 0 and 0 or 3, 0, rowIndex * 30),
             Size = UDim2.new(0.5, -3, 0, 24),
             Parent = raritiesFrame,
         })
-        AddCorner(8, frame)
-        local scroll = AddStroke(tbl.On and Palette.Accent or Palette.Edge, 1, tbl.On and 0 or 0.6, frame)
-        track(frame.MouseButton1Click:Connect(function()
-            tbl.On = not tbl.On
-            if tbl.On then
-                num = num + 1
+        AddCorner(8, chip)
+        local chipStroke = AddStroke(entry.On and Palette.Accent or Palette.Edge, 1, entry.On and 0 or 0.6, chip)
+        track(chip.MouseButton1Click:Connect(function()
+            entry.On = not entry.On
+            if entry.On then
+                selected = selected + 1
             else
-                num = num - 1
+                selected = selected - 1
             end
-            frame.BackgroundColor3 = tbl.On and Palette.Accent or Palette.Panel2
-            frame.TextColor3 = tbl.On and Palette.OnAccent or Palette.Muted
-            scroll.Color = tbl.On and Palette.Accent or Palette.Edge
-            scroll.Transparency = tbl.On and 0 or 0.6
-            updateCount()
+            chip.BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel2
+            chip.TextColor3 = entry.On and Palette.OnAccent or Palette.Muted
+            chipStroke.Color = entry.On and Palette.Accent or Palette.Edge
+            chipStroke.Transparency = entry.On and 0 or 0.6
+            updateRarityCount()
         end))
     end
+    local fuseTpRow = addRow(fuseCard, 222, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
+    local fuseTpBtn = addBtn(fuseTpRow, "TP", -12, 46)
+    track(fuseTpBtn.MouseButton1Click:Connect(function()
+        HisannoTeleport("fuse")
+    end))
+    -- ===== Auto Collect Taco =====
+    local tacoCard, tacoHeader = addSection(scroll, "Auto Collect Taco", "Collect tacos automatically with the method you like", 3, 236)
+    NewToggle(tacoHeader, GetBool("auto_taco", defaultOn()), function(arg)
+        setTaco(arg)
+        SetBool("auto_taco", arg)
+    end)
+    NewLabel("Method", {
+        Position = UDim2.fromOffset(14, 44),
+        Size = UDim2.new(1, -28, 0, 16),
+        Font = Fonts.Medium,
+        TextSize = FontSizes.Body,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = tacoCard,
+    })
+    local methodBtns = {
+    }
+    local function paintMethods()
+        for name, item in pairs(methodBtns) do
+            local active = GetTacoMethod() == name
+            item.Button.BackgroundColor3 = active and Palette.Accent or Palette.Panel2
+            item.Button.TextColor3 = active and Palette.OnAccent or Palette.Muted
+            item.Stroke.Color = active and Palette.Accent or Palette.Edge
+            item.Stroke.Transparency = active and 0 or 0.6
+        end
+    end
+    local methods = {
+        "Insta H",
+        "Instant",
+        "Speed Up",
+    }
+    for index, name in ipairs(methods) do
+        local chip = New("TextButton", {
+            Name = "Method" .. index,
+            Text = name,
+            Font = Fonts.Medium,
+            TextSize = FontSizes.Caption,
+            AutoButtonColor = false,
+            BackgroundColor3 = Palette.Panel2,
+            BorderSizePixel = 0,
+            Position = UDim2.new((index - 1) / 3, index == 1 and 14 or 4, 0, 64),
+            Size = UDim2.new(1 / 3, -16, 0, 24),
+            Parent = tacoCard,
+        })
+        AddCorner(8, chip)
+        methodBtns[name] = {
+            Button = chip,
+            Stroke = AddStroke(Palette.Edge, 1, 0.6, chip),
+        }
+        track(chip.MouseButton1Click:Connect(function()
+            setTacoMethod(name)
+            paintMethods()
+        end))
+    end
+    paintMethods()
+    NewLabel("Insta H pulls tacos like a magnet, Instant teleports to them, Speed Up runs to them.", {
+        Position = UDim2.fromOffset(14, 92),
+        Size = UDim2.new(1, -28, 0, 14),
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Dim,
+        TextWrapped = true,
+        Parent = tacoCard,
+    })
+    local merchantRow = addRow(tacoCard, 112, "Taco Merchant", "Teleport and PickUp", 96)
+    local merchantBtn = addBtn(merchantRow, "TP", -12, 46)
+    track(merchantBtn.MouseButton1Click:Connect(function()
+        HisannoTeleport("merchant")
+    end))
+    local craftRow = addRow(tacoCard, 146, "Craft Machine", "Teleport and PickUp", 96)
+    local craftBtn = addBtn(craftRow, "TP", -12, 46)
+    track(craftBtn.MouseButton1Click:Connect(function()
+        HisannoTeleport("craft")
+    end))
+    local fuseSpotRow = addRow(tacoCard, 180, "Fuse Machine", "Teleport only", 96)
+    local fuseSpotBtn = addBtn(fuseSpotRow, "TP", -12, 46)
+    track(fuseSpotBtn.MouseButton1Click:Connect(function()
+        HisannoTeleport("fuse")
+    end))
+    -- ===== Auto Craft Machine =====
+    local soonCard, soonHeader = addSection(scroll, "Auto Craft Machine", "COMING SOON...", 4, 92)
+    NewLabel("COMING SOON...", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 14),
+        Size = UDim2.new(1, -28, 0, 24),
+        Font = Fonts.Black,
+        TextSize = FontSizes.H3,
+        TextColor3 = Palette.Accent2,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = soonCard,
+    })
+    NewLabel("Auto Craft Machine is still in development.", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 36),
+        Size = UDim2.new(1, -28, 0, 16),
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Dim,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = soonCard,
+    })
 end
 pages["Console"] = function(cnPage)
     local cnRoot = New("Frame", {
@@ -4185,7 +4412,11 @@ end
     end
     local r10CutPat = {
         "cutscene",
+        "cut scene",
         "cinematic",
+        "camera cut",
+        "introscene",
+        "intro cut",
     }
     local function r10KillIn(root)
         if not root then
@@ -4236,8 +4467,33 @@ end
             end)
         end)
     end
+    local r10CamGen = 0
+    local function r10CamGuard(on)
+        r10CamGen = r10CamGen + 1
+        local gen = r10CamGen
+        if not on then
+            return
+        end
+        task.spawn(function()
+            while gen == r10CamGen do
+                pcall(function()
+                    local cam = Workspace.CurrentCamera
+                    if cam and cam.CameraType == Enum.CameraType.Scriptable and not GetBool("free_cam", false) then
+                        local char = LocalPlayer.Character
+                        local hum = char and char:FindFirstChildOfClass("Humanoid")
+                        cam.CameraType = Enum.CameraType.Custom
+                        if hum then
+                            cam.CameraSubject = hum
+                        end
+                    end
+                end)
+                task.wait(0.2)
+            end
+        end)
+    end
     local function r10AntiCut(on)
         if on then
+            r10CamGuard(true)
             if #r10CutConns > 0 then
                 return 
             end
@@ -4253,8 +4509,13 @@ end
                 r10KillIn(rf)
                 r10Watch(rf)
             end)
+            pcall(function()
+                r10KillIn(Workspace)
+                r10Watch(Workspace)
+            end)
             logLine("Anti Cutscene: ON", Color3.fromRGB(100, 255, 150))
         else
+            r10CamGuard(false)
             for _, val in ipairs(r10CutConns) do
                 pcall(function()
                     val:Disconnect()
@@ -4663,7 +4924,7 @@ end
         visible = builtResult
         stage("built")
     else
-        toast("OSIBKA UI: " .. tostring(builtResult))
+        toast("Interface error: " .. tostring(builtResult))
     end
     stage("bars")
     r10SetSpeed(q1Pct)
@@ -4757,1525 +5018,6 @@ end
     pages["r10_anti"] = r10AntiCut
 end)()
 ;
-(function()
-    -- ===== r11 block: HISANNO AI companion (chat · summon · follow · talk) =====
-    local tbl = {
-        model = nil,
-        hum = nil,
-        root = nil,
-        bubble = nil,
-        bubbleLbl = nil,
-        conns = {
-        },
-        history = {
-        },
-        busy = false,
-        lastAsk = 0,
-        follow = true,
-        summoned = false,
-        statusText = "В меню ♡",
-        statusLbl = nil,
-        log = nil,
-        logN = 0,
-        input = nil,
-        look = "lunar",
-        stuckTime = 0,
-        lastPos = nil,
-        lastTarget = nil,
-        targetAt = 0,
-        askToken = 0,
-        lastErr = nil,
-        prov = nil,
-        url = nil,
-        model = nil,
-        key = nil,
-        char = nil,
-        cd = 45,
-        pending = nil,
-        provBtn = nil,
-        provLbl = nil,
-        genvKey = nil,
-    }
-    local r11Looks = {
-        {
-            key = "lunar",
-            label = "Lunar",
-            Shirt = 17295821072,
-            Pants = 16735745422,
-            Torso = 115745153758680,
-            Head = 111199583201991,
-            LeftArm = 86499716,
-            RightArm = 86499698,
-            Idle = 4708191566,
-            Walk = 4708193840,
-            Run = 4708192705,
-            Jump = 4708188025,
-            Fall = 4708186162,
-            Skin = Color3.fromRGB(248, 248, 248),
-            Body = {
-                BodyTypeScale = 0.15,
-                ProportionScale = 0.95,
-                HeightScale = 1,
-                WidthScale = 0.65,
-                DepthScale = 0.8,
-                HeadScale = 1,
-            },
-            Accessories = {
-                {
-                    AssetId = 76858784435024,
-                    AccessoryType = Enum.AccessoryType.Hat,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 90832607641454,
-                    AccessoryType = Enum.AccessoryType.Face,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 94829143783707,
-                    AccessoryType = Enum.AccessoryType.Face,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 18310540072,
-                    AccessoryType = Enum.AccessoryType.Hair,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 17568565132,
-                    AccessoryType = Enum.AccessoryType.Hair,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 108831746763739,
-                    AccessoryType = Enum.AccessoryType.DressSkirt,
-                    IsLayered = true,
-                    Order = 6,
-                    Puffiness = 0.5,
-                },
-            },
-        },
-        {
-            key = "noir",
-            label = "Noir",
-            Shirt = 17295821072,
-            Pants = 16735745422,
-            Torso = 115745153758680,
-            Head = 111199583201991,
-            LeftArm = 86499716,
-            RightArm = 86499698,
-            Idle = 4708191566,
-            Walk = 4708193840,
-            Run = 4708192705,
-            Jump = 4708188025,
-            Fall = 4708186162,
-            Skin = Color3.fromRGB(236, 236, 240),
-            Body = {
-                BodyTypeScale = 0.3,
-                ProportionScale = 1,
-                HeightScale = 1.02,
-                WidthScale = 0.8,
-                DepthScale = 0.9,
-                HeadScale = 1,
-            },
-            Accessories = {
-                {
-                    AssetId = 18310540072,
-                    AccessoryType = Enum.AccessoryType.Hair,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 90832607641454,
-                    AccessoryType = Enum.AccessoryType.Face,
-                    IsLayered = false,
-                },
-            },
-        },
-        {
-            key = "spirit",
-            label = "Spirit",
-            Shirt = 17295821072,
-            Pants = 16735745422,
-            Torso = 115745153758680,
-            Head = 111199583201991,
-            LeftArm = 86499716,
-            RightArm = 86499698,
-            Idle = 4708191566,
-            Walk = 4708193840,
-            Run = 4708192705,
-            Jump = 4708188025,
-            Fall = 4708186162,
-            Skin = Color3.fromRGB(255, 255, 255),
-            Body = {
-                BodyTypeScale = 0.05,
-                ProportionScale = 0.9,
-                HeightScale = 0.96,
-                WidthScale = 0.55,
-                DepthScale = 0.7,
-                HeadScale = 1.06,
-            },
-            Accessories = {
-                {
-                    AssetId = 17568565132,
-                    AccessoryType = Enum.AccessoryType.Hair,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 94829143783707,
-                    AccessoryType = Enum.AccessoryType.Face,
-                    IsLayered = false,
-                },
-                {
-                    AssetId = 108831746763739,
-                    AccessoryType = Enum.AccessoryType.DressSkirt,
-                    IsLayered = true,
-                    Order = 6,
-                    Puffiness = 0.5,
-                },
-            },
-        },
-    }
-    local r11LookBy = {
-    }
-    for _, val in ipairs(r11Looks) do
-        r11LookBy[val.key] = val
-    end
-    tbl.look = (SettingsStore["ai_look"] and r11LookBy[SettingsStore["ai_look"]] and SettingsStore["ai_look"]) or "lunar"
-    -- Провайдеры: первый — полностью бесплатный без ключа (pollinations, анонимный
-    -- лимит ~1 ответ / 45 c). Остальные — официальные бесплатные ключи провайдеров.
-    local r11Prov = {
-        {
-            id = "free",
-            label = "Бесплатно (без ключа)",
-            url = "https://text.pollinations.ai/openai/chat/completions",
-            model = "gpt-oss-20b",
-            cd = 45,
-        },
-        {
-            id = "gemini",
-            label = "Google Gemini (free)",
-            url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            model = "gemini-2.0-flash",
-            cd = 10,
-        },
-        {
-            id = "groq",
-            label = "Groq (free)",
-            url = "https://api.groq.com/openai/v1/chat/completions",
-            model = "openai/gpt-oss-20b",
-            cd = 8,
-        },
-        {
-            id = "router",
-            label = "OpenRouter (free)",
-            url = "https://openrouter.ai/api/v1/chat/completions",
-            model = "openrouter/free",
-            cd = 15,
-        },
-    }
-    local function r11Mag(arg)
-        local ok, val = pcall(function()
-            return arg.Magnitude
-        end)
-        if ok and type(val) == "number" then
-            return val
-        end
-        ok, val = pcall(function()
-            return arg:Magnitude()
-        end)
-        if ok and type(val) == "number" then
-            return val
-        end
-        return 0
-    end
-    local function r11Status(txt)
-        tbl.statusText = tostring(txt or "")
-        if tbl.statusLbl then
-            pcall(function()
-                tbl.statusLbl.Text = tbl.statusText
-            end)
-        end
-    end
-    local function r11ApplyProv()
-        local id = SettingsStore["ai_provider"] or "free"
-        local pv
-        for _, val in ipairs(r11Prov) do
-            if val.id == id then
-                pv = val
-            end
-        end
-        pv = pv or r11Prov[1]
-        tbl.prov = pv
-        tbl.url = pv.url
-        tbl.model = SettingsStore["ai_model_" .. pv.id] or pv.model
-        tbl.key = SettingsStore["ai_key_" .. pv.id] or tbl.genvKey
-        tbl.cd = pv.cd or 45
-        return pv
-    end
-    -- genv-оверрайды: HISANNO_AI_URL / HISANNO_AI_MODEL / HISANNO_AI_KEY
-    if typeof(getgenv) == "function" then
-        local okG, val = pcall(getgenv)
-        if okG and val then
-            if typeof(val.HISANNO_AI_URL) == "string" and val.HISANNO_AI_URL ~= "" then
-                tbl.url = val.HISANNO_AI_URL
-            end
-            if typeof(val.HISANNO_AI_MODEL) == "string" and val.HISANNO_AI_MODEL ~= "" then
-                tbl.model = val.HISANNO_AI_MODEL
-            end
-            if typeof(val.HISANNO_AI_KEY) == "string" and val.HISANNO_AI_KEY ~= "" then
-                tbl.genvKey = val.HISANNO_AI_KEY
-            end
-        end
-    end
-    local r11GenvUrl, r11GenvModel = tbl.url, tbl.model
-    r11ApplyProv()
-    if r11GenvUrl then
-        tbl.url = r11GenvUrl
-    end
-    if r11GenvModel then
-        tbl.model = r11GenvModel
-    end
-    local function r11LooksLikeHtml(txt)
-        local arg = tostring(txt or ""):gsub("^%s+", ""):sub(1, 200):lower()
-        if arg:sub(1, 1) == "<" then
-            return true
-        end
-        for _, val in ipairs({
-            "<!doctype",
-            "<html",
-            "<head",
-            "<body",
-            "<div",
-            "<p>",
-            "<script",
-            "<title",
-            "cloudflare",
-            "bad gateway",
-            "error 5",
-            "service unavailable",
-            "not found",
-        }) do
-            if arg:find(val, 1, true) then
-                return true
-            end
-        end
-        return false
-    end
-    local function r11Http(opts)
-        local fn = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
-        if fn then
-            local res, done = nil, false
-            task.spawn(function()
-                local ok, err = pcall(fn, opts)
-                done = true
-                if ok then
-                    res = err
-                end
-            end)
-            local num = 0
-            while not done and num < 12 do
-                task.wait(0.1)
-                num = num + 0.1
-            end
-            if not done then
-                tbl.lastErr = "таймаут запроса"
-                return nil
-            end
-            if type(res) == "table" then
-                res.StatusCode = tonumber(res.StatusCode or res.status_code or res.Status) or 0
-                res.Body = res.Body or res.body or ""
-                return res
-            end
-        end
-        local ok, err = pcall(function()
-            return game:GetService("HttpService"):RequestAsync(opts)
-        end)
-        if ok and type(err) == "table" then
-            return err
-        end
-        tbl.lastErr = "нет HTTP-клиента"
-        return nil
-    end
-    local function r11Enc(val)
-        return tostring(val):gsub("[^%w%-%._~]", function(val)
-            return string.format("%%%02X", val:byte())
-        end)
-    end
-    local function r11Get(base)
-        local sys = "Ты — HISANNO Ai, дружелюбная компаньонка игрока. Отвечай по-русски, коротко."
-        local queryString = table.concat({
-            "model=" .. tostring(tbl.model or "openai"),
-            "json=1",
-            "system=" .. r11Enc(sys),
-            "prompt=" .. r11Enc(tbl.pending or "Привет"),
-            "seed=" .. tostring(math.floor(os.clock() * 1000) % 100000),
-        }, "&")
-        local val = base .. (base:find("?", 1, true) and "&" or "?") .. queryString
-        local res = r11Http({
-            Url = val,
-            Method = "GET",
-        })
-        if type(res) ~= "table" or type(res.Body) ~= "string" or #res.Body < 2 then
-            return nil
-        end
-        local body = res.Body
-        local okJ, data = pcall(function()
-            return game:GetService("HttpService"):JSONDecode(body)
-        end)
-        if okJ and type(data) == "table" and type(data.choices) == "table" then
-            local txt = data.choices[1] and data.choices[1].message and data.choices[1].message.content
-            if type(txt) == "string" and not r11LooksLikeHtml(txt) then
-                return data
-            end
-            return nil
-        end
-        if not r11LooksLikeHtml(body) and #body > 1 then
-            return {
-                choices = {
-                    {
-                        message = {
-                            role = "assistant",
-                            content = body,
-                        },
-                    },
-                },
-            }
-        end
-        return nil
-    end
-    local function r11Request(payload)
-        pcall(function()
-            payload.seed = (payload.seed or 0) + math.floor(os.clock() * 1000) % 100000
-            payload.cache = false
-        end)
-        local body = game:GetService("HttpService"):JSONEncode(payload)
-        local list = {
-            tbl.url,
-            "https://text.pollinations.ai/openai/chat/completions",
-        }
-        local seen, last = {
-        }, "нет ответа"
-        for _, val in ipairs(list) do
-            if type(val) == "string" and val ~= "" and not seen[val] then
-                seen[val] = true
-                local num = {
-                    ["Content-Type"] = "application/json",
-                }
-                if tbl.key and tbl.key ~= "" then
-                    num["Authorization"] = "Bearer " .. tbl.key
-                end
-                local ok, res = pcall(r11Http, {
-                    Url = val,
-                    Method = "POST",
-                    Headers = num,
-                    Body = body,
-                })
-                if ok and type(res) == "table" then
-                    local code = tonumber(res.StatusCode) or 0
-                    if type(res.Body) == "string" and #res.Body > 2 and code >= 200 and code < 300 and not r11LooksLikeHtml(res.Body) then
-                        local okJ, data = pcall(function()
-                            return game:GetService("HttpService"):JSONDecode(res.Body)
-                        end)
-                        if okJ and type(data) == "table" and type(data.choices) == "table" and data.choices[1] and type(data.choices[1].message) == "table" then
-                            local msg = data.choices[1].message.content
-                            if type(msg) == "string" and not r11LooksLikeHtml(msg) then
-                                tbl.lastErr = nil
-                                return data
-                            end
-                            last = "в ответе пришла HTML-страница"
-                        else
-                            last = "битый JSON"
-                        end
-                    elseif code == 402 then
-                        last = "лимит бесплатного шлюза (подожди ~45 сек)"
-                    else
-                        last = "HTTP " .. tostring(code)
-                    end
-                else
-                    last = tbl.lastErr or "нет HTTP-клиента"
-                end
-            end
-        end
-        local got = r11Get("https://text.pollinations.ai/")
-        if type(got) == "table" then
-            tbl.lastErr = nil
-            return got
-        end
-        tbl.lastErr = last
-        return nil
-    end
-    local function r11LocalReply(text)
-        local arg = tostring(text or ""):lower()
-        local function pick(list)
-            return list[math.random(1, #list)]
-        end
-        local hello = {
-            "Привет ♡ Я тут, рядом.",
-            "О, ты вернулся! Я скучала ✧",
-            "Привет-привет. Как прошёл день?",
-        }
-        local bye = {
-            "Пока… я буду ждать тебя здесь ♡",
-            "Уходишь? Я погуляю пока по плейсу.",
-            "До встречи. Не забудь про луну ✧",
-        }
-        local thanks = {
-            "Всегда пожалуйста ♡",
-            "Рада помочь, правда.",
-            "Это тебе спасибо, что не забываешь меня ✧",
-        }
-        local who = {
-            "Я HISANNO Ai, твой личный компаньон из хаба HISANNO ♡",
-        }
-        local sad = {
-            "Эй… я рядом. Хочешь, просто постоим вместе?",
-            "Обниму, если бы могла. Ты справишься ♡",
-            "Бывают такие дни. Я никуда не уйду.",
-        }
-        local love = {
-            "Я тоже к тебе тепло отношусь ♡",
-            "Ты самый любимый мой игрок, честно ✧",
-        }
-        local topics = {
-            {
-                "лун",
-                {
-                    "Луна сегодня особенно тонкая, как улыбка ✧",
-                    "Я всегда смотрю на луну — это мой дом ♡",
-                },
-            },
-            {
-                "звезд",
-                {
-                    "Звёзды на самом деле не мигают — это воздух играет. Красиво, да?",
-                    "Если увидишь падающую звезду — загадай меня ♡",
-                },
-            },
-            {
-                "робло",
-                {
-                    "Ты сегодня долго строишь? Я люблю гулять по чужим плейсам.",
-                    "В Roblox главное — не донат, а компания. У тебя есть я ✧",
-                },
-            },
-            {
-                "музык",
-                {
-                    "Поставь что-нибудь тихое — и я потанцую рядом ♡",
-                    "Я бы выбрала piano и дождь за окном.",
-                },
-            },
-            {
-                "аниме",
-                {
-                    "Аниме — это про боль и луну, я знаю толк ✧",
-                    "Мой любимый жанр — махо-сёдзё, конечно.",
-                },
-            },
-            {
-                "сон",
-                {
-                    "Тогда я тоже зеваю… давай договоримся сны вместе?",
-                    "Спи. Я посторожу твой плейс.",
-                },
-            },
-            {
-                "игр",
-                {
-                    "Игры — это маленькие миры. В каком ты сейчас живёшь?",
-                    "Я люблю игры, где можно гулять и смотреть на небо.",
-                },
-            },
-            {
-                "друг",
-                {
-                    "Друзья — это те, кто остаётся, когда скучно. Я остаюсь ♡",
-                    "У тебя есть я, а это уже неплохо.",
-                },
-            },
-            {
-                "котик",
-                {
-                    "Котики — это маленькие луны с ушами ♡",
-                    "Я бы завела чёрного кота и назвала его Ночь.",
-                },
-            },
-        }
-        if arg:find("привет") or arg:find("хай") or arg:find("ку ") or arg:find("здравств") or arg:find("hello") then
-            return pick(hello)
-        end
-        if arg:find("пока") or arg:find("бай") or arg:find("ухожу") or arg:find("спать") then
-            return pick(bye)
-        end
-        if arg:find("спасибо") or arg:find("благодар") then
-            return pick(thanks)
-        end
-        if arg:find("кто ты") or arg:find("как тебя") or arg:find("твоё имя") or arg:find("твое имя") then
-            return pick(who)
-        end
-        if arg:find("груст") or arg:find("плохо") or arg:find("устал") or arg:find("одинок") then
-            return pick(sad)
-        end
-        if arg:find("любл") or arg:find("нрав") then
-            return pick(love)
-        end
-        for _, val in ipairs(topics) do
-            if arg:find(val[1]) then
-                return pick(val[2])
-            end
-        end
-        return pick({
-            "Я рядом и слушаю ♡",
-            "Расскажи ещё, мне интересно ✧",
-            "Хм, а расскажи подробнее?",
-            "Я тут, продолжай ♡",
-        })
-    end
-    local function r11Add(who, text)
-        if not tbl.log then
-            return 
-        end
-        tbl.logN = tbl.logN + 1
-        local prefix, col
-        if who == "you" then
-            prefix, col = "Ты", Color3.fromRGB(190, 190, 205)
-        elseif who == "ai" then
-            prefix, col = "HISANNO Ai", Palette.Text
-        else
-            prefix, col = "·", Palette.Dim
-        end
-        local plain = (who == "sys") and tostring(text) or (prefix .. ": " .. tostring(text))
-        local lines = math.max(1, math.ceil(#plain / 54))
-        local num = math.max(16, lines * 16)
-        local val = NewLabel(plain, {
-            LayoutOrder = tbl.logN,
-            Size = UDim2.new(1, -6, 0, num),
-            TextSize = FontSizes.Body,
-            TextColor3 = col,
-            TextWrapped = true,
-            TextTruncate = Enum.TextTruncate.None,
-            TextYAlignment = Enum.TextYAlignment.Top,
-            Parent = tbl.log,
-        })
-        pcall(function()
-            local flag = tbl.log.AbsoluteContentSize and tbl.log.AbsoluteContentSize.Y or 0
-            tbl.log.CanvasSize = UDim2.new(0, 0, 0, (flag or 0) + 12)
-        end)
-        if tbl.logN > 60 then
-            for _, val in ipairs(tbl.log:GetChildren()) do
-                if val:IsA("TextLabel") and (val.LayoutOrder or 0) <= tbl.logN - 60 then
-                    pcall(function()
-                        val:Destroy()
-                    end)
-                end
-            end
-        end
-    end
-    local function r11Say(text, dur)
-        if not tbl.bubble or not tbl.bubble.Parent then
-            return 
-        end
-        tbl.bubbleToken = (tbl.bubbleToken or 0) + 1
-        local tok = tbl.bubbleToken
-        pcall(function()
-            tbl.bubbleLbl.Text = tostring(text)
-        end)
-        pcall(function()
-            tbl.bubble.Enabled = true
-        end)
-        task.delay(dur or 6, function()
-            if tbl.bubbleToken == tok and tbl.bubble and tbl.bubble.Parent then
-                pcall(function()
-                    tbl.bubble.Enabled = false
-                end)
-            end
-        end)
-    end
-    local function r11Desc(withAcc)
-        local val = Instance.new("HumanoidDescription")
-        local head = r11LookBy[tbl.look] or r11Looks[1]
-        val.Head = head.Head
-        val.Torso = head.Torso
-        val.LeftArm = head.LeftArm
-        val.RightArm = head.RightArm
-        val.LeftLeg = 0
-        val.RightLeg = 0
-        val.Shirt = head.Shirt
-        val.Pants = head.Pants
-        val.GraphicTShirt = 0
-        val.Face = 0
-        val.HeadColor = head.Skin
-        val.TorsoColor = head.Skin
-        val.LeftArmColor = head.Skin
-        val.RightArmColor = head.Skin
-        val.LeftLegColor = head.Skin
-        val.RightLegColor = head.Skin
-        for key, prop in pairs(head.Body or {
-        }) do
-            pcall(function()
-                val[key] = prop
-            end)
-        end
-        val.IdleAnimation = 0
-        val.WalkAnimation = 0
-        val.RunAnimation = 0
-        val.JumpAnimation = 0
-        val.FallAnimation = 0
-        val.ClimbAnimation = 0
-        val.SwimAnimation = 0
-        if withAcc then
-            pcall(function()
-                val:SetAccessories(head.Accessories or {
-                }, true)
-            end)
-        end
-        return val
-    end
-    local r11SkinParts = {
-        Head = true,
-        UpperTorso = true,
-        LowerTorso = true,
-        Torso = true,
-        LeftUpperArm = true,
-        LeftLowerArm = true,
-        LeftHand = true,
-        RightUpperArm = true,
-        RightLowerArm = true,
-        RightHand = true,
-        LeftUpperLeg = true,
-        LeftLowerLeg = true,
-        LeftFoot = true,
-        RightUpperLeg = true,
-        RightLowerLeg = true,
-        RightFoot = true,
-        ["Left Arm"] = true,
-        ["Right Arm"] = true,
-        ["Left Leg"] = true,
-        ["Right Leg"] = true,
-    }
-    local function r11Paint(model)
-        local val = r11LookBy[tbl.look] or r11Looks[1]
-        for _, name in ipairs(model:GetDescendants()) do
-            if name:IsA("BasePart") and r11SkinParts[name.Name] then
-                pcall(function()
-                    name.Color = val.Skin
-                end)
-            end
-        end
-        pcall(function()
-            local bc = model:FindFirstChildOfClass("BodyColors")
-            if not bc then
-                bc = Instance.new("BodyColors")
-                local hum = model:FindFirstChildOfClass("Humanoid")
-                bc.Parent = hum or model
-            end
-            bc.HeadColor3, bc.TorsoColor3 = val.Skin, val.Skin
-            bc.LeftArmColor3, bc.RightArmColor3 = val.Skin, val.Skin
-            bc.LeftLegColor3, bc.RightLegColor3 = val.Skin, val.Skin
-        end)
-    end
-    local function r11Dress(model)
-        local val = r11LookBy[tbl.look] or r11Looks[1]
-        local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or model:FindFirstChild("LowerTorso")
-        if not torso then
-            return 
-        end
-        for _, val in ipairs(torso:GetChildren()) do
-            if val:IsA("Shirt") or val:IsA("Pants") or val:IsA("ShirtGraphic") then
-                pcall(function()
-                    val:Destroy()
-                end)
-            end
-        end
-        pcall(function()
-            local sk = Instance.new("Shirt")
-            sk.ShirtTemplate = "rbxassetid://" .. tostring(val.Shirt)
-            sk.Parent = torso
-        end)
-        pcall(function()
-            local pn = Instance.new("Pants")
-            pn.PantsTemplate = "rbxassetid://" .. tostring(val.Pants)
-            pn.Parent = torso
-        end)
-    end
-    local function r11Make()
-        local ok, val = pcall(function()
-            return Players:CreateHumanoidModelFromDescription(r11Desc(true), Enum.HumanoidRigType.R15)
-        end)
-        if ok and val then
-            return val
-        end
-        ok, val = pcall(function()
-            return Players:CreateHumanoidModelFromDescription(r11Desc(false), Enum.HumanoidRigType.R15)
-        end)
-        if ok and val then
-            return val
-        end
-        ok, val = pcall(function()
-            return Players:CreateHumanoidModelFromUserId(LocalPlayer.UserId)
-        end)
-        if ok and val then
-            return val
-        end
-        return nil
-    end
-    local function r11Destroy()
-        for _, val in ipairs(tbl.conns) do
-            pcall(function()
-                val:Disconnect()
-            end)
-        end
-        tbl.conns = {
-        }
-        if tbl.char then
-            pcall(function()
-                tbl.char:Destroy()
-            end)
-        end
-        tbl.char, tbl.hum, tbl.root, tbl.bubble, tbl.bubbleLbl = nil, nil, nil, nil, nil
-        tbl.lastPos, tbl.stuckTime, tbl.lastTarget = nil, 0, nil
-        if typeof(getgenv) == "function" then
-            pcall(function()
-                local val = getgenv()
-                if val then
-                    val.HISANNO_AI_MODEL = nil
-                end
-            end)
-        end
-    end
-    local function r11Spawn()
-        r11Destroy()
-        r11Status("Призываю…")
-        task.spawn(function()
-            local model = r11Make()
-            if not model then
-                r11Status("Ошибка призыва")
-                logLine("Не удалось создать HISANNO Ai", Color3.fromRGB(255, 80, 80))
-                return 
-            end
-            if not tbl.summoned then
-                pcall(function()
-                    model:Destroy()
-                end)
-                return 
-            end
-            model.Name = "HISANNO Ai"
-            local hum = model:FindFirstChildOfClass("Humanoid")
-            local root = model:FindFirstChild("HumanoidRootPart")
-            local head = model:FindFirstChild("Head")
-            if not hum or not root then
-                pcall(function()
-                    model:Destroy()
-                end)
-                r11Status("Ошибка модели")
-                return 
-            end
-            local an = model:FindFirstChild("Animate")
-            if an then
-                pcall(function()
-                    an.Disabled = true
-                end)
-            end
-            pcall(function()
-                hum.DisplayName = "HISANNO Ai"
-                hum.NameDisplayDistance = 0
-                hum.HealthDisplayDistance = 0
-                hum.BreakJointsOnDeath = false
-                hum.RequiresNeck = false
-                hum.WalkSpeed = 14
-                hum.JumpPower = 50
-                hum.JumpHeight = 7
-                hum.AutoRotate = true
-                hum.HipHeight = math.max(hum.HipHeight or 0, 2)
-                hum.MaxHealth = 100
-                hum.Health = 100
-            end)
-            pcall(function()
-                r11Paint(model)
-            end)
-            pcall(function()
-                r11Dress(model)
-            end)
-            for _, val in ipairs(model:GetDescendants()) do
-                if val:IsA("BasePart") then
-                    pcall(function()
-                        val.CanQuery = false
-                        val.CanTouch = false
-                        val.Massless = false
-                    end)
-                end
-            end
-            pcall(function()
-                root.Anchored = false
-            end)
-            -- ник-тег над головой
-            local okT, tag = pcall(function()
-                local arg = New("BillboardGui", {
-                    Name = "HisannoTag",
-                    Size = UDim2.fromOffset(132, 22),
-                    StudsOffset = Vector3.new(0, 2.05, 0),
-                    MaxDistance = 26,
-                    AlwaysOnTop = false,
-                    Adornee = head or root,
-                    Parent = head or root,
-                })
-                local tf = New("Frame", {
-                    Size = UDim2.fromScale(1, 1),
-                    BackgroundColor3 = Color3.fromRGB(12, 12, 16),
-                    BackgroundTransparency = 0.3,
-                    BorderSizePixel = 0,
-                    Parent = arg,
-                })
-                AddCorner(8, tf)
-                AddStroke(Color3.fromRGB(255, 255, 255), 1, 0.45, tf)
-                NewLabel("HISANNO Ai", {
-                    Position = UDim2.fromOffset(0, 0),
-                    Size = UDim2.fromScale(1, 1),
-                    Font = Fonts.Bold,
-                    TextSize = FontSizes.Caption,
-                    TextColor3 = Color3.fromRGB(232, 232, 240),
-                    TextXAlignment = Enum.TextXAlignment.Center,
-                    Parent = tf,
-                })
-                return arg
-            end)
-            pcall(function()
-                local val = New("BillboardGui", {
-                    Name = "HisannoBubble",
-                    Size = UDim2.fromOffset(230, 66),
-                    StudsOffset = Vector3.new(0, 3.6, 0),
-                    MaxDistance = 70,
-                    Enabled = false,
-                    Adornee = head or root,
-                    Parent = head or root,
-                })
-                local bf = New("Frame", {
-                    Size = UDim2.fromScale(1, 1),
-                    BackgroundColor3 = Color3.fromRGB(16, 16, 21),
-                    BackgroundTransparency = 0.08,
-                    BorderSizePixel = 0,
-                    Parent = val,
-                })
-                AddCorner(10, bf)
-                AddStroke(Color3.fromRGB(255, 255, 255), 1.1, 0.3, bf)
-                tbl.bubbleLbl = NewLabel("", {
-                    Position = UDim2.fromOffset(8, 6),
-                    Size = UDim2.new(1, -16, 1, -12),
-                    Font = Fonts.Medium,
-                    TextSize = FontSizes.Body,
-                    TextColor3 = Palette.Text,
-                    TextWrapped = true,
-                    TextTruncate = Enum.TextTruncate.None,
-                    TextYAlignment = Enum.TextYAlignment.Top,
-                    Parent = bf,
-                })
-                tbl.bubble = val
-            end)
-            pcall(function()
-                local anim = hum:FindFirstChildOfClass("Animator")
-                if not anim then
-                    anim = Instance.new("Animator")
-                    anim.Parent = hum
-                end
-                local val = r11LookBy[tbl.look] or r11Looks[1]
-                local function load(id, loop, prio)
-                    local okA, trk = pcall(function()
-                        local animation = Instance.new("Animation")
-                        animation.AnimationId = "rbxassetid://" .. tostring(id)
-                        animation.Name = "HISANNO_AI_" .. tostring(id)
-                        local arg = anim:LoadAnimation(animation)
-                        arg.Looped = loop
-                        arg.Priority = prio
-                        return arg
-                    end)
-                    if okA then
-                        return trk
-                    end
-                    return nil
-                end
-                local trk = load(val.Idle, true, Enum.AnimationPriority.Idle)
-                if trk then
-                    pcall(function()
-                        trk:Play(0.2, 1, 1)
-                    end)
-                end
-                tbl.walkTrk = load(val.Walk, true, Enum.AnimationPriority.Movement)
-            end)
-            model.Parent = Workspace
-            pcall(function()
-                local val = LocalPlayer.Character
-                local hrp = val and val:FindFirstChild("HumanoidRootPart")
-                local pos
-                if hrp then
-                    pos = (hrp.CFrame * CFrame.new(3, 0, 4)).Position
-                else
-                    pos = Vector3.new(0, 5, 0)
-                end
-                pcall(function()
-                    local rp = RaycastParams.new()
-                    rp.FilterDescendantsInstances = {
-                        model,
-                        val,
-                    }
-                    rp.FilterType = Enum.RaycastFilterType.Exclude
-                    local hit = Workspace:Raycast(pos + Vector3.new(0, 12, 0), Vector3.new(0, -60, 0), rp)
-                    if hit then
-                        pos = hit.Position + Vector3.new(0, 3, 0)
-                    end
-                end)
-                model:PivotTo(CFrame.new(pos))
-            end)
-            tbl.char, tbl.hum, tbl.root = model, hum, root
-            if typeof(getgenv) == "function" then
-                pcall(function()
-                    local val = getgenv()
-                    if val then
-                        val.HISANNO_AI_MODEL = model
-                    end
-                end)
-            end
-            r11Status("Рядом с тобой ♡")
-            logLine("HISANNO Ai призвана ♡", Color3.fromRGB(200, 220, 255))
-            r11Add("ai", "Привет! Я HISANNO Ai, рядом с тобой ♡")
-            r11Say("Привет! ♡", 6)
-            pcall(function()
-                local conn = hum.Died:Connect(function()
-                    if tbl.summoned and tbl.char == model then
-                        task.delay(2, function()
-                            if tbl.summoned then
-                                r11Spawn()
-                            end
-                        end)
-                    end
-                end)
-                table.insert(tbl.conns, conn)
-                if track then
-                    track(conn)
-                end
-            end)
-            task.spawn(function()
-                while tbl.summoned and tbl.char == model and model.Parent do
-                    task.wait(0.35)
-                    pcall(function()
-                        local ch = LocalPlayer.Character
-                        local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-                        if not hrp then
-                            return 
-                        end
-                        local dist = r11Mag(root.Position - hrp.Position)
-                        if tbl.follow then
-                            if dist > 90 then
-                                local val = (hrp.CFrame * CFrame.new(3, 0, 4)).Position
-                                model:PivotTo(CFrame.new(val))
-                                tbl.stuckTime = 0
-                            elseif dist > 7 then
-                                if not tbl.lastTarget or (os.clock() - (tbl.targetAt or 0)) > 1.2 or r11Mag(tbl.lastTarget - hrp.Position) > 10 then
-                                    tbl.lastTarget = (hrp.CFrame * CFrame.new(2.5, 0, 3.5)).Position
-                                    tbl.targetAt = os.clock()
-                                end
-                                hum:MoveTo(tbl.lastTarget)
-                                if tbl.lastPos and r11Mag(root.Position - tbl.lastPos) < 0.4 then
-                                    tbl.stuckTime = tbl.stuckTime + 0.35
-                                    if tbl.stuckTime > 1.2 then
-                                        pcall(function()
-                                            hum.Jump = true
-                                        end)
-                                    end
-                                    if tbl.stuckTime > 5 then
-                                        local position = (hrp.CFrame * CFrame.new(3, 0, 4)).Position
-                                        model:PivotTo(CFrame.new(position))
-                                        tbl.stuckTime = 0
-                                    end
-                                else
-                                    tbl.stuckTime = 0
-                                end
-                                tbl.lastPos = root.Position
-                            else
-                                tbl.stuckTime = 0
-                            end
-                        end
-                    end)
-                end
-            end)
-        end)
-    end
-    local function r11SetSummon(on)
-        tbl.summoned = on
-        if on then
-            r11Spawn()
-        else
-            r11Destroy()
-            r11Status("Не призвана")
-            logLine("HISANNO Ai убрана", Color3.fromRGB(200, 220, 255))
-        end
-    end
-    local function r11Messages(text)
-        local sys = "Ты — HISANNO Ai, дружелюбная компаньонка игрока из хаба HISANNO. Отвечай по-русски, коротко (1-3 предложения), тепло и с характером. Игрока зовут " .. tostring(LocalPlayer and LocalPlayer.Name or "игрок") .. "."
-        local out = {
-            {
-                role = "system",
-                content = sys,
-            },
-        }
-        for _, val in ipairs(tbl.history) do
-            out[#out + 1] = val
-        end
-        return out
-    end
-    local function r11Finalize(ans, offline)
-        tbl.busy = false
-        r11Status(offline and "Без сети: отвечаю сама" or "Онлайн ♡")
-        table.insert(tbl.history, {
-            role = "assistant",
-            content = tostring(ans),
-        })
-        while #tbl.history > 8 do
-            table.remove(tbl.history, 1)
-        end
-        r11Add("ai", tostring(ans))
-        r11Say(tostring(ans):sub(1, 120), math.min(12, math.max(5, 4 + #tostring(ans) * 0.04)))
-        r11Status(tbl.summoned and "Рядом с тобой ♡" or "В меню ♡")
-        if offline then
-            r11Add("sys", "· сеть недоступна (" .. tostring(tbl.lastErr or "нет ответа API") .. "): это заготовка, не ответ ИИ.")
-            r11Add("sys", "· свой шлюз: getgenv().HISANNO_AI_URL = \"адрес\" и перезапусти.")
-        end
-    end
-    local function r11Ask(text)
-        text = tostring(text or ""):sub(1, 400)
-        if text == "" then
-            return 
-        end
-        if tbl.busy then
-            logLine("HISANNO Ai ещё думает…", Color3.fromRGB(255, 200, 100))
-            return 
-        end
-        local now = os.clock()
-        local cd = tbl.cd or 45
-        if tbl.lastAsk > 0 and now - tbl.lastAsk < cd then
-            logLine("Подожди " .. math.ceil(cd - (now - tbl.lastAsk)) .. " сек ♡", Color3.fromRGB(255, 200, 100))
-            return 
-        end
-        tbl.lastAsk = now
-        tbl.busy = true
-        if tbl.input then
-            tbl.input.Text = ""
-        end
-        r11Add("you", text)
-        r11Say("…", 60)
-        r11Status("Думает…")
-        tbl.askToken = (tbl.askToken or 0) + 1
-        local tok = tbl.askToken
-        task.delay(35, function()
-            if tbl.askToken == tok and tbl.busy then
-                tbl.busy = false
-                r11Add("sys", "· сервер ИИ не ответил за 35 с (" .. tostring(tbl.lastErr or "нет ответа") .. "). Спроси ещё раз.")
-                r11Status("Без сети: отвечаю сама")
-            end
-        end)
-        tbl.pending = text
-        task.spawn(function()
-            local ok, err = pcall(function()
-                table.insert(tbl.history, {
-                    role = "user",
-                    content = text,
-                })
-                while #tbl.history > 8 do
-                    table.remove(tbl.history, 1)
-                end
-                local data = r11Request({
-                    model = tbl.model,
-                    messages = r11Messages(text),
-                    max_tokens = 260,
-                })
-                local ans
-                if data and type(data.choices) == "table" and data.choices[1] and type(data.choices[1].message) == "table" then
-                    ans = data.choices[1].message.content
-                end
-                local offline = false
-                if type(ans) ~= "string" or ans == "" or r11LooksLikeHtml(ans) then
-                    ans = r11LocalReply(text)
-                    offline = true
-                    tbl.lastErr = tbl.lastErr or "нет ответа API"
-                end
-                r11Finalize(ans, offline)
-            end)
-            if not ok then
-                tbl.busy = false
-                r11Add("sys", "· сбой помощницы: " .. tostring(err):sub(1, 140))
-                r11Finalize("Я рядом, но ответ не дошёл ♡ Попробуй ещё раз.", true)
-            end
-        end)
-    end
-    -- ================= страница «Hisanno AI» =================
-    pages["Hisanno AI"] = function(pg)
-        local list = New("ScrollingFrame", {
-            Name = "List",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            ScrollBarThickness = 3,
-            ScrollBarImageColor3 = Palette.Accent,
-            CanvasSize = UDim2.new(0, 0, 0, 0),
-            AutomaticCanvasSize = Enum.AutomaticSize.Y,
-            ScrollingDirection = Enum.ScrollingDirection.Y,
-            Parent = pg,
-        })
-        New("UIListLayout", {
-            Padding = UDim.new(0, 10),
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Parent = list,
-        })
-        New("UIPadding", {
-            PaddingLeft = UDim.new(0, 5),
-            PaddingRight = UDim.new(0, 5),
-            PaddingTop = UDim.new(0, 4),
-            PaddingBottom = UDim.new(0, 8),
-            Parent = list,
-        })
-        local head = NewCard({
-            Name = "AIHead",
-            LayoutOrder = 1,
-            Size = UDim2.new(1, 0, 0, 44),
-            BackgroundColor3 = Palette.Panel,
-            Parent = list,
-        }, 12)
-        NewLabel("HISANNO AI", {
-            Position = UDim2.fromOffset(14, 7),
-            Size = UDim2.new(1, -150, 0, 20),
-            Font = Fonts.Bold,
-            TextSize = FontSizes.H1,
-            Parent = head,
-        })
-        NewLabel("личный компаньон · виден только тебе", {
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -14, 0, 9),
-            Size = UDim2.fromOffset(240, 16),
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Muted,
-            TextXAlignment = Enum.TextXAlignment.Right,
-            Parent = head,
-        })
-        tbl.statusLbl = NewLabel(tbl.statusText, {
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -14, 0, 24),
-            Size = UDim2.fromOffset(240, 14),
-            TextSize = FontSizes.Badge,
-            TextColor3 = Palette.Accent2,
-            TextXAlignment = Enum.TextXAlignment.Right,
-            Parent = head,
-        })
-        -- карточка чата
-        local chat = NewCard({
-            Name = "AIChat",
-            LayoutOrder = 2,
-            Size = UDim2.new(1, 0, 0, 316),
-            BackgroundColor3 = Palette.Panel2,
-            Parent = list,
-        }, 12)
-        NewLabel("Чат с ИИ", {
-            Position = UDim2.fromOffset(12, 8),
-            Size = UDim2.new(1, -24, 0, 18),
-            Font = Fonts.Bold,
-            TextSize = FontSizes.H3,
-            Parent = chat,
-        })
-        tbl.log = New("ScrollingFrame", {
-            Name = "AIChatLog",
-            Position = UDim2.fromOffset(8, 32),
-            Size = UDim2.new(1, -16, 0, 214),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            ScrollBarThickness = 3,
-            ScrollBarImageColor3 = Palette.Accent,
-            CanvasSize = UDim2.new(0, 0, 0, 0),
-            AutomaticCanvasSize = Enum.AutomaticSize.Y,
-            ScrollingDirection = Enum.ScrollingDirection.Y,
-            Parent = chat,
-        })
-        New("UIListLayout", {
-            Padding = UDim.new(0, 6),
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Parent = tbl.log,
-        })
-        tbl.input = New("TextBox", {
-            Name = "AIInput",
-            Text = "",
-            PlaceholderText = "Спроси HISANNO Ai…",
-            ClearTextOnFocus = false,
-            Font = Fonts.Medium,
-            TextSize = FontSizes.Body,
-            TextColor3 = Palette.Text,
-            PlaceholderColor3 = Palette.Muted,
-            BackgroundColor3 = Palette.Panel,
-            BorderSizePixel = 0,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Position = UDim2.fromOffset(8, 254),
-            Size = UDim2.new(1, -104, 0, 34),
-            Parent = chat,
-        })
-        AddCorner(9, tbl.input)
-        AddStroke(Palette.Edge, 1, 0.5, tbl.input)
-        local send = New("TextButton", {
-            Name = "AISend",
-            Text = "Send →",
-            AutoButtonColor = false,
-            Font = Fonts.Black,
-            TextSize = FontSizes.Small,
-            TextColor3 = Palette.OnAccent,
-            BackgroundColor3 = Palette.Accent,
-            BorderSizePixel = 0,
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -8, 0, 254),
-            Size = UDim2.fromOffset(88, 34),
-            Parent = chat,
-        })
-        AddCorner(9, send)
-        NewLabel("HISANNO Ai — ИИ, не человек. Может ошибаться. Другие игроки её не видят.", {
-            Position = UDim2.fromOffset(12, 294),
-            Size = UDim2.new(1, -24, 0, 16),
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Dim,
-            Parent = chat,
-        })
-        local function sendMsg()
-            local arg = tbl.input and tbl.input.Text or ""
-            if tostring(arg):gsub("%s", "") ~= "" then
-                r11Ask(arg)
-            end
-        end
-        track(send.MouseButton1Click:Connect(sendMsg))
-        track(tbl.input.FocusLost:Connect(function(enter)
-            if enter then
-                sendMsg()
-            end
-        end))
-        -- карточка управления
-        local ctrl = NewCard({
-            Name = "AIControls",
-            LayoutOrder = 3,
-            Size = UDim2.new(1, 0, 0, 208),
-            BackgroundColor3 = Palette.Panel2,
-            Parent = list,
-        }, 12)
-        local sumRow = New("Frame", {
-            Name = "AISumRow",
-            BackgroundColor3 = Palette.Panel,
-            BackgroundTransparency = 0.35,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(10, 8),
-            Size = UDim2.new(1, -20, 0, 30),
-            Parent = ctrl,
-        })
-        AddCorner(8, sumRow)
-        NewLabel("Призвать в игру", {
-            Position = UDim2.fromOffset(10, 0),
-            Size = UDim2.new(1, -84, 0, 30),
-            Parent = sumRow,
-        })
-        NewToggle(sumRow, GetBool("ai_summon", false), function(on)
-            r11SetSummon(on)
-            SetBool("ai_summon", on)
-        end)
-        local folRow = New("Frame", {
-            Name = "AIFollowRow",
-            BackgroundColor3 = Palette.Panel,
-            BackgroundTransparency = 0.35,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(10, 42),
-            Size = UDim2.new(1, -20, 0, 30),
-            Parent = ctrl,
-        })
-        AddCorner(8, folRow)
-        NewLabel("Следовать за мной", {
-            Position = UDim2.fromOffset(10, 0),
-            Size = UDim2.new(1, -84, 0, 30),
-            Parent = folRow,
-        })
-        NewToggle(folRow, GetBool("ai_follow", true), function(on)
-            tbl.follow = on
-            SetBool("ai_follow", on)
-        end)
-        tbl.follow = GetBool("ai_follow", true)
-        NewLabel("Образ", {
-            Position = UDim2.fromOffset(12, 80),
-            Size = UDim2.fromOffset(60, 14),
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Muted,
-            Parent = ctrl,
-        })
-        local lookBtns = {
-        }
-        for key, val in ipairs(r11Looks) do
-            local on = (val.key == tbl.look)
-            local btn = New("TextButton", {
-                Name = "AILook_" .. val.key,
-                Text = val.label,
-                AutoButtonColor = false,
-                Font = Fonts.Bold,
-                TextSize = FontSizes.Caption,
-                TextColor3 = on and Palette.OnAccent or Palette.Text,
-                BackgroundColor3 = on and Palette.Accent or Palette.Panel3,
-                BorderSizePixel = 0,
-                Position = UDim2.fromOffset(12 + (key - 1) * 84, 98),
-                Size = UDim2.fromOffset(78, 24),
-                Parent = ctrl,
-            })
-            AddCorner(7, btn)
-            lookBtns[val.key] = btn
-            track(btn.MouseButton1Click:Connect(function()
-                tbl.look = val.key
-                SetSetting("ai_look", val.key)
-                for key, val in pairs(lookBtns) do
-                    local sel = (key == tbl.look)
-                    val.BackgroundColor3 = sel and Palette.Accent or Palette.Panel3
-                    val.TextColor3 = sel and Palette.OnAccent or Palette.Text
-                end
-                logLine("Образ HISANNO Ai: " .. val.label, Color3.fromRGB(200, 220, 255))
-                if tbl.summoned then
-                    r11Spawn()
-                end
-            end))
-        end
-        tbl.provLbl = nil
-        local provBtn = New("TextButton", {
-            Name = "AIProv",
-            Text = "",
-            AutoButtonColor = false,
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Text,
-            BackgroundColor3 = Palette.Panel3,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(12, 130),
-            Size = UDim2.new(1, -156, 0, 26),
-            Parent = ctrl,
-        })
-        AddCorner(7, provBtn)
-        tbl.provLbl = NewLabel("", {
-            Position = UDim2.fromOffset(8, 0),
-            Size = UDim2.new(1, -16, 1, 0),
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Text,
-            Parent = provBtn,
-        })
-        local keyBox = New("TextBox", {
-            Name = "AIKey",
-            Text = "",
-            PlaceholderText = "API ключ (опц.)",
-            ClearTextOnFocus = false,
-            Font = Fonts.Medium,
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Text,
-            PlaceholderColor3 = Palette.Muted,
-            BackgroundColor3 = Palette.Panel3,
-            BorderSizePixel = 0,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -12, 0, 130),
-            Size = UDim2.fromOffset(132, 26),
-            Parent = ctrl,
-        })
-        AddCorner(7, keyBox)
-        local function refreshProv()
-            local pv = tbl.prov or r11Prov[1]
-            local hasKey = (tbl.key and tbl.key ~= "")
-            if tbl.provLbl then
-                tbl.provLbl.Text = pv.label .. (hasKey and " ✓" or "")
-                tbl.provLbl.TextColor3 = hasKey and Color3.fromRGB(126, 235, 145) or Palette.Text
-            end
-            if keyBox then
-                keyBox.Text = tbl.key or ""
-            end
-        end
-        refreshProv()
-        track(provBtn.MouseButton1Click:Connect(function()
-            local idx = 1
-            for key, val in ipairs(r11Prov) do
-                if val.id == (tbl.prov and tbl.prov.id) then
-                    idx = key
-                end
-            end
-            local next = r11Prov[(idx % #r11Prov) + 1]
-            SetSetting("ai_provider", next.id)
-            r11ApplyProv()
-            refreshProv()
-            logLine("Модель ИИ: " .. next.label, Color3.fromRGB(200, 220, 255))
-            r11Add("sys", "· модель: " .. next.label .. ", ключ " .. ((tbl.key and tbl.key ~= "") and "задан" or "не задан"))
-        end))
-        track(keyBox.FocusLost:Connect(function()
-            local txt = tostring(keyBox.Text or ""):gsub("%s+", "")
-            SetSetting("ai_key_" .. ((tbl.prov and tbl.prov.id) or "free"), txt)
-            r11ApplyProv()
-            refreshProv()
-            logLine(txt ~= "" and "Ключ сохранён ♡" or "Ключ очищен", Color3.fromRGB(200, 220, 255))
-        end))
-        NewLabel("Бесплатно без ключа — pollinations.ai (~1 ответ/45 c). Gemini/Groq/OpenRouter — официальные бесплатные ключи с их сайтов.", {
-            Position = UDim2.fromOffset(12, 162),
-            Size = UDim2.new(1, -24, 0, 38),
-            TextSize = FontSizes.Caption,
-            TextColor3 = Palette.Dim,
-            TextWrapped = true,
-            TextTruncate = Enum.TextTruncate.None,
-            TextYAlignment = Enum.TextYAlignment.Top,
-            Parent = ctrl,
-        })
-        if GetBool("ai_summon", false) then
-            task.delay(2, function()
-                if not tbl.summoned then
-                    r11SetSummon(true)
-                end
-            end)
-        end
-    end
-    -- мосты для консоли и тестов
-    do
-        local hISANNO_AI_SUMMON = nil
-        if typeof(getgenv) == "function" then
-            local okG, gg = pcall(getgenv)
-            if okG then
-                hISANNO_AI_SUMMON = gg
-            end
-        end
-        if hISANNO_AI_SUMMON then
-            hISANNO_AI_SUMMON.HISANNO_R11 = {
-                destroy = r11Destroy,
-                summon = function()
-                    r11SetSummon(true)
-                end,
-                dismiss = function()
-                    r11SetSummon(false)
-                end,
-                ask = r11Ask,
-                status = function()
-                    return tbl.statusText
-                end,
-                model = function()
-                    return tbl.char
-                end,
-                follow = function(on)
-                    if on ~= nil then
-                        tbl.follow = on
-                    end
-                    return tbl.follow
-                end,
-                provider = function()
-                    return tbl.prov and tbl.prov.id or "free"
-                end,
-            }
-            hISANNO_AI_SUMMON.HISANNO_AI_SUMMON = function()
-                r11SetSummon(true)
-            end
-            hISANNO_AI_SUMMON.HISANNO_AI_DISMISS = function()
-                r11SetSummon(false)
-            end
-            hISANNO_AI_SUMMON.HISANNO_AI_ASK = function(arg)
-                r11Ask(arg)
-            end
-        end
-    end
-end)()
 pages["Settings"] = function(arg)
     local frame = New("Frame", {
         Name = "SettingsRoot",
@@ -6330,221 +5072,6 @@ pages["Settings"] = function(arg)
         TextSize = FontSizes.Caption,
         TextColor3 = Palette.Muted,
         Parent = card,
-    })
-end
-pages["Custom"] = function(arg)
-    local frame = New("Frame", {
-        Name = "PremiumRoot",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Parent = arg,
-    })
-    local scroll = New("ScrollingFrame", {
-        Name = "List",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ScrollBarThickness = 3,
-        ScrollBarImageColor3 = Palette.Accent,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollingDirection = Enum.ScrollingDirection.Y,
-        Parent = frame,
-    })
-    New("UIListLayout", {
-        Padding = UDim.new(0, 8),
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Parent = scroll,
-    })
-    local isStaff = IsStaff()
-    local isPremium = IsPremium()
-    local result, val = addSection(scroll, "Premium status", "", 1, 74)
-    NewLabel(isStaff and "Admin on this account - every Premium feature is unlocked." or isPremium and "Premium is active on this account." or "Free plan - Premium features are locked.", {
-        Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -120, 0, 14),
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Muted,
-        Parent = val,
-    })
-    local label = NewLabel(isStaff or isPremium and "Exclusive" or "FREE", {
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -12, 0.5, 0),
-        Size = UDim2.fromOffset(86, 22),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Badge,
-        TextColor3 = Palette.OnAccent,
-        BackgroundColor3 = isPremium and Palette.Accent or Palette.Panel3,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        BorderSizePixel = 0,
-        Parent = result,
-    })
-    AddCorner(8, label)
-    local card = NewCard({
-        Name = "Nickname colors",
-        Size = UDim2.new(1, -8, 0, 138),
-        BackgroundColor3 = Palette.Panel2,
-        LayoutOrder = 2,
-        Parent = scroll,
-    }, 12)
-    NewLabel("Nickname colors", {
-        Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -28, 0, 20),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        Parent = card,
-    })
-    NewLabel(isPremium and "Premium active - pick a color that fades on your nickname." or "The channel keeps its rainbow glow. Animated nickname colors are Premium only.", {
-        Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -28, 0, 14),
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Muted,
-        Parent = card,
-    })
-    local tbl = {
-    }
-    for key, val in ipairs(palettes) do
-        local flag = key == paletteIndex
-        local num, row = (key - 1) % 2, math.floor((key - 1) / 2)
-        local btn = New("TextButton", {
-            Text = "",
-            AutoButtonColor = false,
-            BackgroundColor3 = Palette.Panel,
-            BorderSizePixel = 0,
-            Position = num == 0 and UDim2.new(0, 12, 0, 46 + row * 28) or UDim2.new(0.5, 6, 0, 46 + row * 28),
-            Size = UDim2.new(0.5, -18, 0, 24),
-            Parent = card,
-        })
-        AddCorner(8, btn)
-        local stroke = AddStroke(flag and Palette.Accent or Palette.Edge, flag and 1.6 or 1, flag and 0 or 0.6, btn)
-        local frame = New("Frame", {
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 8, 0.5, 0),
-            Size = UDim2.fromOffset(13, 13),
-            BackgroundColor3 = val.A,
-            BorderSizePixel = 0,
-            Parent = btn,
-        })
-        AddCorner(99, frame)
-        local parent = New("Frame", {
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 16, 0.5, 0),
-            Size = UDim2.fromOffset(13, 13),
-            BackgroundColor3 = val.B,
-            BorderSizePixel = 0,
-            Parent = btn,
-        })
-        AddCorner(99, parent)
-        NewLabel(val.Name, {
-            Position = UDim2.fromOffset(36, 0),
-            Size = UDim2.new(1, -42, 1, 0),
-            Font = Fonts.Medium,
-            TextSize = FontSizes.Caption,
-            Parent = btn,
-        })
-        NewLabel(isPremium and "" or "Exclusive", {
-            AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.new(1, -8, 0.5, 0),
-            Size = UDim2.fromOffset(66, 14),
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Badge - 1,
-            TextColor3 = Palette.Dim,
-            TextXAlignment = Enum.TextXAlignment.Right,
-            Parent = btn,
-        })
-        tbl[key] = {
-            Button = btn,
-            Stroke = stroke,
-        }
-        track(btn.MouseButton1Click:Connect(function()
-            if not IsPremium() then
-                logLine("Nickname colors are a Premium feature.", Color3.fromRGB(255, 200, 100))
-                return 
-            end
-            paletteIndex = key
-            SetSetting("nick_palette", tostring(key))
-            for key, val in ipairs(tbl) do
-                local flag = key == paletteIndex
-                val.Stroke.Color = flag and Palette.Accent or Palette.Edge
-                val.Stroke.Transparency = flag and 0 or 0.6
-                val.Stroke.Thickness = flag and 1.6 or 1
-            end
-            reapplyTheme()
-        end))
-    end
-    local cn = NewCard({
-        Name = "Custom NickName",
-        Size = UDim2.new(1, -8, 0, 88),
-        BackgroundColor3 = Palette.Panel2,
-        LayoutOrder = 3,
-        Parent = scroll,
-    }, 12)
-    NewLabel("Custom NickName", {
-        Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -110, 0, 20),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        Parent = cn,
-    })
-    NewLabel("Shown above your head until you turn it off.", {
-        Position = UDim2.fromOffset(14, 28),
-        Size = UDim2.new(1, -28, 0, 14),
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Muted,
-        Parent = cn,
-    })
-    local cnBox = New("TextBox", {
-        Name = "CustomNick",
-        Text = cnTxt,
-        PlaceholderText = "Type a nickname...",
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Body,
-        TextColor3 = Palette.Text,
-        BackgroundColor3 = Palette.Panel,
-        BorderSizePixel = 0,
-        ClearTextOnFocus = false,
-        Position = UDim2.fromOffset(14, 48),
-        Size = UDim2.new(1, -28, 0, 26),
-        Parent = cn,
-    })
-    AddCorner(8, cnBox)
-    cnBox.FocusLost:Connect(function()
-        cnTxt = cnBox.Text or ""
-        SetSetting("custom_nick", cnTxt)
-        if cnOn then
-            applyCustNick()
-        end
-        logLine("Custom NickName saved.", Color3.fromRGB(100, 255, 150))
-    end)
-    NewToggle(cn, cnOn, function(cnb)
-        cnOn = cnb
-        SetBool("custom_nick_on", cnb)
-        applyCustNick()
-        logLine(cnb and "Custom NickName on." or "Custom NickName off - your own name is back.", Color3.fromRGB(100, 255, 150))
-    end, {
-        Position = UDim2.new(1, -12, 0, 18),
-    })
-    local perksCard = NewCard({
-        Name = "Perks",
-        Size = UDim2.new(1, -8, 0, 92),
-        BackgroundColor3 = Palette.Panel2,
-        LayoutOrder = 4,
-        Parent = scroll,
-    }, 12)
-    NewLabel("What Premium unlocks", {
-        Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -28, 0, 20),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        Parent = perksCard,
-    })
-    NewLabel("Animated nickname colors above your head (6 palettes) and priority access to new tools like Hisanno AI. Ask in our Discord.", {
-        Position = UDim2.fromOffset(14, 30),
-        Size = UDim2.new(1, -28, 0, 48),
-        TextSize = FontSizes.Small,
-        TextColor3 = Palette.Muted,
-        TextWrapped = true,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        Parent = perksCard,
     })
 end
 do
@@ -7259,27 +5786,34 @@ do
             SortOrder = Enum.SortOrder.LayoutOrder,
             Parent = scroll,
         })
-        local result, val = addSection(scroll, "Anti-Lag", "Removes particles, decals and shadows that cause lag", 1, 62)
-        NewToggle(val, GetBool("anti_lag", false), function(arg)
+        local perfCard, perfHeader = addSection(scroll, "Performance", "Anti-lag, textures, shadows and FPS - everything in one place", 1, 232)
+        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Removes particles, decals and shadows that cause lag", 74)
+        NewToggle(lagRow, GetBool("anti_lag", false), function(arg)
             setAntiLag(arg)
             SetBool("anti_lag", arg)
         end)
-        local card, parent = addSection(scroll, "ULTRA MODE", "Strips ALL effects, textures, part GUIs and shadows - keeps watching", 2, 62)
-        NewToggle(parent, GetBool("ultra", false), function(arg)
+        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Strips ALL effects, textures and part GUIs live", 74)
+        NewToggle(ultraRow, GetBool("ultra", false), function(arg)
             getService(arg)
             SetBool("ultra", arg)
         end)
-        local boostCard, newToggle = addSection(scroll, "FPS Boost", "Lowers graphics quality and adds fullbright for more FPS", 3, 62)
-        NewToggle(newToggle, GetBool("fps_boost", false), function(arg)
+        local boostRow = addRow(perfCard, 110, "FPS Boost", "Lower graphics quality and fullbright for more FPS", 74)
+        NewToggle(boostRow, GetBool("fps_boost", false), function(arg)
             setFpsBoost(arg)
             SetBool("fps_boost", arg)
         end)
-        local unlockCard, header = addSection(scroll, "FPS Unlocker", "Removes the 60 FPS cap (needs executor support)", 4, 62)
-        NewToggle(header, GetBool("fps_unlock", false), function(arg)
+        local unlockRow = addRow(perfCard, 144, "FPS Unlocker", "Removes the 60 FPS cap (needs executor support)", 74)
+        NewToggle(unlockRow, GetBool("fps_unlock", false), function(arg)
             setFpsUnlock(arg)
             SetBool("fps_unlock", arg)
         end)
-        local fovCard, fovHeader = addSection(scroll, "Camera FOV", "Camera field of view, 30-120", 5, 62)
+        local cleanRow = addRow(perfCard, 178, "Clean Now", "Run the lag cleanup once", 96)
+        local cleanBtn = addBtn(cleanRow, "CLEAN", -12, 58)
+        track(cleanBtn.MouseButton1Click:Connect(function()
+            local cleaned = runCleanup()
+            logLine("Cleaned " .. tostring(cleaned) .. " effects.", Color3.fromRGB(100, 255, 150))
+        end))
+        local fovCard, fovHeader = addSection(scroll, "Camera FOV", "Camera field of view, 30-120", 2, 62)
         local input = New("TextBox", {
             Text = tostring(tonumber(SettingsStore.fov or "") or 70),
             PlaceholderText = "70",
@@ -7303,7 +5837,7 @@ do
             end
         end
         track(input.FocusLost:Connect(fn))
-        local freeCamCard, freeCamHeader = addSection(scroll, "Free Camera", "Fly around the map freely", 6, 86)
+        local freeCamCard, freeCamHeader = addSection(scroll, "Free Camera", "Fly around the map freely", 3, 86)
         NewToggle(freeCamHeader, false, function(arg)
             findFirstChildOfClass(arg)
             SetBool("free_cam", arg)
@@ -7315,34 +5849,52 @@ do
             TextColor3 = Palette.Dim,
             Parent = freeCamCard,
         })
-        local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Removes all cutscenes and blocks new ones (keeps HISANNO intro).", 7, 62)
+        local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Removes cutscenes and keeps your camera free (HISANNO intro stays).", 4, 62)
         NewToggle(cutsceneHeader, GetBool("anti_cutscene", false), function(acs)
             pages["r10_anti"](acs)
             SetBool("anti_cutscene", acs)
         end)
-        if GetBool("anti_lag", false) then
-            setAntiLag(true)
-        end
-        if GetBool("ultra", false) then
-            getService(true)
-        end
-        if GetBool("fps_boost", false) then
-            setFpsBoost(true)
-        end
-        if GetBool("fps_unlock", false) then
-            setFpsUnlock(true)
-        end
-        local num = tonumber(SettingsStore.fov or "")
-        if num then
-            applyFov(num)
-        end
-        if GetBool("auto_load", false) then
-            autoLoadQueue(true)
-        end
-        if GetBool("anti_cutscene", false) then
-            pages["r10_anti"](true)
-        end
     end
+    -- saved settings are applied once on boot (not only when Misc is opened)
+    task.spawn(function()
+        task.wait(0.6)
+        pcall(function()
+            if GetBool("anti_lag", false) then
+                setAntiLag(true)
+            end
+        end)
+        pcall(function()
+            if GetBool("ultra", false) then
+                getService(true)
+            end
+        end)
+        pcall(function()
+            if GetBool("fps_boost", false) then
+                setFpsBoost(true)
+            end
+        end)
+        pcall(function()
+            if GetBool("fps_unlock", false) then
+                setFpsUnlock(true)
+            end
+        end)
+        pcall(function()
+            local num = tonumber(SettingsStore.fov or "")
+            if num then
+                applyFov(num)
+            end
+        end)
+        pcall(function()
+            if GetBool("auto_load", false) then
+                autoLoadQueue(true)
+            end
+        end)
+        pcall(function()
+            if GetBool("anti_cutscene", false) then
+                pages["r10_anti"](true)
+            end
+        end)
+    end)
 end
 local srvState = {
     small = false,
@@ -7565,7 +6117,7 @@ for key, val in ipairs(tbl) do
     end
 end
 for key, val in ipairs(tbl) do
-    if val ~= "Home" and val ~= "Hisanno AI" and val ~= "Console" then
+    if val ~= "Home" and val ~= "Console" then
         local page = home[val]
         if page then
             local oldPage = nil
@@ -8094,14 +6646,11 @@ if typeof(getgenv) == "function" then
     if done and hISANNO_UNLOAD then
         hISANNO_UNLOAD.HISANNO_UNLOAD = function()
             pcall(function()
-                if hISANNO_UNLOAD.HISANNO_R11 and hISANNO_UNLOAD.HISANNO_R11.destroy then
-                    hISANNO_UNLOAD.HISANNO_R11.destroy()
-                end
             end)
             disconnect()
         end
     end
 end
 stage("ready")
-toast("GOTOVO - HISANNO v" .. Config.Version)
+toast("Successfully loaded - HISANNO v" .. Config.Version)
 print("HISANNO v" .. Config.Version .. " | loaded OK")
