@@ -178,7 +178,7 @@ for _, pair in ipairs(samples) do
     local answer = matchEnd and env.CleanAnswer(text, matchEnd) or "<none>"
     print(string.format("TRIGGER %-34s -> %-22s %s", text, tostring(answer), answer == expect and "OK" or ("WANT " .. expect)))
 end
-local noise = {"because i said so", "barcode scanner", "compass", "random chat line"}
+local noise = {"because i said so", "barcode scanner", "compass", "random chat line", "Skip fuse", "Skipped the fuse", "Fuse skipped", "decode this later", "join discord.gg/qDYTj6ykD", "Code redeemed", "someone stole your egg"}
 for _, text in ipairs(noise) do
     local matchEnd = env.MatchTrigger(text)
     print(string.format("NOISE   %-34s -> %s", text, matchEnd and "FALSE POSITIVE" or "ignored"))

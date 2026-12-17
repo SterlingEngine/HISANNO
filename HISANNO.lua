@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.3",
+    Version = "2.14.4",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.4",
+            Text = "Auto Sniper Codes is strict again: only real triggers fire (no more Skip fuse, barcode or discord messages), with a much longer list of phrasings. Insta H now pulls every taco to you. Auto Load fixed and shows its state as a toast. Discord tag breathes red and white.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.3",
@@ -1507,48 +1512,111 @@ do
         ["@"] = "a",
         ["$"] = "s",
     }
-    local triggerWords = {
-        "usethecode",
-        "usecodeword",
-        "usecode",
-        "usecodeis",
-        "usethecodeis",
-        "useword",
-        "codewordis",
+    local triggerPhrases = {
+        "use code",
+        "use the code",
+        "use this code",
+        "use my code",
+        "use codeword",
+        "use code word",
+        "use word",
+        "use passcode",
+        "code is",
+        "the code is",
+        "code word",
+        "code word is",
         "codeword",
-        "codeis",
-        "code",
-        "ridleogis",
-        "ridleog",
-        "ridleis",
-        "useridle",
-        "ridle",
-        "mathis",
-        "mathog",
-        "math",
+        "codeword is",
+        "code name",
+        "code name is",
+        "type code",
+        "type the code",
+        "type in code",
+        "type in the code",
+        "enter code",
+        "enter the code",
+        "insert code",
+        "secret code",
+        "secret code is",
+        "new code",
+        "new code is",
+        "next code",
+        "final code",
+        "last code",
+        "og code",
+        "old code",
+        "first code",
+        "riddle",
+        "riddle is",
+        "riddle og is",
+        "ridle og is",
+        "og riddle",
+        "last riddle",
+        "final riddle",
+        "new riddle",
+        "answer the riddle",
+        "solve riddle",
+        "solve the riddle",
         "anagram",
+        "anagram is",
         "scramble",
-        "scrable",
-        "solvethis",
-        "solve",
-        "answeris",
-        "answer",
-        "paswordis",
-        "pasword",
+        "scrambled word",
+        "unscramble",
+        "math",
+        "math is",
+        "math og",
+        "math problem",
+        "solve this",
+        "solve this math",
         "password",
+        "password is",
+        "passcode is",
         "passcode",
-        "secret",
-        "wordis",
-        "word",
-        "ogcode",
-        "ogridle",
-        "finalcode",
-        "finalridle",
-        "lastcode",
-        "lastridle",
-        "newcode",
-        "use",
+        "word is",
+        "keyword is",
+        "key is",
+        "phrase is",
+        "answer is",
+        "the answer is",
+        "og answer is",
+        "guess the word",
+        "guess the code",
     }
+    local triggerRawPatterns = {
+        "code:",
+        "code :",
+        "code =",
+        "code -",
+        "code \226\128\148",
+        "riddle:",
+        "riddle :",
+        "riddle -",
+        "anagram:",
+        "anagram :",
+        "password:",
+        "password :",
+        "passcode:",
+        "math:",
+        "math :",
+        "answer:",
+        "word:",
+        "kw:",
+    }
+    local squashedPhrases = nil
+    local function buildPhrases()
+        if squashedPhrases then
+            return squashedPhrases
+        end
+        squashedPhrases = {
+        }
+        for _, phrase in ipairs(triggerPhrases) do
+            local squashed = SquashTriggerText(phrase)
+            if #squashed >= 4 then
+                squashedPhrases[#squashedPhrases + 1] = squashed
+            end
+        end
+        return squashedPhrases
+    end
     local leadWords = {
         "is",
         "are",
@@ -1602,10 +1670,11 @@ do
     end
     function MatchTrigger(text)
         local source = tostring(text or "")
-        local squashed, map = SquashTriggerText(source)
+        local lowered = string.lower(source)
         local best = nil
-        for _, word in ipairs(triggerWords) do
-            local startIndex, endIndex = string.find(squashed, word, 1, true)
+        local squashed, map = SquashTriggerText(source)
+        for _, phrase in ipairs(buildPhrases()) do
+            local startIndex, endIndex = string.find(squashed, phrase, 1, true)
             while endIndex do
                 local originalStart = map[startIndex]
                 local originalEnd = map[endIndex]
@@ -1615,7 +1684,19 @@ do
                         best = originalEnd
                     end
                 end
-                startIndex, endIndex = string.find(squashed, word, endIndex + 1, true)
+                startIndex, endIndex = string.find(squashed, phrase, endIndex + 1, true)
+            end
+        end
+        for _, pattern in ipairs(triggerRawPatterns) do
+            local position = string.find(lowered, pattern, 1, true)
+            while position do
+                local patternEnd = position + #pattern - 1
+                if triggerWordStart(source, position) then
+                    if not best or patternEnd > best then
+                        best = patternEnd
+                    end
+                end
+                position = string.find(lowered, pattern, position + 1, true)
             end
         end
         return best
@@ -2385,37 +2466,63 @@ do
         end
         return true
     end
-    local function magnetTaco(arg)
-        local character = LocalPlayer.Character
-        local result = character and character:FindFirstChild("HumanoidRootPart")
-        if not result then
-            return false
+    local tacoCache, tacoCacheAt = nil, 0
+    local function findTacos()
+        local now = os.clock()
+        if tacoCache and (now - tacoCacheAt) < 1 then
+            return tacoCache
         end
-        local owned = false
+        local list = {
+        }
         pcall(function()
-            if not arg.Anchored then
-                arg:SetNetworkOwner(LocalPlayer)
-                owned = true
+            for _, val in ipairs(Workspace:GetDescendants()) do
+                if val:IsA("BasePart") then
+                    local nm = string.lower(tostring(val.Name or ""))
+                    if string.find(nm, "taco", 1, true) then
+                        list[#list + 1] = val
+                    end
+                end
             end
         end)
-        if owned then
-            for _ = 1, 10 do
-                if not tacoOn then
-                    break
-                end
-                local target = result.Position + Vector3.new(0, 1.2, 0)
-                pcall(function()
-                    arg.CFrame = CFrame.new(target)
-                    arg.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-                    arg.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-                end)
-                pcall(HisannoPickup, target, 14)
-                task.wait(0.05)
-            end
-            pcall(HisannoPickup, result.Position, 18)
-            return true
+        tacoCache, tacoCacheAt = list, now
+        return list
+    end
+    local function magnetTaco(arg)
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not root then
+            return false
         end
-        return goToTaco(arg)
+        local list = findTacos()
+        if #list == 0 then
+            if arg then
+                list = {
+                    arg,
+                }
+            else
+                return false
+            end
+        end
+        for index, part in ipairs(list) do
+            pcall(function()
+                if not part.Anchored then
+                    part:SetNetworkOwner(LocalPlayer)
+                end
+            end)
+            local spot = root.Position + Vector3.new(((index % 3) - 1) * 1.7, 0.9, 0)
+            pcall(function()
+                part.CFrame = CFrame.new(spot)
+                part.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                part.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            end)
+            pcall(HisannoPickup, spot, 16)
+        end
+        task.wait(0.05)
+        for _, part in ipairs(list) do
+            pcall(HisannoPickup, part.Position, 18)
+        end
+        pcall(HisannoPickup, root.Position, 20)
+        return true
     end
     local function runTaco(arg)
         if tacoMethod == "Speed Up" then
@@ -2900,13 +3007,12 @@ do
             root.conn = track(HSN.RunService.RenderStepped:Connect(function()
                 local num = os.clock() - clock
                 pcall(function()
-                    result.Grad.Offset = Vector2.new(((num * result.Speed) % 2) - 1, 0)
+                    local mix = 0.5 + 0.5 * math.sin(num * 3.6)
+                    label.TextColor3 = Color3.new(1, 1 - 0.88 * mix, 1 - 0.88 * mix)
+                    label.TextStrokeTransparency = 0.3 + 0.3 * (1 - mix)
                     if result.Lbl then
-                        result.Lbl.TextTransparency = 0.03 + 0.09 * (0.5 + 0.5 * math.sin(num * 3.4))
+                        result.Lbl.TextTransparency = 0.05
                     end
-                    local mix = 0.5 + 0.5 * math.sin(num * 2.4)
-                    label.TextColor3 = Color3.new(1, 1 - 0.8 * mix, 1 - 0.8 * mix)
-                    label.TextStrokeTransparency = 0.35 + 0.25 * mix
                 end)
             end))
         end)
@@ -3842,25 +3948,26 @@ end
 local function addRow(arg, fromOffset, text, newLabel, reserve)
     local frame = New("Frame", {
         Name = "Row",
-        BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.35,
+        BackgroundColor3 = Palette.Panel2,
+        BackgroundTransparency = 0.45,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(12, fromOffset),
-        Size = UDim2.new(1, -24, 0, 30),
+        Size = UDim2.new(1, -24, 0, 32),
         Parent = arg,
     })
-    AddCorner(8, frame)
+    AddCorner(10, frame)
     NewLabel(text, {
-        Position = UDim2.fromOffset(10, newLabel and 2 or 0),
-        Size = UDim2.new(1, -reserve - 20, 0, newLabel and 14 or 30),
-        Font = Fonts.Medium,
-        TextSize = newLabel and FontSizes.Small or FontSizes.Caption,
+        Position = UDim2.fromOffset(12, newLabel and 3 or 0),
+        Size = UDim2.new(1, -reserve - 22, 0, newLabel and 14 or 32),
+        Font = Fonts.Bold,
+        TextSize = newLabel and FontSizes.Small or FontSizes.Body,
+        TextColor3 = Palette.Text,
         Parent = frame,
     })
     if newLabel then
         NewLabel(newLabel, {
-            Position = UDim2.fromOffset(10, 15),
-            Size = UDim2.new(1, -reserve - 20, 0, 12),
+            Position = UDim2.fromOffset(12, 17),
+            Size = UDim2.new(1, -reserve - 22, 0, 12),
             TextSize = FontSizes.Badge,
             TextColor3 = Palette.Dim,
             Parent = frame,
@@ -3873,17 +3980,17 @@ local function addBtn(arg, text, new, fromOffset)
         Text = text,
         Font = Fonts.Bold,
         TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Text,
+        TextColor3 = Palette.Accent2,
         AutoButtonColor = false,
         BackgroundColor3 = Palette.Panel3,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, new, 0.5, 0),
-        Size = UDim2.fromOffset(fromOffset, 22),
+        Size = UDim2.fromOffset(fromOffset, 24),
         Parent = arg,
     })
-    AddCorner(8, btn)
-    AddStroke(Palette.Edge, 1, 0.6, btn)
+    AddCorner(9, btn)
+    AddStroke(Palette.Accent, 1, 0.55, btn)
     return btn
 end
 HOTSPOTS = {
@@ -4612,18 +4719,31 @@ pages["Console"] = function(cnPage)
     ENGINE_LOG.render()
 
 end
-local function autoLoadQueue(on)
+local function autoLoadCommand()
+    local base = "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua"
+    return 'loadstring(game:HttpGet("' .. base .. "?v=" .. tostring(Config.Version) .. '"))()'
+end
+local function autoLoadQueue(on, silent)
+    local supported = false
     pcall(function()
         if typeof(queue_on_teleport) ~= "function" then
             return 
         end
         if on then
-            local val = (Config.GithubRawBases[1] or "https://raw.githubusercontent.com/SterlingEngine/HISANNOXYZ/arena/d3cb358e-hisanno/HISANNO_UI.lua"):gsub("assets/$", "HISANNO_UI.lua")
-            queue_on_teleport('loadstring(game:HttpGet("' .. val .. '"))()')
+            queue_on_teleport(autoLoadCommand())
         else
             queue_on_teleport("")
         end
+        supported = true
     end)
+    if not silent then
+        if not supported then
+            toast("Auto Load: this executor has no queue_on_teleport")
+        else
+            toast(on and "Auto Load: armed - HISANNO starts again after rejoin" or "Auto Load: off")
+        end
+    end
+    return supported
 end
 (function()
     local qB, visible = nil, nil
@@ -6418,7 +6538,7 @@ do
         end)
         pcall(function()
             if GetBool("auto_load", false) then
-                autoLoadQueue(true)
+                autoLoadQueue(true, true)
             end
         end)
         pcall(function()
