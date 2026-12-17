@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.11",
+    Version = "2.14.12",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.12",
+            Text = "Auto Sniper Codes: usecode: is back in the trigger list, Password: is gone.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.11",
@@ -1466,6 +1471,10 @@ do
             "code-word",
             "use code",
             "use code:",
+            "usecode:",
+            "usecode :",
+            "usecode =",
+            "usecode -",
             "use code :",
             "use the code",
             "usee code",
@@ -1555,8 +1564,6 @@ do
             "today riddle is :",
             "the riddle of today is :",
             "the final riddle of today is :",
-            "password :",
-            "password:",
             "password is",
             "password is :",
             "password is:",
