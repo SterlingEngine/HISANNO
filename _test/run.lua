@@ -192,35 +192,28 @@ if ui then
     end
     print("TEST BUTTONS:", checked)
 end
--- engine log behaviour
+-- engine log behaviour (API level: dedupe, noise flag, render is callable)
 if env.EngineLogAdd then
-    local function noiseText()
-        for _, node in ipairs(ui:GetDescendants()) do
-            if node.Name == "NoiseText" then return tostring(node.Text) end
-        end
-        return "<missing>"
-    end
+    env.EngineLogClear()
     env.EngineLogAdd("MeshContentProvider failed to process https://assetdelivery.roblox.com/v1/asset?id=103764589952 because 'could not fetch'")
     env.EngineLogAdd("MeshContentProvider failed to process https://assetdelivery.roblox.com/v1/asset?id=136546119 because 'could not fetch'")
-    env.EngineLogAdd("HISANNO v2.14.2 | loaded OK")
-    pump(300)
-    print("ENGINE LOG (default, noise hidden):")
-    print(noiseText())
-    for _, node in ipairs(ui:GetDescendants()) do
-        if node.Name == "EngineLog" then
-            for _, child in ipairs(node:GetDescendants()) do
-                if child.ClassName == "TextButton" and child.MouseButton1Click then
-                    if child.Name ~= "NoiseClear" then
-                        if child.Activated then child.Activated:Fire() end
-                        pcall(function() child.MouseButton1Click:Fire() end)
-                    end
-                end
-            end
+    env.EngineLogAdd("HISANNO v2.14.3 | loaded OK")
+    pump(200)
+    local order = env.EngineLogOrder()
+    print("ENGINE LOG entries:", #order)
+    local noiseCount, mineCount = 0, 0
+    for _, key in ipairs(order) do
+        local entry = env.EngineLogGet(key)
+        if entry then
+            if entry.Noise then noiseCount = noiseCount + 1 end
+            if entry.Mine then mineCount = mineCount + 1 end
+            print("  [" .. (entry.Noise and "ENGINE" or "GAME") .. " x" .. tostring(entry.Count) .. "] " .. tostring(entry.Text))
         end
     end
-    pump(300)
-    print("ENGINE LOG (noise shown):")
-    print(noiseText())
+    print("ENGINE LOG noise:", noiseCount, "hisanno:", mineCount)
+    local okRender, renderErr = pcall(env.ENGINE_LOG.render)
+    print("ENGINE LOG render:", okRender and "OK" or ("ERROR " .. tostring(renderErr)))
+    env.EngineLogClear()
 end
 print("ERRORS:", M.errors and #M.errors or 0)
 if M.errors then

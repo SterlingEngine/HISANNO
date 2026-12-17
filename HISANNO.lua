@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.2",
+    Version = "2.14.3",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.3",
+            Text = "Quick Bars moved to the corner, drag them anywhere and hide with x. Anti Cutscene now keeps the camera free every frame and clicks Skip. Rarity and Taco method pickers rebuilt as clean rows, sections collapse from the header, Discord tag pulses red and white.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.2",
@@ -2386,12 +2391,31 @@ do
         if not result then
             return false
         end
+        local owned = false
         pcall(function()
-            arg.CFrame = result.CFrame * CFrame.new(0, 0, -3)
+            if not arg.Anchored then
+                arg:SetNetworkOwner(LocalPlayer)
+                owned = true
+            end
         end)
-        task.wait(0.12)
-        pcall(HisannoPickup, result.Position, 12)
-        return true
+        if owned then
+            for _ = 1, 10 do
+                if not tacoOn then
+                    break
+                end
+                local target = result.Position + Vector3.new(0, 1.2, 0)
+                pcall(function()
+                    arg.CFrame = CFrame.new(target)
+                    arg.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                    arg.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+                end)
+                pcall(HisannoPickup, target, 14)
+                task.wait(0.05)
+            end
+            pcall(HisannoPickup, result.Position, 18)
+            return true
+        end
+        return goToTaco(arg)
     end
     local function runTaco(arg)
         if tacoMethod == "Speed Up" then
@@ -2880,6 +2904,9 @@ do
                     if result.Lbl then
                         result.Lbl.TextTransparency = 0.03 + 0.09 * (0.5 + 0.5 * math.sin(num * 3.4))
                     end
+                    local mix = 0.5 + 0.5 * math.sin(num * 2.4)
+                    label.TextColor3 = Color3.new(1, 1 - 0.8 * mix, 1 - 0.8 * mix)
+                    label.TextStrokeTransparency = 0.35 + 0.25 * mix
                 end)
             end))
         end)
@@ -3782,6 +3809,27 @@ local function addSection(arg, text, subtitle, order, new)
         Parent = frame,
     })
     r10TagAdd(tagL)
+    card.ClipsDescendants = true
+    local fullHeight = new
+    local chev = New("TextButton", {
+        Name = "SectionToggle",
+        Text = "-",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.H3,
+        TextColor3 = Palette.Muted,
+        BackgroundTransparency = 1,
+        AutoButtonColor = false,
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -8, 0, 6),
+        Size = UDim2.fromOffset(26, 22),
+        Parent = frame,
+    })
+    local opened = true
+    track(chev.MouseButton1Click:Connect(function()
+        opened = not opened
+        card.Size = UDim2.new(1, -8, 0, opened and fullHeight or 38)
+        chev.Text = opened and "-" or "+"
+    end))
     NewLabel(subtitle or "", {
         Position = UDim2.fromOffset(14, 26),
         Size = UDim2.new(1, -90, 0, 14),
@@ -3993,7 +4041,7 @@ pages["Admin Abuse"] = function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
     end)
-    local testRow = addRow(sniperCard, 214, "Test Trigger", "Paste an announcement to check it", 118)
+    local testRow = addRow(sniperCard, 214, "Test trigger", "Paste a message, press TEST - the result shows below", 118)
     local testBox = New("TextBox", {
         Text = "",
         PlaceholderText = "USSE CODE: SNOW",
@@ -4010,22 +4058,37 @@ pages["Admin Abuse"] = function(arg)
     })
     AddCorner(6, testBox)
     local testBtn = addBtn(testRow, "TEST", -44, 44)
+    local testInfo = nil
+    for _, obj in ipairs(testRow:GetChildren()) do
+        if obj:IsA("TextLabel") and obj.Text ~= "Test trigger" then
+            testInfo = obj
+        end
+    end
     track(testBtn.MouseButton1Click:Connect(function()
         local sample = tostring(testBox.Text or "")
         local matchEnd = MatchTrigger(sample)
+        local text, color
         if not matchEnd then
-            logLine("Test: no trigger found in " .. sample, Color3.fromRGB(255, 120, 120))
-            return
-        end
-        local answer = CleanAnswer(sample, matchEnd)
-        if answer == "" then
-            logLine("Test: trigger found, waiting for the next announcement.", Color3.fromRGB(255, 200, 100))
+            text = "No trigger found - HISANNO ignores this message"
+            color = Palette.Red
         else
-            logLine("Test: answer = " .. answer, Color3.fromRGB(100, 255, 150))
+            local answer = CleanAnswer(sample, matchEnd)
+            if answer == "" then
+                text = "Trigger found, but no answer behind it"
+                color = Color3.fromRGB(255, 200, 100)
+            else
+                text = "Answer HISANNO reads: " .. answer
+                color = Palette.Green
+            end
         end
+        if testInfo then
+            testInfo.Text = text
+            testInfo.TextColor3 = color
+        end
+        logLine("Test: " .. text, color)
     end))
     -- ===== Auto Fuse Machine =====
-    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 266)
+    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 296)
     NewToggle(fuseHeader, newToggle(), function(arg)
         setFuse(arg)
         SetBool("auto_fuse", arg)
@@ -4106,7 +4169,7 @@ pages["Admin Abuse"] = function(arg)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(14, 100),
-        Size = UDim2.new(1, -28, 0, 114),
+        Size = UDim2.new(1, -28, 0, 144),
         Parent = fuseCard,
     })
     local selected = 0
@@ -4125,17 +4188,18 @@ pages["Admin Abuse"] = function(arg)
         local chip = New("TextButton", {
             Name = "Rarity" .. index,
             Text = entry.Name,
-            Font = Fonts.Medium,
-            TextSize = FontSizes.Caption,
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Small,
             TextColor3 = entry.On and Palette.OnAccent or Palette.Muted,
             AutoButtonColor = false,
-            BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel2,
+            BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel,
+            BackgroundTransparency = entry.On and 0 or 0.25,
             BorderSizePixel = 0,
-            Position = UDim2.new(col == 0 and 0 or 0.5, col == 0 and 0 or 3, 0, rowIndex * 30),
-            Size = UDim2.new(0.5, -3, 0, 24),
+            Position = UDim2.new(col == 0 and 0 or 0.5, col == 0 and 0 or 3, 0, rowIndex * 34),
+            Size = UDim2.new(0.5, -3, 0, 30),
             Parent = raritiesFrame,
         })
-        AddCorner(8, chip)
+        AddCorner(10, chip)
         local chipStroke = AddStroke(entry.On and Palette.Accent or Palette.Edge, 1, entry.On and 0 or 0.6, chip)
         track(chip.MouseButton1Click:Connect(function()
             entry.On = not entry.On
@@ -4144,20 +4208,21 @@ pages["Admin Abuse"] = function(arg)
             else
                 selected = selected - 1
             end
-            chip.BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel2
+            chip.BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel
+            chip.BackgroundTransparency = entry.On and 0 or 0.25
             chip.TextColor3 = entry.On and Palette.OnAccent or Palette.Muted
             chipStroke.Color = entry.On and Palette.Accent or Palette.Edge
             chipStroke.Transparency = entry.On and 0 or 0.6
             updateRarityCount()
         end))
     end
-    local fuseTpRow = addRow(fuseCard, 222, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
+    local fuseTpRow = addRow(fuseCard, 254, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
     local fuseTpBtn = addBtn(fuseTpRow, "TP", -12, 46)
     track(fuseTpBtn.MouseButton1Click:Connect(function()
         HisannoTeleport("fuse")
     end))
     -- ===== Auto Collect Taco =====
-    local tacoCard, tacoHeader = addSection(scroll, "Auto Collect Taco", "Collect tacos automatically with the method you like", 3, 236)
+    local tacoCard, tacoHeader = addSection(scroll, "Auto Collect Taco", "Collect tacos automatically with the method you like", 3, 194)
     NewToggle(tacoHeader, GetBool("auto_taco", defaultOn()), function(arg)
         setTaco(arg)
         SetBool("auto_taco", arg)
@@ -4175,64 +4240,96 @@ pages["Admin Abuse"] = function(arg)
     local function paintMethods()
         for name, item in pairs(methodBtns) do
             local active = GetTacoMethod() == name
-            item.Button.BackgroundColor3 = active and Palette.Accent or Palette.Panel2
-            item.Button.TextColor3 = active and Palette.OnAccent or Palette.Muted
+            item.Button.BackgroundColor3 = active and Palette.Panel2 or Palette.Panel
+            item.Button.BackgroundTransparency = active and 0 or 0.3
             item.Stroke.Color = active and Palette.Accent or Palette.Edge
             item.Stroke.Transparency = active and 0 or 0.6
+            if item.Dot then
+                item.Dot.BackgroundColor3 = active and Palette.Accent or Palette.Panel3
+            end
+            if item.State then
+                item.State.Text = active and "ON" or "OFF"
+                item.State.TextColor3 = active and Palette.Green or Palette.Dim
+            end
         end
     end
     local methods = {
-        "Insta H",
-        "Instant",
-        "Speed Up",
+        {
+            Name = "Insta H",
+            Desc = "Pulls the taco to you, falls back to instant pickup",
+        },
+        {
+            Name = "Instant",
+            Desc = "Teleports to the taco and grabs it",
+        },
+        {
+            Name = "Speed Up",
+            Desc = "Runs to the taco with boosted speed",
+        },
     }
-    for index, name in ipairs(methods) do
-        local chip = New("TextButton", {
+    for index, entry in ipairs(methods) do
+        local row = New("TextButton", {
             Name = "Method" .. index,
-            Text = name,
-            Font = Fonts.Medium,
-            TextSize = FontSizes.Caption,
+            Text = "",
             AutoButtonColor = false,
-            BackgroundColor3 = Palette.Panel2,
+            BackgroundColor3 = Palette.Panel,
+            BackgroundTransparency = 0.3,
             BorderSizePixel = 0,
-            Position = UDim2.new((index - 1) / 3, index == 1 and 14 or 4, 0, 64),
-            Size = UDim2.new(1 / 3, -16, 0, 24),
+            Position = UDim2.fromOffset(14, 62 + (index - 1) * 38),
+            Size = UDim2.new(1, -28, 0, 34),
             Parent = tacoCard,
         })
-        AddCorner(8, chip)
-        methodBtns[name] = {
-            Button = chip,
-            Stroke = AddStroke(Palette.Edge, 1, 0.6, chip),
+        AddCorner(10, row)
+        local stroke = AddStroke(Palette.Edge, 1, 0.6, row)
+        local dot = New("Frame", {
+            Name = "Dot",
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, 12, 0.5, 0),
+            Size = UDim2.fromOffset(10, 10),
+            BackgroundColor3 = Palette.Panel3,
+            BorderSizePixel = 0,
+            Parent = row,
+        })
+        AddCorner(99, dot)
+        NewLabel(entry.Name, {
+            Position = UDim2.fromOffset(30, 4),
+            Size = UDim2.new(1, -80, 0, 14),
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Small,
+            TextColor3 = Palette.Text,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Parent = row,
+        })
+        NewLabel(entry.Desc, {
+            Position = UDim2.fromOffset(30, 18),
+            Size = UDim2.new(1, -80, 0, 12),
+            TextSize = FontSizes.Badge,
+            TextColor3 = Palette.Dim,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Parent = row,
+        })
+        local state = NewLabel("OFF", {
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -10, 0.5, 0),
+            Size = UDim2.fromOffset(34, 14),
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Badge,
+            TextColor3 = Palette.Dim,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            Parent = row,
+        })
+        methodBtns[entry.Name] = {
+            Button = row,
+            Stroke = stroke,
+            Dot = dot,
+            State = state,
         }
-        track(chip.MouseButton1Click:Connect(function()
-            setTacoMethod(name)
+        track(row.MouseButton1Click:Connect(function()
+            setTacoMethod(entry.Name)
             paintMethods()
         end))
     end
     paintMethods()
-    NewLabel("Insta H pulls tacos like a magnet, Instant teleports to them, Speed Up runs to them.", {
-        Position = UDim2.fromOffset(14, 92),
-        Size = UDim2.new(1, -28, 0, 14),
-        TextSize = FontSizes.Badge,
-        TextColor3 = Palette.Dim,
-        TextWrapped = true,
-        Parent = tacoCard,
-    })
-    local merchantRow = addRow(tacoCard, 112, "Taco Merchant", "Teleport and PickUp", 96)
-    local merchantBtn = addBtn(merchantRow, "TP", -12, 46)
-    track(merchantBtn.MouseButton1Click:Connect(function()
-        HisannoTeleport("merchant")
-    end))
-    local craftRow = addRow(tacoCard, 146, "Craft Machine", "Teleport and PickUp", 96)
-    local craftBtn = addBtn(craftRow, "TP", -12, 46)
-    track(craftBtn.MouseButton1Click:Connect(function()
-        HisannoTeleport("craft")
-    end))
-    local fuseSpotRow = addRow(tacoCard, 180, "Fuse Machine", "Teleport only", 96)
-    local fuseSpotBtn = addBtn(fuseSpotRow, "TP", -12, 46)
-    track(fuseSpotBtn.MouseButton1Click:Connect(function()
-        HisannoTeleport("fuse")
-    end))
     -- ===== Auto Craft Machine =====
     local soonCard, soonHeader = addSection(scroll, "Auto Craft Machine", "COMING SOON...", 4, 92)
     NewLabel("COMING SOON...", {
@@ -4470,6 +4567,7 @@ pages["Console"] = function(cnPage)
         TextYAlignment = Enum.TextYAlignment.Top,
         Parent = noiseScroll,
     })
+    ENGINE_LOG.label = noiseText
     local noiseClear = New("TextButton", {
         Name = "NoiseClear",
         Text = "CLEAR",
@@ -4753,6 +4851,60 @@ end
             end)
         end)
     end
+    local function r10CutName(obj)
+        local name = tostring(obj.Name or ""):lower()
+        for _, pat in ipairs(r10CutPat) do
+            if name:find(pat, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local function r10SkipPass()
+        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not pg then
+            return
+        end
+        local guis = {
+        }
+        pcall(function()
+            for _, gui in ipairs(pg:GetChildren()) do
+                if gui:IsA("ScreenGui") and not r10Safe(gui) then
+                    guis[#guis + 1] = gui
+                end
+            end
+        end)
+        for _, gui in ipairs(guis) do
+            local cutLike = r10CutName(gui)
+            local items = {
+            }
+            pcall(function()
+                for _, obj in ipairs(gui:GetDescendants()) do
+                    if obj:IsA("GuiObject") then
+                        items[#items + 1] = obj
+                    end
+                end
+            end)
+            for _, obj in ipairs(items) do
+                if obj:IsA("TextButton") then
+                    local text = tostring(obj.Text or ""):lower()
+                    local nm = tostring(obj.Name or ""):lower()
+                    local skipish = text:find("skip", 1, true) or nm:find("skip", 1, true) or text:find("continue", 1, true) or text:find("tap to", 1, true)
+                    if skipish and (cutLike or nm:find("skip", 1, true)) and typeof(firesignal) == "function" then
+                        pcall(function()
+                            firesignal(obj.MouseButton1Click)
+                        end)
+                    end
+                elseif obj:IsA("Frame") and cutLike then
+                    pcall(function()
+                        if obj.AbsoluteSize.X >= 900 and obj.AbsoluteSize.Y >= 500 then
+                            obj.Visible = false
+                        end
+                    end)
+                end
+            end
+        end
+    end
     local r10CamGen = 0
     local function r10CamGuard(on)
         r10CamGen = r10CamGen + 1
@@ -4761,19 +4913,27 @@ end
             return
         end
         task.spawn(function()
+            local tick = 0
             while gen == r10CamGen do
                 pcall(function()
                     local cam = Workspace.CurrentCamera
-                    if cam and cam.CameraType == Enum.CameraType.Scriptable and not GetBool("free_cam", false) then
-                        local char = LocalPlayer.Character
-                        local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    if not cam then
+                        return
+                    end
+                    local char = LocalPlayer.Character
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    if cam.CameraType == Enum.CameraType.Scriptable and not GetBool("free_cam", false) then
                         cam.CameraType = Enum.CameraType.Custom
-                        if hum then
-                            cam.CameraSubject = hum
-                        end
+                    end
+                    if hum and cam.CameraSubject ~= hum and cam.CameraType == Enum.CameraType.Custom then
+                        cam.CameraSubject = hum
                     end
                 end)
-                task.wait(0.2)
+                tick = tick + 1
+                if tick % 12 == 0 then
+                    pcall(r10SkipPass)
+                end
+                task.wait()
             end
         end)
     end
@@ -4925,12 +5085,57 @@ end
             end)
         end)
     end
+    -- ===== Quick Bar helpers: drag, hide, remember position =====
+    local function qbParsePos(key, defX, defY)
+        local raw = SettingsStore[key]
+        if type(raw) == "string" then
+            local sx, sy = string.match(raw, "(-?%d+),(-?%d+)")
+            local nx, ny = tonumber(sx), tonumber(sy)
+            if nx and ny then
+                return nx, ny
+            end
+        end
+        return defX, defY
+    end
+    local function qbDrag(frame, handle, key)
+        pcall(function()
+            local dragging, startX, startY, pointer = false, 0, 0, nil
+            track(handle.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    dragging = true
+                    pointer = input.Position
+                    startX = frame.Position.X.Offset
+                    startY = frame.Position.Y.Offset
+                end
+            end))
+            track(handle.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    dragging = false
+                    pcall(function()
+                        SetSetting(key, tostring(frame.Position.X.Offset) .. "," .. tostring(frame.Position.Y.Offset))
+                    end)
+                end
+            end))
+            track(UserInputService.InputChanged:Connect(function(input)
+                if not dragging or not pointer then
+                    return
+                end
+                if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+                    return
+                end
+                local dx = input.Position.X - pointer.X
+                local dy = input.Position.Y - pointer.Y
+                frame.Position = UDim2.new(1, startX + dx, 1, startY + dy)
+            end))
+        end)
+    end
     -- ===== QB1 widget: Speed BOOST slider + Fly =====
     local function r10BuildQB()
+        local qb1x, qb1y = qbParsePos("qb1_pos", -10, -128)
         local num = New("Frame", {
             Name = "QB1",
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -10, 0, 6),
+            AnchorPoint = Vector2.new(1, 1),
+            Position = UDim2.new(1, qb1x, 1, qb1y),
             Size = UDim2.fromOffset(210, 114),
             BackgroundColor3 = Palette.Panel,
             BorderSizePixel = 0,
@@ -5082,14 +5287,35 @@ end
         end, {
             ZIndex = 33,
         })
+        local hide1 = New("TextButton", {
+            Name = "HideQB1",
+            Text = "x",
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Small,
+            TextColor3 = Palette.Muted,
+            BackgroundTransparency = 1,
+            AutoButtonColor = false,
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -8, 0.5, 0),
+            Size = UDim2.fromOffset(22, 22),
+            ZIndex = 33,
+            Parent = hdr,
+        })
+        track(hide1.MouseButton1Click:Connect(function()
+            num.Visible = false
+            SetBool("quickbar1", false)
+            logLine("Quick Bar 1 hidden - turn it back on in Windows", Color3.fromRGB(255, 200, 100))
+        end))
+        qbDrag(num, hdr, "qb1_pos")
         return num
     end
     -- ===== QB2 widget: Teleport buttons, collapsible =====
     local function connect()
+        local qb2x, qb2y = qbParsePos("qb2_pos", -10, -274)
         local num = New("Frame", {
             Name = "QB2",
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, -228, 0, 6),
+            AnchorPoint = Vector2.new(1, 1),
+            Position = UDim2.new(1, qb2x, 1, qb2y),
             Size = UDim2.fromOffset(210, 140),
             BackgroundColor3 = Palette.Panel,
             BorderSizePixel = 0,
@@ -5201,6 +5427,26 @@ end
             body.Visible = not body.Visible
             col.Text = body.Visible and "\226\128\147" or "+"
         end))
+        local hide2 = New("TextButton", {
+            Name = "HideQB2",
+            Text = "x",
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Small,
+            TextColor3 = Palette.Muted,
+            BackgroundTransparency = 1,
+            AutoButtonColor = false,
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -36, 0.5, 0),
+            Size = UDim2.fromOffset(22, 22),
+            ZIndex = 33,
+            Parent = hdr,
+        })
+        track(hide2.MouseButton1Click:Connect(function()
+            num.Visible = false
+            SetBool("quickbar2", false)
+            logLine("Quick Bar 2 hidden - turn it back on in Windows", Color3.fromRGB(255, 200, 100))
+        end))
+        qbDrag(num, hdr, "qb2_pos")
         return num
     end
     qB = r10BuildQB()
