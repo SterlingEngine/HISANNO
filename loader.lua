@@ -2,14 +2,14 @@
 -- Единственная сборка: HISANNO.lua (readable, v2.13.1) из репозитория SterlingEngine/HISANNO.
 -- Особенности: пин по SHA + зеркала, таймаут на каждый источник, видимые тосты (консоль у многих пустая).
 
-local COMMIT = "381da1c1e80195a8fa91d3264b5770ca8be853b6"
+local COMMIT = "b6612053b60d9ec1545fc689fffe15e4b5094ebd"
 local BRANCH = "arena/d3cb358e-hisanno"
 
 local sources = {
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. BRANCH .. "/HISANNO.lua",
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2140",
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2141",
   "https://raw.githack.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua",
 }
 
