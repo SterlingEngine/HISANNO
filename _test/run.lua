@@ -158,19 +158,17 @@ if ui then
     print("NAV ITEMS:", nav)
 end
 local samples = {
-    {"USSE CODE: HAPPY", "HAPPY"},
-    {"UUSSE CODE: DAILY", "DAILY"},
-    {"UUSEEE CODE :: SNOW", "SNOW"},
-    {"U S E  C O D E = elf", "elf"},
-    {"UUUSSSEEE CCOODDEE - frosty", "frosty"},
-    {"THHE RIDDLE ISS: candy cane", "S: candy cane"},
-    {"RIDLE OG IS.... stocking", "OG IS.... stocking"},
-    
-    {"C O D E  I S: 7", "7"},
-    {"mmath is 5+5", "5+5"},
-    {"uuussseee coode is: tinsel", "tinsel"},
-    {"PASSWORD IS: santa", "santa"},
+    {"the riddle is: candy cane", "candy cane"},
+    {"riddle og is: stocking", "stocking"},
+    {"the final riddle is... tinsel", "tinsel"},
+    {"use code: SNOW", "SNOW"},
+    {"code: HAPPY", "HAPPY"},
+    {"the code is: DAILY", "DAILY"},
     {"use the code = jingle", "jingle"},
+    {"the final code is: frosty", "frosty"},
+    {"password is: santa", "santa"},
+    {"math is: 5+5", "5+5"},
+    {"code is... elf", "elf"},
 }
 for _, pair in ipairs(samples) do
     local text, expect = pair[1], pair[2]

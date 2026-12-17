@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.7",
+    Version = "2.14.8",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.8",
+            Text = "Auto Sniper Codes uses the original 2.13.1 detection again: a plain list of 111 exact phrases, no patterns, no extra checks.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.7",
@@ -1512,6 +1517,29 @@ do
             "og code",
             "final code",
             "the last code",
+            "the riddle og is :",
+            "riddle og is :",
+            "the riddle is :",
+            "the riddle is...",
+            "the final riddle is :",
+            "the final riddle is...",
+            "riddle is...",
+            "riddle is :",
+            "riddle...",
+            "riddle!",
+            "use riddle...",
+            "use riddle :",
+            "the math is :",
+            "math is :",
+            "code is...",
+            "code is ;",
+            "the final code is :",
+            "the og code is :",
+            "the last code is :",
+            "the last riddle of today is :",
+            "the math og is :",
+            "the last math og is :",
+            "the last math is :",
         },
     }
 
@@ -1527,29 +1555,6 @@ do
         ["@"] = "a",
         ["$"] = "s",
     }
-    local triggerPatterns = {
-        "us+%s*e+%s*the%s*c+%s*o+%s*d+%s*e",
-        "us+%s*e+%s*c+%s*o+%s*d+%s*e",
-        "c+%s*o+%s*d+%s*e+%s*is",
-        "c+%s*o+%s*d+%s*e+%s*i+%s*s+",
-        "c+%s*o+%s*d+%s*e+%s*[:;=%-]",
-        "c+%s*o+%s*d+%s*e+%s*[%.,!%?]",
-        "r+%s*i+%s*d+%s*l+%s*e+",
-        "math%s*is",
-        "math%s*[:=]",
-        "math%s*og",
-        "anagram",
-        "scramble",
-        "solve",
-        "answer%s*is",
-        "answer%s*[:=]",
-        "word%s*is",
-        "secret",
-        "og%s*c+%s*o+%s*d+%s*e",
-        "final%s*c+%s*o+%s*d+%s*e",
-        "last%s*c+%s*o+%s*d+%s*e",
-        "new%s*c+%s*o+%s*d+%s*e",
-    }
     local leadWords = {
         "is",
         "are",
@@ -1563,12 +1568,6 @@ do
     function MatchTrigger(text)
         local lowered = string.lower(tostring(text or ""))
         local best = nil
-        for _, pattern in ipairs(triggerPatterns) do
-            local _, matchEnd = string.find(lowered, pattern)
-            if matchEnd and (not best or matchEnd > best) then
-                best = matchEnd
-            end
-        end
         for _, phrase in ipairs(seenCodes.triggers) do
             local _, matchEnd = string.find(lowered, string.lower(phrase), 1, true)
             if matchEnd and (not best or matchEnd > best) then
