@@ -1,72 +1,104 @@
--- HISANNO loader v2 — таймауты на каждом зеркале, живой вывод, без зависаний.
--- Старая версия молчала, если сеть висела на первом URL — теперь видно каждый шаг.
+-- HISANNO loader v3
+-- Единственная сборка: HISANNO.lua (readable, v2.13.1) из репозитория SterlingEngine/HISANNO.
+-- Особенности: пин по SHA + зеркала, таймаут на каждый источник, видимые тосты (консоль у многих пустая).
+
+local COMMIT = "94652a79d00a5f0e3f186eb2ad75094dd01b07ad"
+local BRANCH = "arena/d3cb358e-hisanno"
+
 local sources = {
-  -- новый репозиторий (когда появится) + актуальная сборка по SHA
-  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNOXYZ@119075c8eb2f5418d2c642e8de72b73f9e2aa2ad/HISANNO_UI.lua",
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNOXYZ/arena/d3cb358e-hisanno/HISANNO_UI.lua?v=12",
-  -- старый репозиторий, та же сборка
-  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@119075c8eb2f5418d2c642e8de72b73f9e2aa2ad/HISANNO_UI.lua",
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua?v=12",
-  "https://raw.githack.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua",
-  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@de5b8e8a7bbf98d9541719b717eeff4792c95e80/HISANNO_UI.lua",
+  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua",
+  "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. BRANCH .. "/HISANNO.lua",
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=2131",
+  "https://raw.githack.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua",
 }
+
 local WAIT_ = (task and task.wait) or wait
 local SPAWN_ = (task and task.spawn) or spawn
 
-local function fetch(u)
+local function toast(message)
+  local text = tostring(message or "")
+  if #text > 150 then
+    text = string.sub(text, 1, 150) .. "..."
+  end
+  pcall(function()
+    print("[HISANNO] " .. text)
+  end)
+  SPAWN_(function()
+    local okGui, gui = pcall(function()
+      return game:GetService("StarterGui")
+    end)
+    if not okGui or not gui then
+      return
+    end
+    for _ = 1, 40 do
+      local ok = pcall(function()
+        gui:SetCore("SendNotification", { Title = "HISANNO", Text = text, Duration = 6 })
+      end)
+      if ok then
+        return
+      end
+      WAIT_(0.5)
+    end
+  end)
+end
+
+local function fetch(url)
   local body, done, err = nil, false, nil
   SPAWN_(function()
-    local ok, r = pcall(function() return game:HttpGet(u) end)
-    if ok and type(r) == "string" and #r > 1000 then body = r
-    else err = ok and "пустой/короткий ответ" or tostring(r) end
+    local ok, res = pcall(function()
+      return game:HttpGet(url)
+    end)
+    if ok and type(res) == "string" and #res > 100000 then
+      body = res
+    else
+      err = ok and ("короткий ответ: " .. tostring(ok and #tostring(res) or 0)) or tostring(res)
+    end
     done = true
   end)
-  local w = 0
-  while not done and w < 10 do WAIT_(0.25) w = w + 0.25 end
-  if not done then return nil, "ЗАВИСЛО (сеть блокирует домен)" end
-  if body then return body end
-  return nil, err or "ошибка"
-end
-
-local src, used
-for i, u in ipairs(sources) do
-  print("[HISANNO] пробую зеркало " .. i .. "/" .. #sources .. " ...")
-  local body, why = fetch(u)
-  if body then src, used = body, i
-  else print("[HISANNO]   зеркало " .. i .. ": " .. tostring(why)) end
-end
-
-if not src then
-  local fn = rawget(_G, "request") or rawget(_G, "http_request")
-  if type(fn) == "function" then
-    print("[HISANNO] пробую нативный request ...")
-    local ok, r = pcall(fn, {Url = sources[4], Method = "GET"})
-    if ok and type(r) == "table" and type(r.Body or r.body) == "string" and #(r.Body or r.body) > 1000 then
-      src = r.Body or r.body
-      print("[HISANNO]   request: ок")
-    else
-      print("[HISANNO]   request: " .. (ok and "пусто" or tostring(r)))
-    end
+  local waited = 0
+  while not done and waited < 12 do
+    WAIT_(0.25)
+    waited = waited + 0.25
   end
+  if not done then
+    return nil, "таймаут (сеть блокирует домен)"
+  end
+  if body then
+    return body
+  end
+  return nil, err or "ошибка загрузки"
 end
 
-if not src then
-  print("[HISANNO] ИТОГ: ни одно зеркало не открылось. Скорее всего сеть/экзекутор блокирует внешние запросы.")
-  print("[HISANNO] Дальше: открой в браузере https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua — если открылся, качай через браузер+readfile; если нет — пришли скриншот этого вывода.")
+toast("ZAPUSK loadera...")
+
+local code, used, lastWhy = nil, nil, nil
+for i, url in ipairs(sources) do
+  local body, why = fetch(url)
+  if body then
+    code, used = body, i
+    break
+  end
+  lastWhy = why
+end
+
+if not code then
+  toast("OSIBKA: skript ne skachalsya (" .. tostring(lastWhy) .. ")")
   return false
 end
 
-local fn, cerr = loadstring(src, "@HISANNO_UI.lua")
-if not fn then
-  print("[HISANNO] ИТОГ: скачалось (зеркало " .. tostring(used) .. "), но ОШИБКА КОМПИЛЯЦИИ: " .. tostring(cerr))
+toast("Skachano, zapuskayu (" .. tostring(used) .. "/" .. tostring(#sources) .. ")")
+
+local chunk, compileErr = loadstring(code, "@HISANNO.lua")
+if not chunk then
+  toast("OSIBKA: sintaksis ( " .. tostring(compileErr) .. " )")
   return false
 end
-print("[HISANNO] скачано с зеркала " .. tostring(used) .. ", запускаю ...")
-local ok, rerr = pcall(fn)
-if ok then
-  print("[HISANNO] ГОТОВО. Меню должно открыться само (ключ-переключатель: RightShift).")
-  return true
+
+local ok, runErr = pcall(chunk)
+if not ok then
+  toast("OSIBKA: " .. tostring(runErr))
+  return false
 end
-print("[HISANNO] ИТОГ: скрипт СКАЧАЛСЯ, но упал внутри: " .. tostring(rerr))
-print("[HISANNO] Пришли этот вывод целиком — по нему видно, на чём упало.")
-return false
+
+return true
