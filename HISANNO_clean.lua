@@ -18,8 +18,48 @@ local CoreGui = nil
 pcall(function()
     CoreGui = game:GetService("CoreGui")
 end)
+local function toast(message)
+    local text = tostring(message or "")
+    if #text > 150 then
+        text = string.sub(text, 1, 150) .. "..."
+    end
+    task.spawn(function()
+        for attempt = 1, 60 do
+            local ok = pcall(function()
+                StarterGui:SetCore("SendNotification", {
+                    Title = "HISANNO",
+                    Text = text,
+                    Duration = 8,
+                })
+            end)
+            if ok then
+                return
+            end
+            task.wait(0.5)
+        end
+    end)
+end
+local function stage(name)
+    if typeof(getgenv) == "function" then
+        pcall(function()
+            getgenv().HISANNO_BOOT = name
+        end)
+    end
+end
+stage("start")
+toast("ZAPUSK - HISANNO gruzitsya...")
+task.spawn(function()
+    task.wait(20)
+    local now = "?"
+    pcall(function()
+        now = tostring(getgenv().HISANNO_BOOT or "?")
+    end)
+    if now ~= "ready" then
+        toast("OSIBKA: menyu ne poyavilos, etap=" .. now)
+    end
+end)
 local Config = {
-    Version = "2.13.0",
+    Version = "2.13.1",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -737,35 +777,64 @@ local function fn()
     end
     return "ROBLOX"
 end
+local netFails = 0
 local function httpGet(arg)
     if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or typeof(getcustomasset) ~= "function" then
         return nil
     end
     local str = "HISANNO/" .. arg
-    local ok, err = pcall(function()
+    local cached = nil
+    pcall(function()
+        if isfile(str) then
+            cached = getcustomasset(str)
+        end
+    end)
+    if typeof(cached) == "string" and cached ~= "" then
+        return cached
+    end
+    if netFails >= 2 then
+        return nil
+    end
+    local body, done = nil, false
+    task.spawn(function()
+        for key, baseUrl in ipairs(Config.GithubRawBases) do
+            local ok, err = pcall(function()
+                return game:HttpGet(baseUrl .. arg)
+            end)
+            if ok and typeof(err) == "string" and string.sub(err, 2, 4) == "PNG" then
+                body = err
+                break
+            end
+        end
+        done = true
+    end)
+    local waited = 0
+    while not done and waited < 2.5 do
+        task.wait(0.1)
+        waited = waited + 0.1
+    end
+    if not body then
+        netFails = netFails + 1
+        return nil
+    end
+    netFails = 0
+    local saved = false
+    pcall(function()
         if typeof(makefolder) == "function" and typeof(isfolder) == "function" and not isfolder("HISANNO") then
             makefolder("HISANNO")
         end
-        if not isfile(str) then
-            local val = nil
-            for key, baseUrl in ipairs(Config.GithubRawBases) do
-                local ok, err = pcall(function()
-                    return game:HttpGet(baseUrl .. arg)
-                end)
-                if ok and typeof(err) == "string" and string.sub(err, 1, 4) == "PNG" then
-                    val = err
-                    break
-                end
-            end
-            if not val then
-                error("not a png")
-            end
-            writefile(str, val)
-        end
-        return getcustomasset(str)
+        writefile(str, body)
+        saved = true
     end)
-    if ok and typeof(err) == "string" then
-        return err
+    if not saved then
+        return nil
+    end
+    local asset = nil
+    pcall(function()
+        asset = getcustomasset(str)
+    end)
+    if typeof(asset) == "string" and asset ~= "" then
+        return asset
     end
     return nil
 end
@@ -867,7 +936,7 @@ end
 local function waitForChild()
     if typeof(gethui) == "function" then
         local ok, err = pcall(gethui)
-        if ok and err then
+        if ok and typeof(err) == "Instance" then
             return err
         end
     end
@@ -951,10 +1020,13 @@ local function y()
     local result = x()
     return Vector2.new(result.X, result.Y - 36)
 end
+stage("gui")
 local playerGui = waitForChild()
 local existingUi = playerGui:FindFirstChild("HISANNO_UI")
 if existingUi then
-    existingUi:Destroy()
+    pcall(function()
+        existingUi:Destroy()
+    end)
 end
 absoluteSize = New("ScreenGui", {
     Name = "HISANNO_UI",
@@ -963,6 +1035,7 @@ absoluteSize = New("ScreenGui", {
     DisplayOrder = 999,
     Parent = playerGui,
 })
+stage("screen")
 local insert = {
 }
 local function track(arg)
@@ -4584,7 +4657,15 @@ end
         return num
     end
     qB = r10BuildQB()
-    visible = connect()
+    stage("build")
+    local builtOk, builtResult = pcall(connect)
+    if builtOk then
+        visible = builtResult
+        stage("built")
+    else
+        toast("OSIBKA UI: " .. tostring(builtResult))
+    end
+    stage("bars")
     r10SetSpeed(q1Pct)
     task.spawn(function()
         local csOk, csErr = pcall(r10Cutscene)
@@ -8000,6 +8081,7 @@ track(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewport))
 waitCamera()
 bindViewport()
 setMode("open")
+stage("open")
 reapplyTheme()
 pcall(function()
     track(LocalPlayer.CharacterAdded:Connect(function()
@@ -8020,4 +8102,6 @@ if typeof(getgenv) == "function" then
         end
     end
 end
+stage("ready")
+toast("GOTOVO - HISANNO v" .. Config.Version)
 print("HISANNO v" .. Config.Version .. " | loaded OK")
