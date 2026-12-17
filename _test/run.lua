@@ -192,6 +192,36 @@ if ui then
     end
     print("TEST BUTTONS:", checked)
 end
+-- engine log behaviour
+if env.EngineLogAdd then
+    local function noiseText()
+        for _, node in ipairs(ui:GetDescendants()) do
+            if node.Name == "NoiseText" then return tostring(node.Text) end
+        end
+        return "<missing>"
+    end
+    env.EngineLogAdd("MeshContentProvider failed to process https://assetdelivery.roblox.com/v1/asset?id=103764589952 because 'could not fetch'")
+    env.EngineLogAdd("MeshContentProvider failed to process https://assetdelivery.roblox.com/v1/asset?id=136546119 because 'could not fetch'")
+    env.EngineLogAdd("HISANNO v2.14.2 | loaded OK")
+    pump(300)
+    print("ENGINE LOG (default, noise hidden):")
+    print(noiseText())
+    for _, node in ipairs(ui:GetDescendants()) do
+        if node.Name == "EngineLog" then
+            for _, child in ipairs(node:GetDescendants()) do
+                if child.ClassName == "TextButton" and child.MouseButton1Click then
+                    if child.Name ~= "NoiseClear" then
+                        if child.Activated then child.Activated:Fire() end
+                        pcall(function() child.MouseButton1Click:Fire() end)
+                    end
+                end
+            end
+        end
+    end
+    pump(300)
+    print("ENGINE LOG (noise shown):")
+    print(noiseText())
+end
 print("ERRORS:", M.errors and #M.errors or 0)
 if M.errors then
     for i, e in ipairs(M.errors) do

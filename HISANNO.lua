@@ -1,3 +1,4 @@
+HSN = {}
 print("HISANNO | loading...")
 if typeof(getgenv) == "function" then
     local ok, err = pcall(getgenv)
@@ -5,15 +6,15 @@ if typeof(getgenv) == "function" then
         pcall(err.HISANNO_UNLOAD)
     end
 end
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
+HSN.Players = game:GetService("Players")
+HSN.TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local MarketplaceService = game:GetService("MarketplaceService")
+HSN.MarketplaceService = game:GetService("MarketplaceService")
 local Workspace = game:GetService("Workspace")
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local StarterGui = game:GetService("StarterGui")
-local LocalPlayer = Players.LocalPlayer
+HSN.RunService = game:GetService("RunService")
+HSN.ReplicatedStorage = game:GetService("ReplicatedStorage")
+HSN.StarterGui = game:GetService("StarterGui")
+local LocalPlayer = HSN.Players.LocalPlayer
 local CoreGui = nil
 pcall(function()
     CoreGui = game:GetService("CoreGui")
@@ -26,7 +27,7 @@ local function toast(message)
     task.spawn(function()
         for attempt = 1, 60 do
             local ok = pcall(function()
-                StarterGui:SetCore("SendNotification", {
+                HSN.StarterGui:SetCore("SendNotification", {
                     Title = "HISANNO",
                     Text = text,
                     Duration = 8,
@@ -59,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.1",
+    Version = "2.14.2",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -94,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.2",
+            Text = "Fixed loading on newer executors: the script now stays loaded (fewer internal locals, page errors no longer stop the boot). Console has a new Engine Log with an Engine noise switch, filtered and de-duplicated.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.1",
@@ -208,9 +214,9 @@ local Fonts = {
     Bold = Enum.Font.GothamBold,
     Medium = Enum.Font.GothamMedium,
 }
-local TweenSlow = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+HSN.TweenSlow = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local TweenFast = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local SettingsPath = "HISANNO/settings.txt"
+HSN.SettingsPath = "HISANNO/settings.txt"
 local SettingsStore = {
 }
 local function LoadSettings()
@@ -218,10 +224,10 @@ local function LoadSettings()
         return 
     end
     pcall(function()
-        if not isfile(SettingsPath) then
+        if not isfile(HSN.SettingsPath) then
             return 
         end
-        for key, val in string.gmatch(readfile(SettingsPath), "([%w_]+)=([^;\n]+)") do
+        for key, val in string.gmatch(readfile(HSN.SettingsPath), "([%w_]+)=([^;\n]+)") do
             SettingsStore[key] = val
         end
     end)
@@ -256,7 +262,7 @@ local function SaveSettings()
                 concat[#concat + 1] = val .. "=" .. tostring(setting)
             end
         end
-        writefile(SettingsPath, table.concat(concat, ";"))
+        writefile(HSN.SettingsPath, table.concat(concat, ";"))
     end)
 end
 local function SetSetting(arg, value)
@@ -266,7 +272,7 @@ end
 local function SetBool(arg, value)
     SetSetting(arg, value and "true" or "false")
 end
-local Themes = {
+HSN.Themes = {
     dark = {
         colors = {
             BG = Color3.fromRGB(14, 15, 20),
@@ -317,7 +323,7 @@ if false and SettingsStore.theme == "winter" and (GetBool("premium", false) or C
 })[tostring(LocalPlayer and LocalPlayer.Name or ""):lower()] or (Config.Staff or {
 })[tostring(LocalPlayer and LocalPlayer.DisplayName or ""):lower()]) then
     ThemeName = "winter"
-    for key, val in pairs(Themes.winter.colors) do
+    for key, val in pairs(HSN.Themes.winter.colors) do
         Palette[key] = val
     end
 end
@@ -374,7 +380,7 @@ local function GetScale()
     end
     return 1
 end
-local ToggleKeys = {
+HSN.ToggleKeys = {
     {
         "RightShift",
         Enum.KeyCode.RightShift,
@@ -396,10 +402,10 @@ local ToggleKeys = {
         Enum.KeyCode.K,
     },
 }
-local ToggleKeyName = SettingsStore.toggle or "RightShift"
+HSN.ToggleKeyName = SettingsStore.toggle or "RightShift"
 local ToggleKey = Config.ToggleKey
-for key, val in ipairs(ToggleKeys) do
-    if val[1] == ToggleKeyName then
+for key, val in ipairs(HSN.ToggleKeys) do
+    if val[1] == HSN.ToggleKeyName then
         ToggleKey = val[2]
     end
 end
@@ -496,12 +502,12 @@ local function NewCard(props, radius)
     return frame
 end
 local function PlayTween(arg, info, goal)
-    local result = TweenService:Create(arg, info, goal)
+    local result = HSN.TweenService:Create(arg, info, goal)
     result:Play()
     return result
 end
-local tweenInfo = TweenInfo.new(2.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false)
-local playTween = TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+HSN.tweenInfo = TweenInfo.new(2.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false)
+HSN.playTween = TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local tweens = {
 }
 local function AddShine(arg)
@@ -514,14 +520,14 @@ local function AddShine(arg)
         Offset = Vector2.new(-1, 0),
         Parent = arg,
     })
-    local tween = PlayTween(gradient, tweenInfo, {
+    local tween = PlayTween(gradient, HSN.tweenInfo, {
         Offset = Vector2.new(1, 0),
     })
     local scale = New("UIScale", {
         Scale = 1,
         Parent = arg,
     })
-    local scaleTween = PlayTween(scale, playTween, {
+    local scaleTween = PlayTween(scale, HSN.playTween, {
         Scale = 1.06,
     })
     tweens[#tweens + 1] = {
@@ -594,8 +600,8 @@ local trackOn = {
     MoonOn = Color3.fromRGB(16, 16, 20),
     MoonOff = Color3.fromRGB(228, 228, 238),
 }
-local quickInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-local swList = {
+HSN.quickInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+HSN.swList = {
 }
 local tween
 local function NewToggle(parent, defaultOn, callback, options)
@@ -668,38 +674,38 @@ local function NewToggle(parent, defaultOn, callback, options)
         img.Visible = win
     end
     insert()
-    table.insert(swList, insert)
+    table.insert(HSN.swList, insert)
     local function fn(arg, options)
         flag = arg == true
         local trackColor = flag and trackOn.TrackOn or trackOn.TrackOff
-        PlayTween(btn, quickInfo, {
+        PlayTween(btn, HSN.quickInfo, {
             BackgroundColor3 = trackColor,
         })
-        PlayTween(stroke, quickInfo, {
+        PlayTween(stroke, HSN.quickInfo, {
             Transparency = flag and 0.25 or 0.72,
         })
-        PlayTween(frame, quickInfo, {
+        PlayTween(frame, HSN.quickInfo, {
             Position = UDim2.new(0, flag and 29 or 4, 0.5, 0),
             Rotation = flag and -18 or 12,
         })
-        PlayTween(visible, quickInfo, {
+        PlayTween(visible, HSN.quickInfo, {
             BackgroundColor3 = flag and trackOn.MoonOn or trackOn.MoonOff,
         })
-        PlayTween(addCorner, quickInfo, {
+        PlayTween(addCorner, HSN.quickInfo, {
             BackgroundColor3 = flag and trackOn.TrackOn or trackOn.TrackOff,
         })
         if img then
-            PlayTween(img, quickInfo, {
+            PlayTween(img, HSN.quickInfo, {
                 ImageColor3 = flag and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 180, 255),
             })
         end
         for key, val in ipairs(sparkle) do
-            PlayTween(val, quickInfo, {
+            PlayTween(val, HSN.quickInfo, {
                 BackgroundTransparency = flag and 0.15 or 1,
             })
         end
         for key, val in ipairs(sparkles) do
-            PlayTween(val, quickInfo, {
+            PlayTween(val, HSN.quickInfo, {
                 BackgroundTransparency = flag and 1 or 0.35,
             })
         end
@@ -726,7 +732,7 @@ local function fn()
         return Config.PlaceName
     end
     local ok, err = pcall(function()
-        return MarketplaceService:GetProductInfo(game.PlaceId)
+        return HSN.MarketplaceService:GetProductInfo(game.PlaceId)
     end)
     if ok and err and err.Name then
         return err.Name
@@ -860,28 +866,28 @@ local bannerWinter = {
 }
 local xmasDecos = {
 }
-local sectionBanners = {
+HSN.sectionBanners = {
 }
-local sectionBannerBase = {
+HSN.sectionBannerBase = {
 }
-local secBnNorm = {
+HSN.secBnNorm = {
     ["Admin Abuse"] = "banner_admin.jpg",
     ["Server"] = "banner_server.jpg",
     ["Settings"] = "banner_settings.jpg",
     ["Misc"] = "banner_frost.jpg",
     ["Premium"] = "banner.png",
 }
-local secBnWin = {
+HSN.secBnWin = {
     ["Admin Abuse"] = "banner_xmas_admin.jpg",
     ["Server"] = "banner_xmas_server.jpg",
     ["Settings"] = "banner_xmas_settings.jpg",
     ["Misc"] = "banner_xmas_misc.jpg",
     ["Premium"] = "banner_xmas.png",
 }
-local secBnName = {
+HSN.secBnName = {
 }
 local function secBnPick(secBnNm, secBnTh)
-    local secBnF = (secBnTh == "winter") and secBnWin[secBnNm] or secBnNorm[secBnNm]
+    local secBnF = (secBnTh == "winter") and HSN.secBnWin[secBnNm] or HSN.secBnNorm[secBnNm]
     if not secBnF then
         return nil
     end
@@ -975,11 +981,11 @@ local function y()
     return Vector2.new(result.X, result.Y - 36)
 end
 stage("gui")
-local playerGui = waitForChild()
-local existingUi = playerGui:FindFirstChild("HISANNO_UI")
-if existingUi then
+HSN.playerGui = waitForChild()
+HSN.existingUi = HSN.playerGui:FindFirstChild("HISANNO_UI")
+if HSN.existingUi then
     pcall(function()
-        existingUi:Destroy()
+        HSN.existingUi:Destroy()
     end)
 end
 absoluteSize = New("ScreenGui", {
@@ -987,9 +993,27 @@ absoluteSize = New("ScreenGui", {
     ResetOnSpawn = false,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     DisplayOrder = 999,
-    Parent = playerGui,
+    Parent = HSN.playerGui,
 })
 stage("screen")
+pcall(function()
+    BOOT_PILL = New("TextLabel", {
+        Name = "HisannoBoot",
+        Text = "HISANNO loading...",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Small,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundColor3 = Palette.Accent,
+        BackgroundTransparency = 0.1,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 22),
+        Size = UDim2.fromOffset(190, 30),
+        ZIndex = 10000,
+        Parent = absoluteSize,
+    })
+    AddCorner(10, BOOT_PILL)
+end)
 local insert = {
 }
 local function track(arg)
@@ -1098,18 +1122,18 @@ do
             if typeof(require) ~= "function" then
                 error("require is not available")
             end
-            local result = ReplicatedStorage:FindFirstChild("Packages")
+            local result = HSN.ReplicatedStorage:FindFirstChild("Packages")
             if result then
                 local netFolder = result:FindFirstChild("Net")
                 if netFolder then
                     rollConfig = require(netFolder)
                 end
             end
-            local rollCfg = ReplicatedStorage:FindFirstChild("RollConfig")
+            local rollCfg = HSN.ReplicatedStorage:FindFirstChild("RollConfig")
             if rollCfg then
                 getItemIncome = require(rollCfg)
             end
-            local fuseCfg = ReplicatedStorage:FindFirstChild("FuseConfig")
+            local fuseCfg = HSN.ReplicatedStorage:FindFirstChild("FuseConfig")
             if fuseCfg then
                 maxSlots = require(fuseCfg)
             end
@@ -1198,7 +1222,7 @@ do
             "dark",
             "winter",
         }) do
-            local colors = Themes[val]
+            local colors = HSN.Themes[val]
             for key, val in pairs(colors.colors) do
                 colorIndex[colorToString(val)] = "colors:" .. key
             end
@@ -1217,7 +1241,7 @@ do
         if not val then
             return nil
         end
-        local themeColor = Themes[theme]
+        local themeColor = HSN.Themes[theme]
         local str, colorName = string.match(val, "^(%a+):(.+)$")
         if str and colorName then
             return themeColor[str][colorName]
@@ -1308,11 +1332,11 @@ do
         end
     end
     setTheme = function(arg)
-        if not Themes[arg] or arg == "winter" then
+        if not HSN.Themes[arg] or arg == "winter" then
             arg = "dark"
         end
         ThemeName = arg
-        local colors = Themes[arg].colors
+        local colors = HSN.Themes[arg].colors
         for key, val in pairs(colors) do
             Palette[key] = val
         end
@@ -1335,9 +1359,9 @@ do
         if arg == "winter" and bannerWinter.BannerWinter then
             bannerImg = bannerWinter.BannerWinter
         end
-        for key, val in ipairs(sectionBanners) do
+        for key, val in ipairs(HSN.sectionBanners) do
             pcall(function()
-                val.Image = secBnPick(secBnName[val], arg) or sectionBannerBase[val] or val.Image
+                val.Image = secBnPick(HSN.secBnName[val], arg) or HSN.sectionBannerBase[val] or val.Image
             end)
         end
         for key, val in ipairs(xmasDecos) do
@@ -1345,7 +1369,7 @@ do
                 val.Visible = arg == "winter"
             end)
         end
-        for key, val in ipairs(swList) do
+        for key, val in ipairs(HSN.swList) do
             pcall(val)
         end
         if reapplyTheme then
@@ -1617,6 +1641,88 @@ do
         out = string.gsub(out, "[\"'`]+$", "")
         return string.match(out, "^%s*(.-)%s*$") or out
     end
+    ENGINE_LOG = {
+        items = {
+        },
+        order = {
+        },
+        render = nil,
+        hidden = 0,
+    }
+    local noisePatterns = {
+        "meshcontentprovider",
+        "could not fetch",
+        "assetdelivery",
+        "failed to process",
+        "failed to load",
+        "unable to download",
+        "http 404",
+        "http 403",
+        "http 429",
+        "asset type",
+        "rbxassetid",
+    }
+    function EngineLogIsNoise(text)
+        local lowered = string.lower(tostring(text or ""))
+        for _, pattern in ipairs(noisePatterns) do
+            if string.find(lowered, pattern, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    function EngineLogAdd(text)
+        local raw = tostring(text or "")
+        raw = string.gsub(raw, "^%s+", "")
+        if raw == "" then
+            return
+        end
+        local key = string.lower(raw)
+        key = string.gsub(key, "%d+", "#")
+        key = string.sub(key, 1, 120)
+        local entry = ENGINE_LOG.items[key]
+        if entry then
+            entry.Count = entry.Count + 1
+        else
+            entry = {
+                Count = 1,
+                Text = string.sub(raw, 1, 180),
+                Noise = EngineLogIsNoise(raw),
+                Mine = string.find(string.lower(raw), "hisanno", 1, true) ~= nil,
+            }
+            ENGINE_LOG.items[key] = entry
+            ENGINE_LOG.order[#ENGINE_LOG.order + 1] = key
+            if #ENGINE_LOG.order > 40 then
+                local dropped = table.remove(ENGINE_LOG.order, 1)
+                ENGINE_LOG.items[dropped] = nil
+            end
+        end
+        if ENGINE_LOG.render then
+            pcall(ENGINE_LOG.render)
+        end
+    end
+    function EngineLogClear()
+        ENGINE_LOG.items = {
+        }
+        ENGINE_LOG.order = {
+        }
+        if ENGINE_LOG.render then
+            pcall(ENGINE_LOG.render)
+        end
+    end
+    function EngineLogOrder()
+        return ENGINE_LOG.order
+    end
+    function EngineLogGet(key)
+        return ENGINE_LOG.items[key]
+    end
+    task.spawn(function()
+        pcall(function()
+            game:GetService("LogService").MessageOut:Connect(function(message)
+                EngineLogAdd(message)
+            end)
+        end)
+    end)
     function MentionTrigger(text)
         local lowered = string.lower(tostring(text or ""))
         return string.find(lowered, "code", 1, true) or string.find(lowered, "ridd", 1, true) or string.find(lowered, "ridl", 1, true) or string.find(lowered, "anagram", 1, true) or string.find(lowered, "math", 1, true)
@@ -1941,7 +2047,7 @@ do
         if MatchTrigger(str) then
             local flag = false
             local prefix = string.match(result, "([%w_]+):%s")
-            if prefix and Players:FindFirstChild(prefix) then
+            if prefix and HSN.Players:FindFirstChild(prefix) then
                 flag = true
             end
             if not flag then
@@ -2075,9 +2181,9 @@ do
         if not hookFn then
             return 
         end
-        local setcore = StarterGui.SetCore
+        local setcore = HSN.StarterGui.SetCore
         pcall(function()
-            hookFn(StarterGui.SetCore, function(arg, ...)
+            hookFn(HSN.StarterGui.SetCore, function(arg, ...)
                 local tbl = table.pack(...)
                 pcall(function()
                     local val = tbl
@@ -2143,7 +2249,7 @@ do
         netHooked = true
         task.spawn(function()
             pcall(function()
-                local result = ReplicatedStorage:FindFirstChild("Packages")
+                local result = HSN.ReplicatedStorage:FindFirstChild("Packages")
                 local flag = result and result:FindFirstChild("Net")
                 if not flag then
                     return 
@@ -2767,7 +2873,7 @@ do
         root.nick = nil
         local clock = os.clock()
         local ok = pcall(function()
-            root.conn = track(RunService.RenderStepped:Connect(function()
+            root.conn = track(HSN.RunService.RenderStepped:Connect(function()
                 local num = os.clock() - clock
                 pcall(function()
                     result.Grad.Offset = Vector2.new(((num * result.Speed) % 2) - 1, 0)
@@ -2873,15 +2979,15 @@ local scroll = New("ScrollingFrame", {
     AutomaticCanvasSize = Enum.AutomaticSize.XY,
     Parent = arg,
 })
-local listLayout = New("UIListLayout", {
+HSN.listLayout = New("UIListLayout", {
     Padding = UDim.new(0, 8),
     SortOrder = Enum.SortOrder.LayoutOrder,
     VerticalAlignment = Enum.VerticalAlignment.Top,
     Parent = scroll,
 })
-local navItems = {
+HSN.navItems = {
 }
-local home = {
+HSN.home = {
 }
 local pageName = "Home"
 local gotoPage
@@ -2890,7 +2996,7 @@ local relayout
 local layoutChildren
 local makeDraggable
 local function setNavActive(arg, on)
-    local val = navItems[arg]
+    local val = HSN.navItems[arg]
     if not val then
         return 
     end
@@ -2969,7 +3075,7 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     local parent = nil
-    navItems[val] = {
+    HSN.navItems[val] = {
         Button = btn,
         Stroke = stroke,
         Icon = icon,
@@ -3009,7 +3115,7 @@ for key, val in ipairs(tbl) do
         gotoPage(val)
     end))
 end
-local garland = New("ImageLabel", {
+HSN.garland = New("ImageLabel", {
     Name = "XmasNavGarland",
     BackgroundTransparency = 1,
     Position = UDim2.new(0, 10, 1, -84),
@@ -3020,8 +3126,8 @@ local garland = New("ImageLabel", {
     ZIndex = 5,
     Parent = arg,
 })
-table.insert(xmasDecos, garland)
-local snowOne = New("ImageLabel", {
+table.insert(xmasDecos, HSN.garland)
+HSN.snowOne = New("ImageLabel", {
     Name = "XmasWinSnow1",
     BackgroundTransparency = 1,
     Position = UDim2.new(1, -30, 0, 8),
@@ -3031,8 +3137,8 @@ local snowOne = New("ImageLabel", {
     ZIndex = 25,
     Parent = frame,
 })
-table.insert(xmasDecos, snowOne)
-local snowTwo = New("ImageLabel", {
+table.insert(xmasDecos, HSN.snowOne)
+HSN.snowTwo = New("ImageLabel", {
     Name = "XmasWinSnow2",
     BackgroundTransparency = 1,
     Position = UDim2.new(1, -26, 1, -26),
@@ -3042,7 +3148,7 @@ local snowTwo = New("ImageLabel", {
     ZIndex = 25,
     Parent = frame,
 })
-table.insert(xmasDecos, snowTwo)
+table.insert(xmasDecos, HSN.snowTwo)
 local card = NewCard({
     Name = "Footer",
     Position = UDim2.new(0, 12, 1, -64),
@@ -3088,7 +3194,7 @@ local text = NewLabel("Home", {
     TextSize = FontSizes.H1,
     Parent = mouseEnter,
 })
-local dragHint = NewLabel("Drag to move", {
+HSN.dragHint = NewLabel("Drag to move", {
     Position = UDim2.new(1, -250, 0, 0),
     Size = UDim2.new(0, 150, 1, 0),
     TextSize = FontSizes.Small,
@@ -3114,7 +3220,7 @@ local function mouseLeave(arg, new, parent)
     return btn
 end
 local mouseButton1Click = mouseLeave("-", -74, mouseEnter)
-local closeBtn = mouseLeave("X", -40, mouseEnter)
+HSN.closeBtn = mouseLeave("X", -40, mouseEnter)
 track(mouseButton1Click.MouseEnter:Connect(function()
     PlayTween(mouseButton1Click, TweenFast, {
         BackgroundColor3 = Palette.Panel3,
@@ -3131,33 +3237,33 @@ track(mouseButton1Click.MouseLeave:Connect(function()
         TextColor3 = Palette.Muted,
     })
 end))
-track(closeBtn.MouseEnter:Connect(function()
-    PlayTween(closeBtn, TweenFast, {
+track(HSN.closeBtn.MouseEnter:Connect(function()
+    PlayTween(HSN.closeBtn, TweenFast, {
         BackgroundColor3 = Palette.Red,
     })
-    PlayTween(closeBtn, TweenFast, {
+    PlayTween(HSN.closeBtn, TweenFast, {
         TextColor3 = Palette.Text,
     })
 end))
-track(closeBtn.MouseLeave:Connect(function()
-    PlayTween(closeBtn, TweenFast, {
+track(HSN.closeBtn.MouseLeave:Connect(function()
+    PlayTween(HSN.closeBtn, TweenFast, {
         BackgroundColor3 = Palette.Panel2,
     })
-    PlayTween(closeBtn, TweenFast, {
+    PlayTween(HSN.closeBtn, TweenFast, {
         TextColor3 = Palette.Muted,
     })
 end))
-local bodyFrame = New("Frame", {
+HSN.bodyFrame = New("Frame", {
     Name = "Body",
     BackgroundTransparency = 1,
     Parent = frame,
 })
-local innerFrame = New("Frame", {
+HSN.innerFrame = New("Frame", {
     Name = "Inner",
     Position = UDim2.fromOffset(num, num),
     Size = UDim2.new(1, -num * 2, 1, -num * 2),
     BackgroundTransparency = 1,
-    Parent = bodyFrame,
+    Parent = HSN.bodyFrame,
 })
 local canvasSize = New("ScrollingFrame", {
     Name = "Home",
@@ -3169,9 +3275,9 @@ local canvasSize = New("ScrollingFrame", {
     ScrollingDirection = Enum.ScrollingDirection.Y,
     ScrollBarThickness = 8,
     ScrollBarImageColor3 = Palette.Accent,
-    Parent = innerFrame,
+    Parent = HSN.innerFrame,
 })
-home.Home = canvasSize
+HSN.home.Home = canvasSize
 local hero = {
     feats = {
     },
@@ -3182,30 +3288,30 @@ hero.hero = NewCard({
     ClipsDescendants = true,
     Parent = canvasSize,
 }, 14)
-local xh = ThemeName == "winter"
-local santaHat = New("ImageLabel", {
+HSN.xh = ThemeName == "winter"
+HSN.santaHat = New("ImageLabel", {
     Name = "XmasHat",
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(1, 0),
     Position = UDim2.new(1, -8, 0, -6),
     Size = UDim2.fromOffset(72, 72),
     Image = resolveImage("santa_hat.png", nil),
-    Visible = xh,
+    Visible = HSN.xh,
     ZIndex = 6,
     Parent = hero.hero,
 })
-local snowOverlay = New("ImageLabel", {
+HSN.snowOverlay = New("ImageLabel", {
     Name = "XmasSnow",
     BackgroundTransparency = 1,
     Size = UDim2.fromScale(1, 1),
     Image = resolveImage("snow.png", nil),
     ImageTransparency = 0.35,
-    Visible = xh,
+    Visible = HSN.xh,
     ZIndex = 1,
     Parent = hero.hero,
 })
-table.insert(xmasDecos, santaHat)
-table.insert(xmasDecos, snowOverlay)
+table.insert(xmasDecos, HSN.santaHat)
+table.insert(xmasDecos, HSN.snowOverlay)
 local banner = bannerWinter.Banner
 local rotation = nil
 for key, val in ipairs(hero.hero:GetChildren()) do
@@ -3265,7 +3371,7 @@ local addCorner = New("TextLabel", {
 })
 AddCorner(8, addCorner)
 AddShine(addCorner)
-local pageList = New("ScrollingFrame", {
+HSN.pageList = New("ScrollingFrame", {
     Name = "List",
     Position = UDim2.new(0, 10, 0, 38),
     Size = UDim2.new(1, -20, 1, -46),
@@ -3281,14 +3387,14 @@ local pageList = New("ScrollingFrame", {
 New("UIListLayout", {
     Padding = UDim.new(0, 6),
     SortOrder = Enum.SortOrder.LayoutOrder,
-    Parent = pageList,
+    Parent = HSN.pageList,
 })
 for key, val in ipairs(Config.News) do
     local card = NewCard({
         Size = UDim2.new(1, -6, 0, 54),
         BackgroundColor3 = Palette.Panel2,
         LayoutOrder = key,
-        Parent = pageList,
+        Parent = HSN.pageList,
     }, 8)
     NewLabel(val.Date, {
         Position = UDim2.new(0, 10, 0, 5),
@@ -3348,10 +3454,10 @@ else
 end
 hero.rows = {
 }
-local statusRows = {
+HSN.statusRows = {
     {
         "Status",
-        "â Online",
+        "\226\151\143 Online",
         Palette.Green,
     },
     {
@@ -3365,7 +3471,7 @@ local statusRows = {
         Palette.Accent2,
     },
 }
-for key, val in ipairs(statusRows) do
+for key, val in ipairs(HSN.statusRows) do
     local num = 12 + (key - 1) * 21
     local label = NewLabel(val[1], {
         Position = UDim2.new(0, 76, 0, num),
@@ -3401,7 +3507,7 @@ if bannerWinter.PremiumBg then
         Parent = hero.premium,
     })
 end
-local premiumOverlay = New("Frame", {
+HSN.premiumOverlay = New("Frame", {
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = Color3.fromRGB(12, 8, 20),
     BorderSizePixel = 0,
@@ -3413,7 +3519,7 @@ New("UIGradient", {
         NumberSequenceKeypoint.new(1, 0.65),
     }),
     Rotation = 0,
-    Parent = premiumOverlay,
+    Parent = HSN.premiumOverlay,
 })
 NewLabel("Settings", {
     Position = UDim2.new(0, 12, 0, 7),
@@ -3444,17 +3550,17 @@ local btn = New("TextButton", {
 })
 AddCorner(11, btn)
 AddStroke(Palette.Accent2, 1, 0.55, btn)
-local pageScale = New("UIScale", {
+HSN.pageScale = New("UIScale", {
     Scale = 1,
     Parent = btn,
 })
 track(btn.MouseEnter:Connect(function()
-    PlayTween(pageScale, TweenFast, {
+    PlayTween(HSN.pageScale, TweenFast, {
         Scale = 1.05,
     })
 end))
 track(btn.MouseLeave:Connect(function()
-    PlayTween(pageScale, TweenFast, {
+    PlayTween(HSN.pageScale, TweenFast, {
         Scale = 1,
     })
 end))
@@ -3508,9 +3614,9 @@ local function addPage(arg)
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Visible = false,
-        Parent = innerFrame,
+        Parent = HSN.innerFrame,
     })
-    home[arg] = frame
+    HSN.home[arg] = frame
     return frame
 end
 local function addSoonPage(arg, name)
@@ -3541,7 +3647,7 @@ local function addSoonPage(arg, name)
     })
     AddCorner(8, label)
     AddShine(label)
-    local val = navItems[name.name]
+    local val = HSN.navItems[name.name]
     local flag = val and val.IconId or nil
     if flag then
         NewImage(flag, {
@@ -3600,7 +3706,7 @@ local function addSoonPage(arg, name)
     })
     return frame
 end
-local r10TagReg = {
+HSN.r10TagReg = {
 }
 local r10TagConn = nil
 local function r10TagAdd(lbl)
@@ -3618,19 +3724,19 @@ local function r10TagAdd(lbl)
         Offset = Vector2.new(-1, 0),
         Parent = lbl,
     })
-    r10TagReg[#r10TagReg + 1] = {
+    HSN.r10TagReg[#HSN.r10TagReg + 1] = {
         Grad = gr,
         Lbl = lbl,
         Speed = 0.6,
     }
     if not r10TagConn then
         local result = os.clock()
-        r10TagConn = track(RunService.RenderStepped:Connect(function()
+        r10TagConn = track(HSN.RunService.RenderStepped:Connect(function()
             local dt = os.clock() - result
-            for key = #r10TagReg, 1, -1 do
-                local grad = r10TagReg[key]
+            for key = #HSN.r10TagReg, 1, -1 do
+                local grad = HSN.r10TagReg[key]
                 if not grad.Grad or not grad.Grad.Parent or not grad.Lbl or not grad.Lbl.Parent then
-                    table.remove(r10TagReg, key)
+                    table.remove(HSN.r10TagReg, key)
                 else
                     pcall(function()
                         grad.Grad.Offset = Vector2.new(((dt * grad.Speed) % 2) - 1, 0)
@@ -3732,7 +3838,7 @@ local function addBtn(arg, text, new, fromOffset)
     AddStroke(Palette.Edge, 1, 0.6, btn)
     return btn
 end
-local Hotspots = {
+HOTSPOTS = {
     merchant = {
         Label = "Taco Merchant",
         Pos = Vector3.new(-45.27, 2.91, -79.37),
@@ -3784,7 +3890,7 @@ function HisannoPickup(pos, radius)
     return count
 end
 function HisannoTeleport(spot)
-    local data = Hotspots[spot]
+    local data = HOTSPOTS[spot]
     if not data then
         return false
     end
@@ -4301,6 +4407,112 @@ pages["Console"] = function(cnPage)
         Parent = parent,
     })
     logLine("HISANNO Admin Abuse ready.", Color3.fromRGB(150, 180, 220))
+    local noiseCard = NewCard({
+        Name = "EngineLog",
+        Size = UDim2.new(1, -8, 0, 214),
+        BackgroundColor3 = Palette.Panel2,
+        LayoutOrder = 1,
+        Parent = cnList,
+    }, 12)
+    local noiseHeader = New("Frame", {
+        Name = "Header",
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 38),
+        Parent = noiseCard,
+    })
+    NewLabel("Engine Log", {
+        Position = UDim2.fromOffset(14, 8),
+        Size = UDim2.new(1, -190, 0, 20),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.H3,
+        Parent = noiseHeader,
+    })
+    local noiseSub = NewLabel("Roblox console output, grouped by message", {
+        Position = UDim2.fromOffset(14, 26),
+        Size = UDim2.new(1, -190, 0, 14),
+        TextSize = FontSizes.Caption,
+        TextColor3 = Palette.Muted,
+        Parent = noiseHeader,
+    })
+    local noiseToggle = NewToggle(noiseHeader, GetBool("engine_noise", false), function(arg)
+        SetBool("engine_noise", arg)
+        if ENGINE_LOG.render then
+            pcall(ENGINE_LOG.render)
+        end
+    end, {
+        Position = UDim2.new(1, -104, 0, 18),
+        AnchorPoint = Vector2.new(1, 0.5),
+    })
+    local noiseScroll = New("ScrollingFrame", {
+        Name = "NoiseList",
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.4,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(12, 44),
+        Size = UDim2.new(1, -24, 0, 122),
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Palette.Accent,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        Parent = noiseCard,
+    })
+    AddCorner(8, noiseScroll)
+    local noiseText = NewLabel("", {
+        Name = "NoiseText",
+        Position = UDim2.fromOffset(8, 6),
+        Size = UDim2.new(1, -16, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Muted,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        Parent = noiseScroll,
+    })
+    local noiseClear = New("TextButton", {
+        Name = "NoiseClear",
+        Text = "CLEAR",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Caption,
+        TextColor3 = Palette.Text,
+        AutoButtonColor = false,
+        BackgroundColor3 = Palette.Panel3,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(12, 174),
+        Size = UDim2.fromOffset(96, 26),
+        Parent = noiseCard,
+    })
+    AddCorner(8, noiseClear)
+    AddStroke(Palette.Edge, 1, 0.6, noiseClear)
+    track(noiseClear.MouseButton1Click:Connect(function()
+        EngineLogClear()
+    end))
+    ENGINE_LOG.render = function()
+        local showNoise = GetBool("engine_noise", false)
+        local lines = {
+        }
+        local hidden, total = 0, 0
+        for _, key in ipairs(EngineLogOrder()) do
+            local entry = EngineLogGet(key)
+            if entry then
+                total = total + 1
+                if entry.Noise and not showNoise then
+                    hidden = hidden + 1
+                else
+                    local tag = entry.Mine and "HISANNO" or (entry.Noise and "ENGINE" or "GAME")
+                    lines[#lines + 1] = "[" .. tag .. " x" .. tostring(entry.Count) .. "] " .. entry.Text
+                end
+            end
+        end
+        if #lines == 0 then
+            lines[1] = hidden > 0 and ("Only engine noise here (" .. tostring(hidden) .. "). Switch Engine noise ON to see it.") or "Nothing yet."
+        end
+        noiseText.Text = table.concat(lines, "\n")
+        noiseSub.Text = hidden > 0 and ("Hidden engine noise: " .. tostring(hidden) .. "/" .. tostring(total)) or "Roblox console output, grouped by message"
+    end
+    ENGINE_LOG.render()
+
 end
 local function autoLoadQueue(on)
     pcall(function()
@@ -4375,7 +4587,7 @@ end
     local function r10Fly(on)
         q1Fly = on
         if on and not q1FlyConn then
-            q1FlyConn = track(RunService.Heartbeat:Connect(function()
+            q1FlyConn = track(HSN.RunService.Heartbeat:Connect(function()
                 if not q1Fly then
                     return 
                 end
@@ -5705,7 +5917,7 @@ do
                     fcTouch = nil
                 end
             end))
-            on.conn = track(RunService.RenderStepped:Connect(function(arg)
+            on.conn = track(HSN.RunService.RenderStepped:Connect(function(arg)
                 pcall(function()
                     local currentcamera = Workspace.CurrentCamera
                     if not currentcamera then
@@ -5970,12 +6182,12 @@ do
         end)
     end)
 end
-local srvState = {
+HSN.srvState = {
     small = false,
     hop = false,
     normal = false,
 }
-local srvTok = {
+HSN.srvTok = {
     small = 0,
     hop = 0,
     normal = 0,
@@ -6110,19 +6322,19 @@ local function srvGo(srv)
     end
 end
 local function srvStop(mode)
-    srvTok[mode] = (srvTok[mode] or 0) + 1
-    srvState[mode] = false
+    HSN.srvTok[mode] = (HSN.srvTok[mode] or 0) + 1
+    HSN.srvState[mode] = false
 end
 local function srvRun(mode)
-    srvTok[mode] = (srvTok[mode] or 0) + 1
-    local srvMy = srvTok[mode]
-    srvState[mode] = true
+    HSN.srvTok[mode] = (HSN.srvTok[mode] or 0) + 1
+    local srvMy = HSN.srvTok[mode]
+    HSN.srvState[mode] = true
     task.spawn(function()
-        while srvTok[mode] == srvMy do
+        while HSN.srvTok[mode] == srvMy do
             local srv = srvPick(mode)
             srvGo(srv)
             for _ = 1, 10 do
-                if srvTok[mode] ~= srvMy then
+                if HSN.srvTok[mode] ~= srvMy then
                     return 
                 end
                 task.wait(1)
@@ -6181,18 +6393,26 @@ pages["Server"] = function(srvFrame)
         end
     end)
 end
+PAGE_ERRORS = {
+}
 for key, val in ipairs(tbl) do
     if val ~= "Home" then
-        local result = addPage(val)
-        local page = pages[val]
-        if page then
-            page(result)
+        local builtOk, builtErr = pcall(function()
+            local result = addPage(val)
+            local page = pages[val]
+            if page then
+                page(result)
+            end
+        end)
+        if not builtOk then
+            PAGE_ERRORS[#PAGE_ERRORS + 1] = tostring(val) .. ": " .. tostring(builtErr)
+            toast("Section failed: " .. tostring(val) .. " - " .. tostring(builtErr))
         end
     end
 end
 for key, val in ipairs(tbl) do
     if val ~= "Home" and val ~= "Console" then
-        local page = home[val]
+        local page = HSN.home[val]
         if page then
             local oldPage = nil
             pcall(function()
@@ -6225,9 +6445,9 @@ for key, val in ipairs(tbl) do
                     Image = bBase or "",
                     Parent = oldPage,
                 })
-                table.insert(sectionBanners, img)
-                secBnName[img] = val
-                sectionBannerBase[img] = bannerBase
+                table.insert(HSN.sectionBanners, img)
+                HSN.secBnName[img] = val
+                HSN.sectionBannerBase[img] = bannerBase
                 if val == "Premium" then
                     local insert = New("ImageLabel", {
                         Name = "XmasCane",
@@ -6258,20 +6478,20 @@ local pillBtn = New("TextButton", {
 })
 AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
-local markFrame = New("Frame", {
+HSN.markFrame = New("Frame", {
     Size = UDim2.fromOffset(36, 36),
     BackgroundColor3 = Palette.Panel2,
     BorderSizePixel = 0,
     Parent = pillBtn,
 })
-AddCorner(999, markFrame)
-AddStroke(Palette.Accent, 1.2, 0, markFrame)
+AddCorner(999, HSN.markFrame)
+AddStroke(Palette.Accent, 1.2, 0, HSN.markFrame)
 if bannerWinter.Mark then
     NewImage(bannerWinter.Mark, {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromScale(0.78, 0.78),
-        Parent = markFrame,
+        Parent = HSN.markFrame,
     })
 else
     NewLabel("H", {
@@ -6280,15 +6500,15 @@ else
         TextSize = 16,
         TextColor3 = Palette.Accent2,
         TextXAlignment = Enum.TextXAlignment.Center,
-        Parent = markFrame,
+        Parent = HSN.markFrame,
     })
 end
-local textSize = NewLabel("HISANNO", {
+HSN.textSize = NewLabel("HISANNO", {
     Font = Fonts.Bold,
     TextSize = FontSizes.H3,
     Parent = pillBtn,
 })
-local discordLabel = NewLabel(Config.Discord, {
+HSN.discordLabel = NewLabel(Config.Discord, {
     Font = Fonts.Medium,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Accent2,
@@ -6332,14 +6552,14 @@ layoutChildren = function()
     pillPosY = clampMid(pillY * (result.Y - markW), 0, result.Y - markW)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
     local markSize = math.floor(36 * clamped)
-    markFrame.Size = UDim2.fromOffset(markSize, markSize)
-    markFrame.Position = UDim2.fromOffset(math.floor(6 * clamped), math.floor((markW - markSize) / 2))
-    textSize.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(7 * clamped))
-    textSize.Size = UDim2.new(1, -math.floor(60 * clamped), 0, math.floor(18 * clamped))
-    textSize.TextSize = math.max(FontSizes.Caption, math.floor(FontSizes.H3 * clamped))
-    discordLabel.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(25 * clamped))
-    discordLabel.Size = UDim2.new(1, -math.floor(60 * clamped), 0, math.floor(14 * clamped))
-    discordLabel.TextSize = math.max(FontSizes.Badge, math.floor(FontSizes.Caption * clamped))
+    HSN.markFrame.Size = UDim2.fromOffset(markSize, markSize)
+    HSN.markFrame.Position = UDim2.fromOffset(math.floor(6 * clamped), math.floor((markW - markSize) / 2))
+    HSN.textSize.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(7 * clamped))
+    HSN.textSize.Size = UDim2.new(1, -math.floor(60 * clamped), 0, math.floor(18 * clamped))
+    HSN.textSize.TextSize = math.max(FontSizes.Caption, math.floor(FontSizes.H3 * clamped))
+    HSN.discordLabel.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(25 * clamped))
+    HSN.discordLabel.Size = UDim2.new(1, -math.floor(60 * clamped), 0, math.floor(14 * clamped))
+    HSN.discordLabel.TextSize = math.max(FontSizes.Badge, math.floor(FontSizes.Caption * clamped))
     size = math.floor(54 * clamped)
     iconBtn.Size = UDim2.fromOffset(size, size)
     iconPosX = clampMid(iconX * (result.X - size), 8, result.X - size - 8)
@@ -6406,18 +6626,18 @@ relayout = function()
         mouseEnter.Size = UDim2.new(1, -position * 2, 0, LayoutTall.TOP - position)
         arg.Position = UDim2.fromOffset(position, LayoutTall.TOP + position)
         arg.Size = UDim2.new(1, -position * 2, 0, LayoutTall.NAV)
-        bodyFrame.Position = UDim2.fromOffset(0, LayoutTall.TOP + LayoutTall.NAV + position * 2)
-        bodyFrame.Size = UDim2.new(1, 0, 1, -(LayoutTall.TOP + LayoutTall.NAV + position * 2))
+        HSN.bodyFrame.Position = UDim2.fromOffset(0, LayoutTall.TOP + LayoutTall.NAV + position * 2)
+        HSN.bodyFrame.Size = UDim2.new(1, 0, 1, -(LayoutTall.TOP + LayoutTall.NAV + position * 2))
         visible.Visible = false
         label.Visible = false
         card.Visible = false
-        dragHint.Visible = false
+        HSN.dragHint.Visible = false
         scroll.Position = UDim2.fromOffset(6, 0)
         scroll.Size = UDim2.new(1, -12, 1, 0)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.X
-        listLayout.FillDirection = Enum.FillDirection.Horizontal
-        listLayout.Padding = UDim.new(0, 6)
+        HSN.listLayout.FillDirection = Enum.FillDirection.Horizontal
+        HSN.listLayout.Padding = UDim.new(0, 6)
         hero.hero.Position = UDim2.fromOffset(0, 0)
         hero.hero.Size = UDim2.new(1, 0, 0, 150)
         hero.news.Position = UDim2.fromOffset(0, 162)
@@ -6441,18 +6661,18 @@ relayout = function()
         arg.Size = UDim2.new(0, LayoutWide.SIDE - position * 2, 1, -position * 2)
         mouseEnter.Position = UDim2.fromOffset(LayoutWide.SIDE, position)
         mouseEnter.Size = UDim2.new(1, -LayoutWide.SIDE - position, 0, LayoutWide.TOP - position)
-        bodyFrame.Position = UDim2.fromOffset(LayoutWide.SIDE, LayoutWide.TOP)
-        bodyFrame.Size = UDim2.new(1, -LayoutWide.SIDE, 1, -LayoutWide.TOP)
+        HSN.bodyFrame.Position = UDim2.fromOffset(LayoutWide.SIDE, LayoutWide.TOP)
+        HSN.bodyFrame.Size = UDim2.new(1, -LayoutWide.SIDE, 1, -LayoutWide.TOP)
         visible.Visible = true
         label.Visible = true
         card.Visible = true
-        dragHint.Visible = true
+        HSN.dragHint.Visible = true
         scroll.Position = UDim2.fromOffset(12, 106)
         scroll.Size = UDim2.new(1, -14, 1, -106 - 70)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-        listLayout.FillDirection = Enum.FillDirection.Vertical
-        listLayout.Padding = UDim.new(0, 8)
+        HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
+        HSN.listLayout.Padding = UDim.new(0, 8)
         hero.hero.Position = UDim2.fromOffset(0, 0)
         hero.hero.Size = UDim2.new(1, 0, 0, 118)
         hero.news.Position = UDim2.fromOffset(0, 130)
@@ -6472,7 +6692,7 @@ relayout = function()
             val.Value.Size = UDim2.new(1, -156, 0, 18)
         end
     end
-    for key, val in pairs(navItems) do
+    for key, val in pairs(HSN.navItems) do
         if flag then
             val.Button.Size = UDim2.fromOffset(118, 34)
             val.Icon.Visible = false
@@ -6546,7 +6766,7 @@ relayout = function()
 end
 local mode = "open"
 local function shrinkMenu()
-    local tween = PlayTween(scale, TweenSlow, {
+    local tween = PlayTween(scale, HSN.TweenSlow, {
         Scale = uiScale * 0.92,
     })
     tween.Completed:Connect(function()
@@ -6560,7 +6780,7 @@ setMode = function(arg)
     if arg == "open" then
         frame.Visible = true
         scale.Scale = uiScale * 0.92
-        PlayTween(scale, TweenSlow, {
+        PlayTween(scale, HSN.TweenSlow, {
             Scale = uiScale,
         })
         pillBtn.Visible = false
@@ -6571,7 +6791,7 @@ setMode = function(arg)
         layoutChildren()
         pillBtn.Visible = true
         pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY - 16)
-        PlayTween(pillBtn, TweenSlow, {
+        PlayTween(pillBtn, HSN.TweenSlow, {
             Position = UDim2.fromOffset(fromOffset, pillPosY),
         })
     elseif arg == "icon" then
@@ -6580,39 +6800,39 @@ setMode = function(arg)
         layoutChildren()
         iconBtn.Visible = true
         iconBtn.Size = UDim2.fromOffset(size - 12, size - 12)
-        PlayTween(iconBtn, TweenSlow, {
+        PlayTween(iconBtn, HSN.TweenSlow, {
             Size = UDim2.fromOffset(size, size),
         })
     end
 end
 gotoPage = function(arg)
-    if arg == pageName and home[arg] and home[arg].Visible then
+    if arg == pageName and HSN.home[arg] and HSN.home[arg].Visible then
         return 
     end
-    local val = home[pageName]
+    local val = HSN.home[pageName]
     if val then
         val.Visible = false
     end
     pageName = arg
     text.Text = arg
-    for key in pairs(navItems) do
+    for key in pairs(HSN.navItems) do
         setNavActive(key, key == arg)
     end
-    local visible = home[arg]
+    local visible = HSN.home[arg]
     if visible then
         visible.Visible = true
         visible.Position = UDim2.fromOffset(14, 0)
-        PlayTween(visible, TweenSlow, {
+        PlayTween(visible, HSN.TweenSlow, {
             Position = UDim2.fromOffset(0, 0),
         })
     end
 end
-home.Home.Visible = true
+HSN.home.Home.Visible = true
 gotoPage("Home")
 track(mouseButton1Click.MouseButton1Click:Connect(function()
     setMode("pill")
 end))
-track(closeBtn.MouseButton1Click:Connect(function()
+track(HSN.closeBtn.MouseButton1Click:Connect(function()
     setMode("icon")
 end))
 local savedX, savedY = 0, 0
@@ -6726,5 +6946,15 @@ if typeof(getgenv) == "function" then
     end
 end
 stage("ready")
-toast("Successfully loaded - HISANNO v" .. Config.Version)
+pcall(function()
+    if BOOT_PILL then
+        BOOT_PILL:Destroy()
+        BOOT_PILL = nil
+    end
+end)
+if #PAGE_ERRORS > 0 then
+    toast("Loaded with " .. tostring(#PAGE_ERRORS) .. " section error(s): " .. PAGE_ERRORS[1])
+else
+    toast("Successfully loaded - HISANNO v" .. Config.Version)
+end
 print("HISANNO v" .. Config.Version .. " | loaded OK")

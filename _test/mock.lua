@@ -240,6 +240,7 @@ function M.install(env)
     G.StarterGui = { SetCore = function() end, SetCoreGuiEnabled = function() end, GetCoreGuiEnabled = function() return true end }
     G.HttpService = { GetAsync = function() error("no net") end, JSONDecode = function(_, s) return { data = {} } end, JSONEncode = function(_, t) return "{}" end, GenerateGUID = function() return "guid" end }
     G.TeleportService = { Teleport = function() end, TeleportToPlaceInstance = function() end }
+    G.LogService = { MessageOut = makeSignal("MessageOut") }
     G.ReplicatedStorage = M.newInstance("Folder", "ReplicatedStorage")
     G.ReplicatedFirst = M.newInstance("Folder", "ReplicatedFirst")
     G.CoreGui = M.newInstance("Folder", "CoreGui")
@@ -272,6 +273,7 @@ function M.install(env)
                 StarterGui = G.StarterGui, CoreGui = G.CoreGui, HttpService = G.HttpService,
                 TeleportService = G.TeleportService, Lighting = M.newInstance("Lighting", "Lighting"),
                 SoundService = M.newInstance("Folder", "SoundService"), TextChatService = M.newInstance("Folder", "TextChatService"),
+                LogService = G.LogService,
             }
             local svc = map[name]
             if not svc then
