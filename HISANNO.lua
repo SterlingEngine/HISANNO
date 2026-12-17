@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.14",
+    Version = "2.14.15",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.15",
+            Text = "Menu size is a real slider now: drag the bar, tap the track or use the S / M / L / XL presets. It resizes the window live and remembers your choice.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.14",
@@ -5792,89 +5797,176 @@ pages["Settings"] = function(arg)
         SetBool("auto_load", arg)
         autoLoadQueue(arg)
     end)
-    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "How big the whole window is on your screen", 1, 78)
-    local sizeValue = NewLabel("", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0, 52),
-        Size = UDim2.fromOffset(90, 22),
+    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "Drag the bar or tap a preset - it applies instantly", 1, 126)
+    local sizeValue = NewLabel("100%", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -14, 0, 49),
+        Size = UDim2.fromOffset(70, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.Body,
         TextColor3 = Palette.Accent2,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        TextXAlignment = Enum.TextXAlignment.Right,
         Parent = sizeCard,
     })
-    local function applyMenuScale()
-        local cur = tonumber(SettingsStore.menu_scale) or 1
-        cur = math.clamp(cur, 0.65, 1.45)
-        SetSetting("menu_scale", string.format("%.2f", cur))
-        if sizeValue then
-            sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
+    local barBack = New("Frame", {
+        Name = "SizeTrack",
+        BackgroundColor3 = Palette.Panel3,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(14, 66),
+        Size = UDim2.new(1, -28, 0, 10),
+        Active = true,
+        Parent = sizeCard,
+    })
+    AddCorner(99, barBack)
+    local barFill = New("Frame", {
+        Name = "SizeFill",
+        BackgroundColor3 = Palette.Accent,
+        BorderSizePixel = 0,
+        Size = UDim2.fromScale(0.5, 1),
+        Parent = barBack,
+    })
+    AddCorner(99, barFill)
+    local knob = New("Frame", {
+        Name = "SizeKnob",
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.fromOffset(20, 20),
+        ZIndex = 5,
+        Parent = barBack,
+    })
+    AddCorner(99, knob)
+    AddStroke(Palette.Accent2, 1, 0.1, knob)
+    local minScale, maxScale = 0.65, 1.45
+    local scaleBtn = {
+    }
+    local function paintPresets(current)
+        for _, item in ipairs(scaleBtn) do
+            local on = math.abs(item.Value - current) < 0.02
+            item.Button.BackgroundColor3 = on and Palette.Accent or Palette.Panel
+            item.Button.BackgroundTransparency = on and 0 or 0.4
+            item.Button.TextColor3 = on and Palette.OnAccent or Palette.Muted
         end
-        if typeof(relayout) == "function" then
-            pcall(relayout)
-        end
-        pcall(function()
-            scale.Scale = uiScale
-        end)
     end
-    local minusBtn = New("TextButton", {
-        Text = "-",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        TextColor3 = Palette.Text,
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Panel3,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 14, 0, 52),
-        Size = UDim2.fromOffset(34, 26),
-        Parent = sizeCard,
-    })
-    AddCorner(9, minusBtn)
-    AddStroke(Palette.Edge, 1, 0.6, minusBtn)
-    track(minusBtn.MouseButton1Click:Connect(function()
-        local cur = tonumber(SettingsStore.menu_scale) or 1
-        SettingsStore.menu_scale = string.format("%.2f", cur - 0.05)
-        applyMenuScale()
+    local lastScale = 1
+    local lastLayout = 0
+    local function applyScale(value, save)
+        local cur = math.clamp(value, minScale, maxScale)
+        lastScale = cur
+        local pct = (cur - minScale) / (maxScale - minScale)
+        barFill.Size = UDim2.fromScale(pct, 1)
+        knob.Position = UDim2.new(pct, 0, 0.5, 0)
+        sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
+        SettingsStore.menu_scale = string.format("%.2f", cur)
+        paintPresets(cur)
+        local now = os.clock()
+        if save or now - lastLayout > 0.06 then
+            lastLayout = now
+            if typeof(relayout) == "function" then
+                pcall(relayout)
+            end
+            pcall(function()
+                scale.Scale = uiScale
+            end)
+        end
+        if save then
+            SetSetting("menu_scale", string.format("%.2f", cur))
+        end
+    end
+    local function scaleFromX(x)
+        local left = barBack.AbsolutePosition.X
+        local width = math.max(barBack.AbsoluteSize.X, 1)
+        return minScale + math.clamp((x - left) / width, 0, 1) * (maxScale - minScale)
+    end
+    local dragging = false
+    track(barBack.InputBegan:Connect(function(input)
+        local kind = input.UserInputType
+        if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+            return
+        end
+        dragging = true
+        applyScale(scaleFromX(input.Position.X), false)
     end))
-    local plusBtn = New("TextButton", {
-        Text = "+",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        TextColor3 = Palette.Text,
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Panel3,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -14, 0, 52),
-        Size = UDim2.fromOffset(34, 26),
-        Parent = sizeCard,
-    })
-    AddCorner(9, plusBtn)
-    AddStroke(Palette.Edge, 1, 0.6, plusBtn)
-    track(plusBtn.MouseButton1Click:Connect(function()
-        local cur = tonumber(SettingsStore.menu_scale) or 1
-        SettingsStore.menu_scale = string.format("%.2f", cur + 0.05)
-        applyMenuScale()
+    track(UserInputService.InputChanged:Connect(function(input)
+        if not dragging then
+            return
+        end
+        local kind = input.UserInputType
+        if kind ~= Enum.UserInputType.MouseMovement and kind ~= Enum.UserInputType.Touch then
+            return
+        end
+        applyScale(scaleFromX(input.Position.X), false)
     end))
-    local resetBtn = New("TextButton", {
-        Text = "RESET",
+    track(UserInputService.InputEnded:Connect(function(input)
+        if not dragging then
+            return
+        end
+        local kind = input.UserInputType
+        if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+            return
+        end
+        dragging = false
+        SetSetting("menu_scale", string.format("%.2f", lastScale))
+    end))
+    local presets = {
+        {
+            "S",
+            0.8,
+        },
+        {
+            "M",
+            1,
+        },
+        {
+            "L",
+            1.2,
+        },
+        {
+            "XL",
+            1.4,
+        },
+    }
+    for index, item in ipairs(presets) do
+        local preset = New("TextButton", {
+            Name = "Size" .. item[1],
+            Text = item[1],
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Badge,
+            AutoButtonColor = false,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(14 + (index - 1) * 42, 88),
+            Size = UDim2.fromOffset(38, 22),
+            Parent = sizeCard,
+        })
+        AddCorner(9, preset)
+        scaleBtn[#scaleBtn + 1] = {
+            Button = preset,
+            Value = item[2],
+        }
+        track(preset.MouseButton1Click:Connect(function()
+            applyScale(item[2], true)
+        end))
+    end
+    local fitBtn = New("TextButton", {
+        Text = "FIT",
         Font = Fonts.Bold,
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Muted,
         AutoButtonColor = false,
-        BackgroundTransparency = 1,
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.4,
         BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0, 26),
-        Size = UDim2.fromOffset(70, 18),
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 88),
+        Size = UDim2.fromOffset(44, 22),
         Parent = sizeCard,
     })
-    track(resetBtn.MouseButton1Click:Connect(function()
-        SettingsStore.menu_scale = "1.00"
-        applyMenuScale()
+    AddCorner(9, fitBtn)
+    track(fitBtn.MouseButton1Click:Connect(function()
+        applyScale(1, true)
     end))
-    applyMenuScale()
+    applyScale(tonumber(SettingsStore.menu_scale) or 1, true)
     local card = NewCard({
         Name = "Footer",
         Size = UDim2.new(1, -8, 0, 56),
