@@ -59,7 +59,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.0",
+    Version = "2.14.1",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -96,8 +96,8 @@ local Config = {
     News = {
         {
             Date = "Dec 17, 2026",
-            Title = "Version 2.14.0",
-            Text = "Auto Sniper Codes rebuilt with smarter triggers, Auto Collect Taco with 3 methods, Auto Fuse Machine, Performance section in Misc, faster boot.",
+            Title = "Version 2.14.1",
+            Text = "Auto Sniper Codes now ignores typos: USSE, UUSEEE, U S E C O D E and c0de all work. Auto Collect Taco with 3 methods, Auto Fuse Machine, Performance section in Misc.",
         },
         {
             Date = "Dec 14, 2026",
@@ -1466,29 +1466,59 @@ do
         },
     }
 
-    local triggerPatterns = {
-        "us+%s*e+%s*the%s*c+%s*o+%s*d+%s*e",
-        "us+%s*e+%s*c+%s*o+%s*d+%s*e",
-        "c+%s*o+%s*d+%s*e+%s*is",
-        "c+%s*o+%s*d+%s*e+%s*[:;=]",
-        "c+%s*o+%s*d+%s*e+%s*[%.,!%?]",
-        "c+%s*o+%s*d+%s*e",
-        "r+%s*i+%s*d+%s*l+%s*e+",
-        "math%s*is",
-        "math%s*[:=]",
-        "math%s*og",
+    local triggerHomoglyphs = {
+        ["0"] = "o",
+        ["1"] = "l",
+        ["3"] = "e",
+        ["4"] = "a",
+        ["5"] = "s",
+        ["7"] = "t",
+        ["8"] = "b",
+        ["9"] = "g",
+        ["@"] = "a",
+        ["$"] = "s",
+    }
+    local triggerWords = {
+        "usethecode",
+        "usecodeword",
+        "usecode",
+        "usecodeis",
+        "usethecodeis",
+        "useword",
+        "codewordis",
+        "codeword",
+        "codeis",
+        "code",
+        "ridleogis",
+        "ridleog",
+        "ridleis",
+        "useridle",
+        "ridle",
+        "mathis",
+        "mathog",
+        "math",
         "anagram",
         "scramble",
+        "scrable",
+        "solvethis",
         "solve",
-        "answer%s*is",
-        "answer%s*[:=]",
-        "word%s*is",
-        "pass",
+        "answeris",
+        "answer",
+        "paswordis",
+        "pasword",
+        "password",
+        "passcode",
         "secret",
-        "og%s*c+%s*o+%s*d+%s*e",
-        "final%s*c+%s*o+%s*d+%s*e",
-        "last%s*c+%s*o+%s*d+%s*e",
-        "new%s*c+%s*o+%s*d+%s*e",
+        "wordis",
+        "word",
+        "ogcode",
+        "ogridle",
+        "finalcode",
+        "finalridle",
+        "lastcode",
+        "lastridle",
+        "newcode",
+        "use",
     }
     local leadWords = {
         "is",
@@ -1500,26 +1530,70 @@ do
         "this",
         "og",
     }
-    function MatchTrigger(text)
+    function SquashTriggerText(text)
         local lowered = string.lower(tostring(text or ""))
-        local best = nil
-        for _, pattern in ipairs(triggerPatterns) do
-            local _, matchEnd = string.find(lowered, pattern)
-            if matchEnd and (not best or matchEnd > best) then
-                best = matchEnd
+        local chars, map, last = {
+        }, {
+        }, nil
+        for index = 1, #lowered do
+            local ch = string.sub(lowered, index, index)
+            local normalized = nil
+            if string.match(ch, "%a") then
+                normalized = triggerHomoglyphs[ch] or ch
+            elseif triggerHomoglyphs[ch] then
+                normalized = triggerHomoglyphs[ch]
+            end
+            if normalized and normalized ~= last then
+                chars[#chars + 1] = normalized
+                map[#map + 1] = index
+                last = normalized
             end
         end
-        for _, phrase in ipairs(seenCodes.triggers) do
-            local _, matchEnd = string.find(lowered, string.lower(phrase), 1, true)
-            if matchEnd and (not best or matchEnd > best) then
-                best = matchEnd
+        return table.concat(chars), map
+    end
+    local function triggerWordStart(text, index)
+        if index <= 1 then
+            return true
+        end
+        local prev = string.sub(text, index - 1, index - 1)
+        return string.match(prev, "%a") == nil
+    end
+    local function triggerEatDuplicates(text, index)
+        local out = index
+        local base = string.lower(string.sub(text, index, index))
+        while true do
+            local nextChar = string.sub(text, out + 1, out + 1)
+            if nextChar ~= "" and string.lower(nextChar) == base then
+                out = out + 1
+            else
+                break
+            end
+        end
+        return out
+    end
+    function MatchTrigger(text)
+        local source = tostring(text or "")
+        local squashed, map = SquashTriggerText(source)
+        local best = nil
+        for _, word in ipairs(triggerWords) do
+            local startIndex, endIndex = string.find(squashed, word, 1, true)
+            while endIndex do
+                local originalStart = map[startIndex]
+                local originalEnd = map[endIndex]
+                if originalStart and originalEnd and triggerWordStart(source, originalStart) then
+                    originalEnd = triggerEatDuplicates(source, originalEnd)
+                    if not best or originalEnd > best then
+                        best = originalEnd
+                    end
+                end
+                startIndex, endIndex = string.find(squashed, word, endIndex + 1, true)
             end
         end
         return best
     end
     function CleanAnswer(text, matchEnd)
         local out = string.sub(tostring(text or ""), (matchEnd or 0) + 1)
-        out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)]+", "")
+        out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)=><|/\\_+*~]+", "")
         for _ = 1, 5 do
             local changed = false
             for _, word in ipairs(leadWords) do
@@ -1539,7 +1613,7 @@ do
                 break
             end
         end
-        out = string.gsub(out, "^[%s:;%-%.,!%?]+", "")
+        out = string.gsub(out, "^[%s:;%-%.,!%?=><|/\\_]+", "")
         out = string.gsub(out, "[\"'`]+$", "")
         return string.match(out, "^%s*(.-)%s*$") or out
     end
@@ -3761,7 +3835,7 @@ pages["Admin Abuse"] = function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
     end)
-    NewLabel("Catches more than codes: riddles, math, anagrams and scrambled words. It reads every announcement, so typos like USSE CODE, USEE CODE or ridle still work.", {
+    NewLabel("Catches codes AND riddles, math, anagrams and scrambled words. Any spelling works: USSE, UUSEEE, U S E  C O D E, c0de, ridle. Extra letters and separators do not matter.", {
         Position = UDim2.fromOffset(14, 42),
         Size = UDim2.new(1, -28, 0, 30),
         TextSize = FontSizes.Caption,

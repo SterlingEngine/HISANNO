@@ -159,17 +159,38 @@ if ui then
 end
 local samples = {
     {"USSE CODE: HAPPY", "HAPPY"},
-    {"USEE CODE: DAILY", "DAILY"},
-    {"The riddle is: a man with a red coat", "a man with a red coat"},
-    {"ridle :: snowman", "snowman"},
-    {"math is 5+5", "5+5"},
-    {"use the code = elf", "elf"},
+    {"UUSSE CODE: DAILY", "DAILY"},
+    {"UUSEEE CODE :: SNOW", "SNOW"},
+    {"U S E  C O D E = elf", "elf"},
+    {"UUUSSSEEE CCOODDEE - frosty", "frosty"},
+    {"THHE RIDDLE ISS: candy cane", "candy cane"},
+    {"RIDLE OG IS.... stocking", "stocking"},
+    {"c0de is: 42", "42"},
+    {"C O D E  I S 7", "7"},
+    {"mmath is 5+5", "5+5"},
+    {"uuussseee coode is: tinsel", "tinsel"},
+    {"PASSWORD IS: santa", "santa"},
+    {"use the code = jingle", "jingle"},
 }
 for _, pair in ipairs(samples) do
     local text, expect = pair[1], pair[2]
     local matchEnd = env.MatchTrigger(text)
     local answer = matchEnd and env.CleanAnswer(text, matchEnd) or "<none>"
-    print(string.format("TRIGGER %-38s -> %-30s %s", text, tostring(answer), answer == expect and "OK" or ("WANT " .. expect)))
+    print(string.format("TRIGGER %-34s -> %-22s %s", text, tostring(answer), answer == expect and "OK" or ("WANT " .. expect)))
+end
+local noise = {"because i said so", "barcode scanner", "compass", "random chat line"}
+for _, text in ipairs(noise) do
+    local matchEnd = env.MatchTrigger(text)
+    print(string.format("NOISE   %-34s -> %s", text, matchEnd and "FALSE POSITIVE" or "ignored"))
+end
+if ui then
+    local checked = 0
+    for _, node in ipairs(ui:GetDescendants()) do
+        if node.ClassName == "TextButton" and node.Name == "TEST" then
+            checked = checked + 1
+        end
+    end
+    print("TEST BUTTONS:", checked)
 end
 print("ERRORS:", M.errors and #M.errors or 0)
 if M.errors then
