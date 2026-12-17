@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.13",
+    Version = "2.14.14",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.14",
+            Text = "Rarity picker is now one swipeable strip of big chips with ALL / NONE, and every function row can be tapped anywhere to switch it on or off, with a hover highlight.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.13",
@@ -780,6 +785,9 @@ local function NewToggle(parent, defaultOn, callback, options)
     btn.Activated:Connect(function()
         fn(not flag, false)
     end)
+    if HSN.rowFrames and HSN.rowFrames[parent] then
+        parent.Switch = tbl
+    end
     return tbl
 end
 local function fn()
@@ -3959,6 +3967,37 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     })
     AddCorner(11, frame)
     AddStroke(Palette.Edge, 1, 0.65, frame)
+    HSN.rowFrames = HSN.rowFrames or {
+    }
+    HSN.rowFrames[frame] = true
+    frame.Active = true
+    track(frame.MouseEnter:Connect(function()
+        PlayTween(frame, TweenFast, {
+            BackgroundColor3 = Palette.Panel3,
+            BackgroundTransparency = 0.15,
+        })
+    end))
+    track(frame.MouseLeave:Connect(function()
+        PlayTween(frame, TweenFast, {
+            BackgroundColor3 = Palette.Panel2,
+            BackgroundTransparency = 0.35,
+        })
+    end))
+    track(frame.InputBegan:Connect(function(input)
+        local kind = input.UserInputType
+        if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+            return
+        end
+        local switch = frame.Switch
+        if not switch then
+            return
+        end
+        local btn = switch.Button
+        if btn and input.Position and input.Position.X >= btn.AbsolutePosition.X - 6 then
+            return
+        end
+        switch.Set(not switch.Get())
+    end))
     local bar = New("Frame", {
         Name = "Bar",
         BackgroundColor3 = Palette.Accent,
@@ -4248,7 +4287,7 @@ pages["Admin Abuse"] = function(arg)
         logLine("Test: " .. text, color)
     end))
     -- ===== Auto Fuse Machine =====
-    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 250)
+    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 190)
     NewToggle(fuseHeader, newToggle(), function(arg)
         setFuse(arg)
         SetBool("auto_fuse", arg)
@@ -4324,13 +4363,24 @@ pages["Admin Abuse"] = function(arg)
         TextXAlignment = Enum.TextXAlignment.Right,
         Parent = fuseCard,
     })
-    local raritiesFrame = New("Frame", {
+    local raritiesFrame = New("ScrollingFrame", {
         Name = "Rarities",
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(14, 100),
-        Size = UDim2.new(1, -28, 0, 80),
+        Position = UDim2.fromOffset(14, 98),
+        Size = UDim2.new(1, -28, 0, 32),
+        ScrollingDirection = Enum.ScrollingDirection.X,
+        ScrollBarThickness = 0,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.X,
         Parent = fuseCard,
+    })
+    New("UIListLayout", {
+        Padding = UDim.new(0, 6),
+        FillDirection = Enum.FillDirection.Horizontal,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+        Parent = raritiesFrame,
     })
     local selected = 0
     for _, entry in ipairs(rarityList) do
@@ -4341,14 +4391,14 @@ pages["Admin Abuse"] = function(arg)
     local chips = {
     }
     local function updateRarityCount()
-        raritiesCount.Text = selected .. "/" .. tostring(#rarityList) .. " selected"
+        raritiesCount.Text = selected .. "/" .. tostring(#rarityList)
     end
     local function paintChip(chip, on)
         chip.BackgroundColor3 = on and Palette.Accent or Palette.Panel
-        chip.BackgroundTransparency = on and 0 or 0.35
+        chip.BackgroundTransparency = on and 0 or 0.4
         chip.TextColor3 = on and Palette.OnAccent or Palette.Muted
-        chip.Stroke.Color = on and Palette.Accent or Palette.Edge
-        chip.Stroke.Transparency = on and 0 or 0.7
+        chip.Stroke.Color = on and Palette.Accent2 or Palette.Edge
+        chip.Stroke.Transparency = on and 0.2 or 0.7
     end
     local function setAll(on)
         selected = 0
@@ -4370,11 +4420,11 @@ pages["Admin Abuse"] = function(arg)
         TextColor3 = Palette.Accent2,
         AutoButtonColor = false,
         BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.3,
+        BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -14, 0, 78),
-        Size = UDim2.fromOffset(44, 18),
+        Position = UDim2.new(1, -48, 0, 78),
+        Size = UDim2.fromOffset(34, 18),
         Parent = fuseCard,
     })
     AddCorner(7, allBtn)
@@ -4388,21 +4438,21 @@ pages["Admin Abuse"] = function(arg)
         TextColor3 = Palette.Muted,
         AutoButtonColor = false,
         BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.3,
+        BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -62, 0, 78),
-        Size = UDim2.fromOffset(44, 18),
+        Position = UDim2.new(1, -14, 0, 78),
+        Size = UDim2.fromOffset(30, 18),
         Parent = fuseCard,
     })
     AddCorner(7, noneBtn)
     track(noneBtn.MouseButton1Click:Connect(function()
         setAll(false)
     end))
+    raritiesCount.Position = UDim2.new(1, -90, 0, 80)
+    raritiesCount.Size = UDim2.new(0, 40, 0, 14)
     updateRarityCount()
     for index, entry in ipairs(rarityList) do
-        local col = (index - 1) % 3
-        local rowIndex = math.floor((index - 1) / 3)
         local chip = New("TextButton", {
             Name = "Rarity" .. index,
             Text = entry.Name,
@@ -4410,11 +4460,11 @@ pages["Admin Abuse"] = function(arg)
             TextSize = FontSizes.Badge,
             AutoButtonColor = false,
             BorderSizePixel = 0,
-            Position = UDim2.new(col / 3, col == 0 and 0 or 2, 0, rowIndex * 27),
-            Size = UDim2.new(1 / 3, -2, 0, 24),
+            Size = UDim2.fromOffset(78, 30),
+            LayoutOrder = index,
             Parent = raritiesFrame,
         })
-        AddCorner(8, chip)
+        AddCorner(15, chip)
         chip.Stroke = AddStroke(Palette.Edge, 1, 0.7, chip)
         chip.Entry = entry
         paintChip(chip, entry.On)
@@ -4430,7 +4480,7 @@ pages["Admin Abuse"] = function(arg)
             updateRarityCount()
         end))
     end
-    local fuseTpRow = addRow(fuseCard, 190, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
+    local fuseTpRow = addRow(fuseCard, 140, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
     local fuseTpBtn = addBtn(fuseTpRow, "TP", -12, 46)
     track(fuseTpBtn.MouseButton1Click:Connect(function()
         HisannoTeleport("fuse")
