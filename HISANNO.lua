@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.15",
+    Version = "2.14.16",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.16",
+            Text = "Fixed cards showing only their first function: a Roblox-only error stopped every section after the first row. All rows and rarity chips render again, header controls no longer overlap, menu size is four plain buttons.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.15",
@@ -675,7 +680,7 @@ local function NewToggle(parent, defaultOn, callback, options)
         Text = "",
         AutoButtonColor = false,
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -16, 0.5, 0),
+        Position = UDim2.new(1, -44, 0.5, 0),
         Size = UDim2.fromOffset(52, 26),
         BackgroundColor3 = flag and trackOn.TrackOn or trackOn.TrackOff,
         BorderSizePixel = 0,
@@ -791,7 +796,9 @@ local function NewToggle(parent, defaultOn, callback, options)
         fn(not flag, false)
     end)
     if HSN.rowFrames and HSN.rowFrames[parent] then
-        parent.Switch = tbl
+        HSN.rowSwitch = HSN.rowSwitch or {
+        }
+        HSN.rowSwitch[parent] = tbl
     end
     return tbl
 end
@@ -3914,15 +3921,16 @@ local function addSection(arg, text, subtitle, order, new)
     })
     NewLabel(text, {
         Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -150, 0, 20),
+        Size = UDim2.new(1, -176, 0, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         Parent = frame,
     })
     local tagL = NewLabel("HISANNO", {
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -76, 0, 9),
-        Size = UDim2.fromOffset(58, 16),
+        Position = UDim2.new(1, -104, 0, 9),
+        Size = UDim2.fromOffset(56, 16),
         Font = Fonts.Bold,
         TextSize = FontSizes.Badge,
         TextColor3 = Color3.fromRGB(255, 255, 255),
@@ -3964,14 +3972,14 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     local frame = New("Frame", {
         Name = "Row",
         BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 0.35,
+        BackgroundTransparency = 0.5,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(12, fromOffset),
         Size = UDim2.new(1, -24, 0, 32),
         Parent = arg,
     })
-    AddCorner(11, frame)
-    AddStroke(Palette.Edge, 1, 0.65, frame)
+    AddCorner(10, frame)
+    AddStroke(Palette.Edge, 1, 0.8, frame)
     HSN.rowFrames = HSN.rowFrames or {
     }
     HSN.rowFrames[frame] = true
@@ -3985,7 +3993,7 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     track(frame.MouseLeave:Connect(function()
         PlayTween(frame, TweenFast, {
             BackgroundColor3 = Palette.Panel2,
-            BackgroundTransparency = 0.35,
+            BackgroundTransparency = 0.5,
         })
     end))
     track(frame.InputBegan:Connect(function(input)
@@ -3993,7 +4001,7 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
         if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
             return
         end
-        local switch = frame.Switch
+        local switch = HSN.rowSwitch and HSN.rowSwitch[frame]
         if not switch then
             return
         end
@@ -4003,16 +4011,6 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
         end
         switch.Set(not switch.Get())
     end))
-    local bar = New("Frame", {
-        Name = "Bar",
-        BackgroundColor3 = Palette.Accent,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 0, 0.5, 0),
-        Size = UDim2.fromOffset(3, newLabel and 18 or 14),
-        Parent = frame,
-    })
-    AddCorner(2, bar)
     NewLabel(text, {
         Position = UDim2.fromOffset(14, newLabel and 3 or 0),
         Size = UDim2.new(1, -reserve - 24, 0, newLabel and 14 or 32),
@@ -4395,15 +4393,20 @@ pages["Admin Abuse"] = function(arg)
     end
     local chips = {
     }
+    HSN.rarityChips = {
+    }
     local function updateRarityCount()
         raritiesCount.Text = selected .. "/" .. tostring(#rarityList)
     end
     local function paintChip(chip, on)
+        local item = HSN.rarityChips[chip]
         chip.BackgroundColor3 = on and Palette.Accent or Palette.Panel
         chip.BackgroundTransparency = on and 0 or 0.4
         chip.TextColor3 = on and Palette.OnAccent or Palette.Muted
-        chip.Stroke.Color = on and Palette.Accent2 or Palette.Edge
-        chip.Stroke.Transparency = on and 0.2 or 0.7
+        if item and item.Stroke then
+            item.Stroke.Color = on and Palette.Accent2 or Palette.Edge
+            item.Stroke.Transparency = on and 0.2 or 0.7
+        end
     end
     local function setAll(on)
         selected = 0
@@ -4413,8 +4416,13 @@ pages["Admin Abuse"] = function(arg)
                 selected = selected + 1
             end
         end
+        for _, chip in ipairs(chips) do
+            if HSN.rarityChips[chip] then
+                HSN.rarityChips[chip].On = on
+            end
+        end
         for _, item in ipairs(chips) do
-            paintChip(item, item.Entry.On)
+            paintChip(item, item.On)
         end
         updateRarityCount()
     end
@@ -4470,8 +4478,10 @@ pages["Admin Abuse"] = function(arg)
             Parent = raritiesFrame,
         })
         AddCorner(15, chip)
-        chip.Stroke = AddStroke(Palette.Edge, 1, 0.7, chip)
-        chip.Entry = entry
+        HSN.rarityChips[chip] = {
+            Stroke = AddStroke(Palette.Edge, 1, 0.7, chip),
+            On = entry.On,
+        }
         paintChip(chip, entry.On)
         chips[#chips + 1] = chip
         track(chip.MouseButton1Click:Connect(function()
@@ -4481,6 +4491,7 @@ pages["Admin Abuse"] = function(arg)
             else
                 selected = selected - 1
             end
+            HSN.rarityChips[chip].On = entry.On
             paintChip(chip, entry.On)
             updateRarityCount()
         end))
@@ -5797,119 +5808,43 @@ pages["Settings"] = function(arg)
         SetBool("auto_load", arg)
         autoLoadQueue(arg)
     end)
-    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "Drag the bar or tap a preset - it applies instantly", 1, 126)
-    local sizeValue = NewLabel("100%", {
+    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "Tap one - the window resizes right away", 1, 82)
+    local sizeValue = NewLabel("", {
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -14, 0, 49),
-        Size = UDim2.fromOffset(70, 20),
+        Position = UDim2.new(1, -14, 0, 50),
+        Size = UDim2.fromOffset(60, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.Body,
         TextColor3 = Palette.Accent2,
         TextXAlignment = Enum.TextXAlignment.Right,
         Parent = sizeCard,
     })
-    local barBack = New("Frame", {
-        Name = "SizeTrack",
-        BackgroundColor3 = Palette.Panel3,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(14, 66),
-        Size = UDim2.new(1, -28, 0, 10),
-        Active = true,
-        Parent = sizeCard,
-    })
-    AddCorner(99, barBack)
-    local barFill = New("Frame", {
-        Name = "SizeFill",
-        BackgroundColor3 = Palette.Accent,
-        BorderSizePixel = 0,
-        Size = UDim2.fromScale(0.5, 1),
-        Parent = barBack,
-    })
-    AddCorner(99, barFill)
-    local knob = New("Frame", {
-        Name = "SizeKnob",
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        Size = UDim2.fromOffset(20, 20),
-        ZIndex = 5,
-        Parent = barBack,
-    })
-    AddCorner(99, knob)
-    AddStroke(Palette.Accent2, 1, 0.1, knob)
-    local minScale, maxScale = 0.65, 1.45
-    local scaleBtn = {
+    local sizeButtons = {
     }
-    local function paintPresets(current)
-        for _, item in ipairs(scaleBtn) do
-            local on = math.abs(item.Value - current) < 0.02
+    local function paintSizes()
+        local cur = tonumber(SettingsStore.menu_scale) or 1
+        if sizeValue then
+            sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
+        end
+        for _, item in ipairs(sizeButtons) do
+            local on = math.abs(item.Value - cur) < 0.03
             item.Button.BackgroundColor3 = on and Palette.Accent or Palette.Panel
-            item.Button.BackgroundTransparency = on and 0 or 0.4
+            item.Button.BackgroundTransparency = on and 0 or 0.5
             item.Button.TextColor3 = on and Palette.OnAccent or Palette.Muted
         end
     end
-    local lastScale = 1
-    local lastLayout = 0
-    local function applyScale(value, save)
-        local cur = math.clamp(value, minScale, maxScale)
-        lastScale = cur
-        local pct = (cur - minScale) / (maxScale - minScale)
-        barFill.Size = UDim2.fromScale(pct, 1)
-        knob.Position = UDim2.new(pct, 0, 0.5, 0)
-        sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
-        SettingsStore.menu_scale = string.format("%.2f", cur)
-        paintPresets(cur)
-        local now = os.clock()
-        if save or now - lastLayout > 0.06 then
-            lastLayout = now
-            if typeof(relayout) == "function" then
-                pcall(relayout)
-            end
-            pcall(function()
-                scale.Scale = uiScale
-            end)
+    local function setSize(value)
+        local cur = math.clamp(value, 0.7, 1.4)
+        SetSetting("menu_scale", string.format("%.2f", cur))
+        paintSizes()
+        if typeof(relayout) == "function" then
+            pcall(relayout)
         end
-        if save then
-            SetSetting("menu_scale", string.format("%.2f", cur))
-        end
+        pcall(function()
+            scale.Scale = uiScale
+        end)
     end
-    local function scaleFromX(x)
-        local left = barBack.AbsolutePosition.X
-        local width = math.max(barBack.AbsoluteSize.X, 1)
-        return minScale + math.clamp((x - left) / width, 0, 1) * (maxScale - minScale)
-    end
-    local dragging = false
-    track(barBack.InputBegan:Connect(function(input)
-        local kind = input.UserInputType
-        if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
-            return
-        end
-        dragging = true
-        applyScale(scaleFromX(input.Position.X), false)
-    end))
-    track(UserInputService.InputChanged:Connect(function(input)
-        if not dragging then
-            return
-        end
-        local kind = input.UserInputType
-        if kind ~= Enum.UserInputType.MouseMovement and kind ~= Enum.UserInputType.Touch then
-            return
-        end
-        applyScale(scaleFromX(input.Position.X), false)
-    end))
-    track(UserInputService.InputEnded:Connect(function(input)
-        if not dragging then
-            return
-        end
-        local kind = input.UserInputType
-        if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
-            return
-        end
-        dragging = false
-        SetSetting("menu_scale", string.format("%.2f", lastScale))
-    end))
-    local presets = {
+    local sizeOptions = {
         {
             "S",
             0.8,
@@ -5927,46 +5862,30 @@ pages["Settings"] = function(arg)
             1.4,
         },
     }
-    for index, item in ipairs(presets) do
-        local preset = New("TextButton", {
+    for index, item in ipairs(sizeOptions) do
+        local btn = New("TextButton", {
             Name = "Size" .. item[1],
             Text = item[1],
             Font = Fonts.Bold,
-            TextSize = FontSizes.Badge,
+            TextSize = FontSizes.Body,
             AutoButtonColor = false,
+            BackgroundColor3 = Palette.Panel,
+            BackgroundTransparency = 0.5,
             BorderSizePixel = 0,
-            Position = UDim2.fromOffset(14 + (index - 1) * 42, 88),
-            Size = UDim2.fromOffset(38, 22),
+            Position = UDim2.fromOffset(14 + (index - 1) * 50, 38),
+            Size = UDim2.fromOffset(44, 26),
             Parent = sizeCard,
         })
-        AddCorner(9, preset)
-        scaleBtn[#scaleBtn + 1] = {
-            Button = preset,
+        AddCorner(9, btn)
+        sizeButtons[#sizeButtons + 1] = {
+            Button = btn,
             Value = item[2],
         }
-        track(preset.MouseButton1Click:Connect(function()
-            applyScale(item[2], true)
+        track(btn.MouseButton1Click:Connect(function()
+            setSize(item[2])
         end))
     end
-    local fitBtn = New("TextButton", {
-        Text = "FIT",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Badge,
-        TextColor3 = Palette.Muted,
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.4,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -14, 0, 88),
-        Size = UDim2.fromOffset(44, 22),
-        Parent = sizeCard,
-    })
-    AddCorner(9, fitBtn)
-    track(fitBtn.MouseButton1Click:Connect(function()
-        applyScale(1, true)
-    end))
-    applyScale(tonumber(SettingsStore.menu_scale) or 1, true)
+    paintSizes()
     local card = NewCard({
         Name = "Footer",
         Size = UDim2.new(1, -8, 0, 56),
