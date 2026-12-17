@@ -169,6 +169,15 @@ local samples = {
     {"password is: santa", "santa"},
     {"math is: 5+5", "5+5"},
     {"code is... elf", "elf"},
+    {"USSE CODE: HAPPY", "HAPPY"},
+    {"USEE CODE: DAILY", "DAILY"},
+    {"UUSEEE CODE :: SNOW", "SNOW"},
+    {"UUUSSSEEE CCOODDEE - frosty", "frosty"},
+    {"U S E  C O D E = elf", "elf"},
+    {"THHE RIDDLE ISS: candy cane", "candy cane"},
+    {"THEE RIDDLE IS: tinsel", "tinsel"},
+    {"USSE THE CODE: jingle", "jingle"},
+    {"PASSSWORD IS: santa", "santa"},
 }
 for _, pair in ipairs(samples) do
     local text, expect = pair[1], pair[2]

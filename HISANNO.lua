@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.8",
+    Version = "2.14.9",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.9",
+            Text = "Auto Sniper Codes recognises stretched letters again: USSE CODE, USEE CODE, UUSEEE CODE, UUUSSSEEE CCOODDEE, U S E C O D E and every other repeat of the same phrases. Same meanings only, no junk.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.8",
@@ -1565,11 +1570,125 @@ do
         "this",
         "og",
     }
+    local triggerReady = nil
+    local function buildReadyPhrases()
+        if triggerReady then
+            return triggerReady
+        end
+        triggerReady = {
+        }
+        local seen = {
+        }
+        local function add(value)
+            if value ~= "" and not seen[value] then
+                seen[value] = true
+                triggerReady[#triggerReady + 1] = value
+            end
+        end
+        for _, phrase in ipairs(seenCodes.triggers) do
+            local base = string.lower(phrase)
+            add(base)
+            for index = 1, #base do
+                local ch = string.sub(base, index, index)
+                if ch ~= " " then
+                    local head = string.sub(base, 1, index - 1)
+                    local tail = string.sub(base, index)
+                    add(head .. ch .. ch .. tail)
+                    add(head .. ch .. ch .. ch .. tail)
+                end
+            end
+            local doubled = {
+            }
+            local tripled = {
+            }
+            for index = 1, #base do
+                local ch = string.sub(base, index, index)
+                doubled[#doubled + 1] = ch
+                tripled[#tripled + 1] = ch
+                if ch ~= " " then
+                    doubled[#doubled + 1] = ch
+                    tripled[#tripled + 1] = ch
+                    tripled[#tripled + 1] = ch
+                end
+            end
+            add(table.concat(doubled))
+            add(table.concat(tripled))
+        end
+        return triggerReady
+    end
+    local function collapseLetters(value)
+        local out = {
+        }
+        local last = nil
+        local lowered = string.lower(tostring(value or ""))
+        for index = 1, #lowered do
+            local ch = string.sub(lowered, index, index)
+            if string.match(ch, "%a") then
+                if ch ~= last then
+                    out[#out + 1] = ch
+                    last = ch
+                end
+            end
+        end
+        return table.concat(out)
+    end
+    local collapsedPhrases = nil
+    local function buildCollapsedPhrases()
+        if collapsedPhrases then
+            return collapsedPhrases
+        end
+        collapsedPhrases = {
+        }
+        for _, phrase in ipairs(seenCodes.triggers) do
+            if string.match(phrase, "^[%a%s]+$") then
+                local collapsed = collapseLetters(phrase)
+                if #collapsed >= 5 then
+                    collapsedPhrases[#collapsedPhrases + 1] = collapsed
+                end
+            end
+        end
+        return collapsedPhrases
+    end
+    local function scanCollapsed(lowered, target)
+        local targetLength = #target
+        for start = 1, #lowered do
+            if string.sub(lowered, start, start) == string.sub(target, 1, 1) then
+                local previous = string.sub(lowered, start - 1, start - 1)
+                if not string.match(previous, "%a") then
+                    local pos, index = start, 1
+                    while index <= targetLength and pos <= #lowered do
+                        local ch = string.sub(lowered, pos, pos)
+                        if ch == string.sub(target, index, index) then
+                            while string.sub(lowered, pos + 1, pos + 1) == ch do
+                                pos = pos + 1
+                            end
+                            pos = pos + 1
+                            index = index + 1
+                        elseif not string.match(ch, "%a") then
+                            pos = pos + 1
+                        else
+                            break
+                        end
+                    end
+                    if index > targetLength then
+                        return pos - 1
+                    end
+                end
+            end
+        end
+        return nil
+    end
     function MatchTrigger(text)
         local lowered = string.lower(tostring(text or ""))
         local best = nil
-        for _, phrase in ipairs(seenCodes.triggers) do
-            local _, matchEnd = string.find(lowered, string.lower(phrase), 1, true)
+        for _, phrase in ipairs(buildReadyPhrases()) do
+            local _, matchEnd = string.find(lowered, phrase, 1, true)
+            if matchEnd and (not best or matchEnd > best) then
+                best = matchEnd
+            end
+        end
+        for _, collapsed in ipairs(buildCollapsedPhrases()) do
+            local matchEnd = scanCollapsed(lowered, collapsed)
             if matchEnd and (not best or matchEnd > best) then
                 best = matchEnd
             end
@@ -1578,7 +1697,7 @@ do
     end
     function CleanAnswer(text, matchEnd)
         local out = string.sub(tostring(text or ""), (matchEnd or 0) + 1)
-        out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)]+", "")
+        out = string.gsub(out, "^[%s:;%-%.,!%?=\"'`%[%]%(%)]+", "")
         for _ = 1, 5 do
             local changed = false
             for _, word in ipairs(leadWords) do
@@ -1598,7 +1717,7 @@ do
                 break
             end
         end
-        out = string.gsub(out, "^[%s:;%-%.,!%?]+", "")
+        out = string.gsub(out, "^[%s:;%-%.,!%?=]+", "")
         out = string.gsub(out, "[\"'`]+$", "")
         return string.match(out, "^%s*(.-)%s*$") or out
     end
