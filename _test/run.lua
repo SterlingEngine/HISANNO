@@ -178,6 +178,11 @@ local samples = {
     {"THEE RIDDLE IS: tinsel", "tinsel"},
     {"USSE THE CODE: jingle", "jingle"},
     {"PASSSWORD IS: santa", "santa"},
+    {"New code: GIFT", "GIFT"},
+    {"New riddle is: holly", "holly"},
+    {"answer: 42", "42"},
+    {"passcode: candy", "candy"},
+    {"promo code: BONUS", "BONUS"},
 }
 for _, pair in ipairs(samples) do
     local text, expect = pair[1], pair[2]
@@ -185,7 +190,7 @@ for _, pair in ipairs(samples) do
     local answer = matchEnd and env.CleanAnswer(text, matchEnd) or "<none>"
     print(string.format("TRIGGER %-34s -> %-22s %s", text, tostring(answer), answer == expect and "OK" or ("WANT " .. expect)))
 end
-local noise = {"because i said so", "barcode scanner", "compass", "random chat line", "Skip fuse", "Skipped the fuse", "Fuse skipped", "decode this later", "join discord.gg/qDYTj6ykD", "Code redeemed", "someone stole your egg"}
+local noise = {"because i said so", "barcode scanner", "compass", "random chat line", "Skip fuse", "Skipped the fuse", "Fuse skipped", "decode this later", "join discord.gg/qDYTj6ykD", "Code redeemed", "someone stole your egg", "I'm making a match code", "I'm making a match code: 12345", "anyone got the new code?", "what code is this", "the code is not working", "match code is ready", "i am making a match code lol", "this riddle is hard", "my riddle is: hello", "discord code: abc", "he said the code is wrong", "i need a code for the door"}
 for _, text in ipairs(noise) do
     local matchEnd = env.MatchTrigger(text)
     print(string.format("NOISE   %-34s -> %s", text, matchEnd and "FALSE POSITIVE" or "ignored"))

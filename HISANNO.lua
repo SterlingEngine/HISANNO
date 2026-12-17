@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.9",
+    Version = "2.14.10",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.10",
+            Text = "Chat talk no longer triggers Auto Sniper Codes: a trigger has to start a message (\"match code\", \"anyone got the new code?\", \"what code is this\" are ignored) and be followed by a separator or a number.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.9",
@@ -1545,6 +1550,48 @@ do
             "the math og is :",
             "the last math og is :",
             "the last math is :",
+            "new riddle is",
+            "new riddle is :",
+            "new riddle is:",
+            "next riddle is",
+            "next riddle is :",
+            "next riddle is:",
+            "the new code is",
+            "the new code is:",
+            "the new code is :",
+            "todays riddle is :",
+            "today riddle is :",
+            "the riddle of today is :",
+            "the final riddle of today is :",
+            "password :",
+            "password:",
+            "password is",
+            "password is :",
+            "password is:",
+            "the password is",
+            "the password is :",
+            "the password is:",
+            "passcode is",
+            "passcode is :",
+            "pass code is:",
+            "passcode:",
+            "passcode is:",
+            "pass code:",
+            "answer:",
+            "answer is:",
+            "the answer is:",
+            "code word is:",
+            "codeword:",
+            "the codeword is:",
+            "keyword:",
+            "keyword is:",
+            "key code:",
+            "promo code:",
+            "promo code is:",
+            "secret code:",
+            "secret code is:",
+            "bonus code:",
+            "bonus code is:",
         },
     }
 
@@ -1671,26 +1718,61 @@ do
                         end
                     end
                     if index > targetLength then
-                        return pos - 1
+                        return start, pos - 1
                     end
                 end
             end
         end
         return nil
     end
+    local function letterAt(lowered, index)
+        if index < 1 or index > #lowered then
+            return ""
+        end
+        return string.sub(lowered, index, index)
+    end
+    local function triggerAccept(lowered, matchStart, matchEnd)
+        if matchEnd < matchStart then
+            return false
+        end
+        local back = matchStart - 1
+        while back >= 1 and string.match(letterAt(lowered, back), "%s") do
+            back = back - 1
+        end
+        if string.match(letterAt(lowered, back), "[%a%d]") then
+            return false
+        end
+        if string.match(letterAt(lowered, matchEnd), "[:;=%-%.,!%?]") then
+            return true
+        end
+        local ahead = matchEnd + 1
+        while ahead <= #lowered and string.match(letterAt(lowered, ahead), "%s") do
+            ahead = ahead + 1
+        end
+        local nextChar = letterAt(lowered, ahead)
+        return string.match(nextChar, "[:;=%-%.,!%?]") ~= nil or string.match(nextChar, "%d") ~= nil
+    end
     function MatchTrigger(text)
         local lowered = string.lower(tostring(text or ""))
         local best = nil
         for _, phrase in ipairs(buildReadyPhrases()) do
-            local _, matchEnd = string.find(lowered, phrase, 1, true)
-            if matchEnd and (not best or matchEnd > best) then
-                best = matchEnd
+            local first, matchEnd = string.find(lowered, phrase, 1, true)
+            while first do
+                if triggerAccept(lowered, first, matchEnd) then
+                    if not best or matchEnd > best then
+                        best = matchEnd
+                    end
+                    break
+                end
+                first, matchEnd = string.find(lowered, phrase, matchEnd + 1, true)
             end
         end
         for _, collapsed in ipairs(buildCollapsedPhrases()) do
-            local matchEnd = scanCollapsed(lowered, collapsed)
-            if matchEnd and (not best or matchEnd > best) then
-                best = matchEnd
+            local matchStart, matchEnd = scanCollapsed(lowered, collapsed)
+            if matchEnd and triggerAccept(lowered, matchStart, matchEnd) then
+                if not best or matchEnd > best then
+                    best = matchEnd
+                end
             end
         end
         return best
