@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.5",
+    Version = "2.14.6",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.6",
+            Text = "Auto Sniper Codes is back to the original 2.14.0 logic exactly as it was - same phrase list, same patterns, no extra checks.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.5",
@@ -1406,7 +1411,6 @@ do
         logAll = GetBool("log_all", true),
         awaiting = false,
         awaitingAnswer = false,
-        awaitSource = nil,
         lastCode = "",
         pending = {
         },
@@ -1524,17 +1528,19 @@ do
         "c+%s*o+%s*d+%s*e+%s*is",
         "c+%s*o+%s*d+%s*e+%s*[:;=]",
         "c+%s*o+%s*d+%s*e+%s*[%.,!%?]",
-        "c+%s*o+%s*d+%s*e+%s*[:;=%-]",
-        "c+%s*o+%s*d+%s*e+%s*i+%s*s+",
+        "c+%s*o+%s*d+%s*e",
         "r+%s*i+%s*d+%s*l+%s*e+",
         "math%s*is",
         "math%s*[:=]",
         "math%s*og",
         "anagram",
         "scramble",
+        "solve",
         "answer%s*is",
         "answer%s*[:=]",
         "word%s*is",
+        "pass",
+        "secret",
         "og%s*c+%s*o+%s*d+%s*e",
         "final%s*c+%s*o+%s*d+%s*e",
         "last%s*c+%s*o+%s*d+%s*e",
@@ -1550,30 +1556,8 @@ do
         "this",
         "og",
     }
-    local function normalizeTriggerText(text)
-        local lowered = string.lower(tostring(text or ""))
-        lowered = string.gsub(lowered, "0", "o")
-        lowered = string.gsub(lowered, "1", "l")
-        lowered = string.gsub(lowered, "3", "e")
-        lowered = string.gsub(lowered, "4", "a")
-        lowered = string.gsub(lowered, "5", "s")
-        lowered = string.gsub(lowered, "7", "t")
-        lowered = string.gsub(lowered, "8", "b")
-        lowered = string.gsub(lowered, "9", "g")
-        lowered = string.gsub(lowered, "@", "a")
-        lowered = string.gsub(lowered, "%$", "s")
-        return lowered
-    end
-    local function triggerEatRepeats(lowered, index)
-        local last = string.sub(lowered, index, index)
-        local out = index
-        while last ~= "" and string.sub(lowered, out + 1, out + 1) == last do
-            out = out + 1
-        end
-        return out
-    end
     function MatchTrigger(text)
-        local lowered = normalizeTriggerText(text)
+        local lowered = string.lower(tostring(text or ""))
         local best = nil
         for _, pattern in ipairs(triggerPatterns) do
             local _, matchEnd = string.find(lowered, pattern)
@@ -1583,35 +1567,26 @@ do
         end
         for _, phrase in ipairs(seenCodes.triggers) do
             local _, matchEnd = string.find(lowered, string.lower(phrase), 1, true)
-            while matchEnd do
-                local tail = triggerEatRepeats(lowered, matchEnd)
-                local nextChar = string.sub(lowered, tail + 1, tail + 1)
-                if nextChar == "" or not string.match(nextChar, "%a") then
-                    if not best or tail > best then
-                        best = tail
-                    end
-                end
-                local _, nextEnd = string.find(lowered, string.lower(phrase), matchEnd + 1, true)
-                matchEnd = nextEnd
+            if matchEnd and (not best or matchEnd > best) then
+                best = matchEnd
             end
         end
         return best
     end
     function CleanAnswer(text, matchEnd)
         local out = string.sub(tostring(text or ""), (matchEnd or 0) + 1)
-        out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)=><|/\\_+*~]+", "")
+        out = string.gsub(out, "^[%s:;%-%.,!%?\"'`%[%]%(%)]+", "")
         for _ = 1, 5 do
             local changed = false
-            local loweredOut = string.lower(out)
             for _, word in ipairs(leadWords) do
-                if loweredOut == word then
+                if out == word then
                     out = ""
                     changed = true
                     break
                 end
-                local _, wordEnd = string.find(loweredOut, "^" .. word .. "[:;=%-%.,!%s]+")
-                if wordEnd then
-                    out = string.sub(out, wordEnd + 1)
+                local nextOut = string.gsub(out, "^" .. word .. "[:;=%-%.,!%s]+", "")
+                if nextOut ~= out then
+                    out = nextOut
                     changed = true
                     break
                 end
@@ -1620,162 +1595,10 @@ do
                 break
             end
         end
-        out = string.gsub(out, "^[%s:;%-%.,!%?=><|/\\_]+", "")
+        out = string.gsub(out, "^[%s:;%-%.,!%?]+", "")
         out = string.gsub(out, "[\"'`]+$", "")
         return string.match(out, "^%s*(.-)%s*$") or out
     end
-    local answerStopWords = {
-        ["skip"] = true,
-        ["skipped"] = true,
-        ["the"] = true,
-        ["you"] = true,
-        ["your"] = true,
-        ["now"] = true,
-        ["yes"] = true,
-        ["no"] = true,
-        ["ok"] = true,
-        ["lol"] = true,
-        ["gg"] = true,
-        ["hi"] = true,
-        ["hello"] = true,
-        ["stop"] = true,
-        ["wait"] = true,
-        ["what"] = true,
-        ["why"] = true,
-        ["how"] = true,
-        ["when"] = true,
-        ["who"] = true,
-        ["this"] = true,
-        ["that"] = true,
-        ["there"] = true,
-        ["here"] = true,
-        ["and"] = true,
-        ["but"] = true,
-        ["not"] = true,
-        ["for"] = true,
-        ["with"] = true,
-        ["code"] = true,
-        ["riddle"] = true,
-        ["fuse"] = true,
-        ["taco"] = true,
-        ["stolen"] = true,
-        ["minutes"] = true,
-        ["seconds"] = true,
-    }
-    function IsLikelyCode(text)
-        local value = string.gsub(tostring(text or ""), "^%s+", "")
-        value = string.gsub(value, "%s+$", "")
-        if value == "" or #value > 24 then
-            return false
-        end
-        if not string.match(value, "^[%w_%-%s]+$") then
-            return false
-        end
-        local letters = 0
-        for _ in string.gmatch(value, "%a") do
-            letters = letters + 1
-        end
-        if letters < 2 then
-            return false
-        end
-        if string.match(value, "(%a)%1%1") then
-            return false
-        end
-        local words = 0
-        for _ in string.gmatch(value, "%S+") do
-            words = words + 1
-        end
-        if words > 3 then
-            return false
-        end
-        local first = string.lower(string.match(value, "^%S+") or "")
-        if answerStopWords[first] then
-            return false
-        end
-        return true
-    end
-    ENGINE_LOG = {
-        items = {
-        },
-        order = {
-        },
-        render = nil,
-        hidden = 0,
-    }
-    local noisePatterns = {
-        "meshcontentprovider",
-        "could not fetch",
-        "assetdelivery",
-        "failed to process",
-        "failed to load",
-        "unable to download",
-        "http 404",
-        "http 403",
-        "http 429",
-        "asset type",
-        "rbxassetid",
-    }
-    function EngineLogIsNoise(text)
-        local lowered = string.lower(tostring(text or ""))
-        for _, pattern in ipairs(noisePatterns) do
-            if string.find(lowered, pattern, 1, true) then
-                return true
-            end
-        end
-        return false
-    end
-    function EngineLogAdd(text)
-        local raw = tostring(text or "")
-        raw = string.gsub(raw, "^%s+", "")
-        if raw == "" then
-            return
-        end
-        local key = string.lower(raw)
-        key = string.gsub(key, "%d+", "#")
-        key = string.sub(key, 1, 120)
-        local entry = ENGINE_LOG.items[key]
-        if entry then
-            entry.Count = entry.Count + 1
-        else
-            entry = {
-                Count = 1,
-                Text = string.sub(raw, 1, 180),
-                Noise = EngineLogIsNoise(raw),
-                Mine = string.find(string.lower(raw), "hisanno", 1, true) ~= nil,
-            }
-            ENGINE_LOG.items[key] = entry
-            ENGINE_LOG.order[#ENGINE_LOG.order + 1] = key
-            if #ENGINE_LOG.order > 40 then
-                local dropped = table.remove(ENGINE_LOG.order, 1)
-                ENGINE_LOG.items[dropped] = nil
-            end
-        end
-        if ENGINE_LOG.render then
-            pcall(ENGINE_LOG.render)
-        end
-    end
-    function EngineLogClear()
-        ENGINE_LOG.items = {
-        }
-        ENGINE_LOG.order = {
-        }
-        if ENGINE_LOG.render then
-            pcall(ENGINE_LOG.render)
-        end
-    end
-    function EngineLogOrder()
-        return ENGINE_LOG.order
-    end
-    function EngineLogGet(key)
-        return ENGINE_LOG.items[key]
-    end
-    task.spawn(function()
-        pcall(function()
-            game:GetService("LogService").MessageOut:Connect(function(message)
-                EngineLogAdd(message)
-            end)
-        end)
-    end)
     function MentionTrigger(text)
         local lowered = string.lower(tostring(text or ""))
         return string.find(lowered, "code", 1, true) or string.find(lowered, "ridd", 1, true) or string.find(lowered, "ridl", 1, true) or string.find(lowered, "anagram", 1, true) or string.find(lowered, "math", 1, true)
@@ -1987,7 +1810,6 @@ do
         if processed then
             seenCodes.awaiting = true
             seenCodes.awaitingAnswer = false
-            seenCodes.awaitSource = lower
             if cleaned == "" then
                 logLine("Trigger found! Waiting for answer...", Color3.fromRGB(255, 200, 100))
                 seenCodes.awaitingAnswer = true
@@ -2001,31 +1823,16 @@ do
                 seenCodes.awaitingAnswer = false
                 return 
             end
-            if not IsLikelyCode(cleaned) then
-                logLine("Trigger found, answer ignored (not a code): " .. cleaned, Color3.fromRGB(255, 170, 90))
-                seenCodes.awaiting = false
-                seenCodes.awaitingAnswer = false
-                return 
-            end
             pushWords(cleaned, seenCodes.wordLimit)
             return 
         end
         if seenCodes.awaitingAnswer and seenCodes.awaiting then
-            if seenCodes.awaitSource and lower ~= seenCodes.awaitSource then
-                seenCodes.awaitingAnswer = false
-                return 
-            end
             local mathValue = evalMath(result)
             if mathValue then
                 logLine("[SYSTEM] Solved: " .. result .. " = " .. mathValue, Color3.fromRGB(100, 255, 150))
                 sendChat(mathValue)
                 seenCodes.awaiting = false
                 seenCodes.awaitingAnswer = false
-                return 
-            end
-            if not IsLikelyCode(result) then
-                seenCodes.awaitingAnswer = false
-                seenCodes.awaiting = false
                 return 
             end
             pushWords(result, seenCodes.wordLimit)
