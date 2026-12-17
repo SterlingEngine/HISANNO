@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.12",
+    Version = "2.14.13",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.13",
+            Text = "Big cleanup: ULTRA MODE far stronger, Fly fixed, Console is one full page, compact rarity picker, Anti Cutscene reworked, menu size in Settings, new row and button style, Discord tag shines white, Free for everyone.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.12",
@@ -2984,14 +2989,27 @@ do
             TextStrokeTransparency = 0.5,
             Parent = billboard,
         })
-        local result = grad(label, {
-            Color3.fromRGB(255, 255, 255),
-            Color3.fromRGB(255, 255, 255),
-            Color3.fromRGB(255, 255, 255),
-        }, 0.45, {
-            0.5,
-            0,
+        local shine = New("UIGradient", {
+            Color = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, Color3.fromRGB(150, 160, 180)),
+                NumberSequenceKeypoint.new(0.34, Color3.fromRGB(255, 255, 255)),
+                NumberSequenceKeypoint.new(0.46, Color3.fromRGB(255, 255, 255)),
+                NumberSequenceKeypoint.new(0.66, Color3.fromRGB(150, 160, 180)),
+                NumberSequenceKeypoint.new(1, Color3.fromRGB(150, 160, 180)),
+            }),
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.35),
+                NumberSequenceKeypoint.new(0.34, 0),
+                NumberSequenceKeypoint.new(0.46, 0),
+                NumberSequenceKeypoint.new(0.66, 0.35),
+                NumberSequenceKeypoint.new(1, 0.35),
+            }),
+            Rotation = 0,
+            Parent = label,
         })
+        local result = {
+            Lbl = label,
+        }
         root.root = billboard
         root.channel = label
         root.nick = nil
@@ -3000,12 +3018,11 @@ do
             root.conn = track(HSN.RunService.RenderStepped:Connect(function()
                 local num = os.clock() - clock
                 pcall(function()
-                    local mix = 0.5 + 0.5 * math.sin(num * 3.6)
-                    label.TextColor3 = Color3.new(1, 1 - 0.88 * mix, 1 - 0.88 * mix)
-                    label.TextStrokeTransparency = 0.3 + 0.3 * (1 - mix)
-                    if result.Lbl then
-                        result.Lbl.TextTransparency = 0.05
-                    end
+                    local sweep = (num % 2.4) / 2.4
+                    shine.Offset = UDim2.new(-1 + sweep * 2, 0, 0, 0)
+                    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    label.TextStrokeTransparency = 0.55
+                    label.TextTransparency = 0
                 end)
             end))
         end)
@@ -3592,8 +3609,8 @@ HSN.statusRows = {
         Palette.Text,
     },
     {
-        "Plan",
-        Config.Plan,
+        "Access",
+        "Free",
         Palette.Accent2,
     },
 }
@@ -3620,22 +3637,14 @@ for key, val in ipairs(HSN.statusRows) do
     }
 end
 hero.premium = NewCard({
-    Name = "Premium",
+    Name = "Shortcut",
     BackgroundColor3 = Palette.Panel2,
     ClipsDescendants = true,
     Parent = canvasSize,
 }, 12)
-if bannerWinter.PremiumBg then
-    NewImage(bannerWinter.PremiumBg, {
-        Size = UDim2.fromScale(1, 1),
-        ScaleType = Enum.ScaleType.Crop,
-        ImageTransparency = 0.2,
-        Parent = hero.premium,
-    })
-end
 HSN.premiumOverlay = New("Frame", {
     Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = Color3.fromRGB(12, 8, 20),
+    BackgroundColor3 = Palette.Panel2,
     BorderSizePixel = 0,
     Parent = hero.premium,
 })
@@ -3655,7 +3664,7 @@ NewLabel("Settings", {
     TextColor3 = Palette.Accent2,
     Parent = hero.premium,
 })
-NewLabel("Theme, toggle key and interface scale", {
+NewLabel("Theme, toggle key, menu size and more", {
     Position = UDim2.new(0, 12, 0, 25),
     Size = UDim2.new(1, -24, 0, 13),
     TextSize = FontSizes.Caption,
@@ -3942,16 +3951,27 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     local frame = New("Frame", {
         Name = "Row",
         BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 0.45,
+        BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(12, fromOffset),
         Size = UDim2.new(1, -24, 0, 32),
         Parent = arg,
     })
-    AddCorner(10, frame)
+    AddCorner(11, frame)
+    AddStroke(Palette.Edge, 1, 0.65, frame)
+    local bar = New("Frame", {
+        Name = "Bar",
+        BackgroundColor3 = Palette.Accent,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 0, 0.5, 0),
+        Size = UDim2.fromOffset(3, newLabel and 18 or 14),
+        Parent = frame,
+    })
+    AddCorner(2, bar)
     NewLabel(text, {
-        Position = UDim2.fromOffset(12, newLabel and 3 or 0),
-        Size = UDim2.new(1, -reserve - 22, 0, newLabel and 14 or 32),
+        Position = UDim2.fromOffset(14, newLabel and 3 or 0),
+        Size = UDim2.new(1, -reserve - 24, 0, newLabel and 14 or 32),
         Font = Fonts.Bold,
         TextSize = newLabel and FontSizes.Small or FontSizes.Body,
         TextColor3 = Palette.Text,
@@ -3959,8 +3979,8 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     })
     if newLabel then
         NewLabel(newLabel, {
-            Position = UDim2.fromOffset(12, 17),
-            Size = UDim2.new(1, -reserve - 22, 0, 12),
+            Position = UDim2.fromOffset(14, 17),
+            Size = UDim2.new(1, -reserve - 24, 0, 12),
             TextSize = FontSizes.Badge,
             TextColor3 = Palette.Dim,
             Parent = frame,
@@ -3976,14 +3996,45 @@ local function addBtn(arg, text, new, fromOffset)
         TextColor3 = Palette.Accent2,
         AutoButtonColor = false,
         BackgroundColor3 = Palette.Panel3,
+        BackgroundTransparency = 0.15,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, new, 0.5, 0),
         Size = UDim2.fromOffset(fromOffset, 24),
         Parent = arg,
     })
-    AddCorner(9, btn)
-    AddStroke(Palette.Accent, 1, 0.55, btn)
+    AddCorner(12, btn)
+    local stroke = AddStroke(Palette.Accent, 1, 0.35, btn)
+    local scale = New("UIScale", {
+        Scale = 1,
+        Parent = btn,
+    })
+    track(btn.MouseEnter:Connect(function()
+        PlayTween(btn, TweenFast, {
+            BackgroundColor3 = Palette.Accent,
+            BackgroundTransparency = 0,
+            TextColor3 = Palette.OnAccent,
+        })
+        PlayTween(stroke, TweenFast, {
+            Transparency = 0,
+        })
+        PlayTween(scale, TweenFast, {
+            Scale = 1.06,
+        })
+    end))
+    track(btn.MouseLeave:Connect(function()
+        PlayTween(btn, TweenFast, {
+            BackgroundColor3 = Palette.Panel3,
+            BackgroundTransparency = 0.15,
+            TextColor3 = Palette.Accent2,
+        })
+        PlayTween(stroke, TweenFast, {
+            Transparency = 0.35,
+        })
+        PlayTween(scale, TweenFast, {
+            Scale = 1,
+        })
+    end))
     return btn
 end
 HOTSPOTS = {
@@ -4048,8 +4099,17 @@ function HisannoTeleport(spot)
         logLine("Teleport failed - character is not loaded.", Color3.fromRGB(255, 100, 100))
         return false
     end
+    local target = data.Pos
+    local here = result.Position
+    local flat = Vector3.new(target.X - here.X, 0, target.Z - here.Z)
+    if flat.Magnitude < 0.5 then
+        flat = Vector3.new(1, 0, 0)
+    end
+    flat = flat.Unit
+    local stand = Vector3.new(target.X - flat.X * 11, target.Y + 3, target.Z - flat.Z * 11)
     pcall(function()
-        result.CFrame = CFrame.new(data.Pos)
+        result.CFrame = CFrame.lookAt(stand, Vector3.new(target.X, stand.Y, target.Z))
+        result.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
     end)
     task.wait(0.2)
     if data.Pickup then
@@ -4188,7 +4248,7 @@ pages["Admin Abuse"] = function(arg)
         logLine("Test: " .. text, color)
     end))
     -- ===== Auto Fuse Machine =====
-    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 296)
+    local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 250)
     NewToggle(fuseHeader, newToggle(), function(arg)
         setFuse(arg)
         SetBool("auto_fuse", arg)
@@ -4269,7 +4329,7 @@ pages["Admin Abuse"] = function(arg)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(14, 100),
-        Size = UDim2.new(1, -28, 0, 144),
+        Size = UDim2.new(1, -28, 0, 80),
         Parent = fuseCard,
     })
     local selected = 0
@@ -4278,29 +4338,87 @@ pages["Admin Abuse"] = function(arg)
             selected = selected + 1
         end
     end
+    local chips = {
+    }
     local function updateRarityCount()
         raritiesCount.Text = selected .. "/" .. tostring(#rarityList) .. " selected"
     end
+    local function paintChip(chip, on)
+        chip.BackgroundColor3 = on and Palette.Accent or Palette.Panel
+        chip.BackgroundTransparency = on and 0 or 0.35
+        chip.TextColor3 = on and Palette.OnAccent or Palette.Muted
+        chip.Stroke.Color = on and Palette.Accent or Palette.Edge
+        chip.Stroke.Transparency = on and 0 or 0.7
+    end
+    local function setAll(on)
+        selected = 0
+        for _, entry in ipairs(rarityList) do
+            entry.On = on
+            if on then
+                selected = selected + 1
+            end
+        end
+        for _, item in ipairs(chips) do
+            paintChip(item, item.Entry.On)
+        end
+        updateRarityCount()
+    end
+    local allBtn = New("TextButton", {
+        Text = "ALL",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Accent2,
+        AutoButtonColor = false,
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.3,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 78),
+        Size = UDim2.fromOffset(44, 18),
+        Parent = fuseCard,
+    })
+    AddCorner(7, allBtn)
+    track(allBtn.MouseButton1Click:Connect(function()
+        setAll(true)
+    end))
+    local noneBtn = New("TextButton", {
+        Text = "NONE",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Muted,
+        AutoButtonColor = false,
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.3,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -62, 0, 78),
+        Size = UDim2.fromOffset(44, 18),
+        Parent = fuseCard,
+    })
+    AddCorner(7, noneBtn)
+    track(noneBtn.MouseButton1Click:Connect(function()
+        setAll(false)
+    end))
     updateRarityCount()
     for index, entry in ipairs(rarityList) do
-        local col = (index - 1) % 2
-        local rowIndex = math.floor((index - 1) / 2)
+        local col = (index - 1) % 3
+        local rowIndex = math.floor((index - 1) / 3)
         local chip = New("TextButton", {
             Name = "Rarity" .. index,
             Text = entry.Name,
             Font = Fonts.Bold,
-            TextSize = FontSizes.Small,
-            TextColor3 = entry.On and Palette.OnAccent or Palette.Muted,
+            TextSize = FontSizes.Badge,
             AutoButtonColor = false,
-            BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel,
-            BackgroundTransparency = entry.On and 0 or 0.25,
             BorderSizePixel = 0,
-            Position = UDim2.new(col == 0 and 0 or 0.5, col == 0 and 0 or 3, 0, rowIndex * 34),
-            Size = UDim2.new(0.5, -3, 0, 30),
+            Position = UDim2.new(col / 3, col == 0 and 0 or 2, 0, rowIndex * 27),
+            Size = UDim2.new(1 / 3, -2, 0, 24),
             Parent = raritiesFrame,
         })
-        AddCorner(10, chip)
-        local chipStroke = AddStroke(entry.On and Palette.Accent or Palette.Edge, 1, entry.On and 0 or 0.6, chip)
+        AddCorner(8, chip)
+        chip.Stroke = AddStroke(Palette.Edge, 1, 0.7, chip)
+        chip.Entry = entry
+        paintChip(chip, entry.On)
+        chips[#chips + 1] = chip
         track(chip.MouseButton1Click:Connect(function()
             entry.On = not entry.On
             if entry.On then
@@ -4308,15 +4426,11 @@ pages["Admin Abuse"] = function(arg)
             else
                 selected = selected - 1
             end
-            chip.BackgroundColor3 = entry.On and Palette.Accent or Palette.Panel
-            chip.BackgroundTransparency = entry.On and 0 or 0.25
-            chip.TextColor3 = entry.On and Palette.OnAccent or Palette.Muted
-            chipStroke.Color = entry.On and Palette.Accent or Palette.Edge
-            chipStroke.Transparency = entry.On and 0 or 0.6
+            paintChip(chip, entry.On)
             updateRarityCount()
         end))
     end
-    local fuseTpRow = addRow(fuseCard, 254, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
+    local fuseTpRow = addRow(fuseCard, 190, "Go to Fuse Machine", "Teleport to 82.19, 2.91, 48.70", 74)
     local fuseTpBtn = addBtn(fuseTpRow, "TP", -12, 46)
     track(fuseTpBtn.MouseButton1Click:Connect(function()
         HisannoTeleport("fuse")
@@ -4459,217 +4573,27 @@ pages["Console"] = function(cnPage)
         BackgroundTransparency = 1,
         Parent = cnPage,
     })
-    local cnList = New("ScrollingFrame", {
-        Name = "List",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ScrollBarThickness = 3,
-        ScrollBarImageColor3 = Palette.Accent,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollingDirection = Enum.ScrollingDirection.Y,
-        Parent = cnRoot,
-    })
-    New("UIListLayout", {
-        Padding = UDim.new(0, 8),
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Parent = cnList,
-    })
     local card = NewCard({
-        Name = "Activity",
-        Size = UDim2.new(1, -8, 0, 184),
+        Name = "Console",
+        Size = UDim2.new(1, -8, 1, -8),
         BackgroundColor3 = Palette.Panel2,
-        LayoutOrder = 4,
-        Parent = cnList,
+        Parent = cnRoot,
     }, 12)
-    local actHead = New("TextButton", {
-        Name = "ActivityHeader",
-        Text = "Activity Log",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        TextColor3 = Palette.Text,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        AutoButtonColor = false,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
+    NewLabel("Console", {
         Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -200, 0, 20),
-        Parent = card,
-    })
-    local actCheat = New("TextButton", {
-        Name = "ActChevron",
-        Text = "",
+        Size = UDim2.new(1, -170, 0, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
-        TextColor3 = Palette.Text,
-        AutoButtonColor = false,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(1, -26, 0.5, 0),
-        Size = UDim2.fromOffset(16, 16),
         Parent = card,
     })
-    local actB = New("Frame", {
-        BackgroundColor3 = Palette.Text,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, -1, 0.5, -3),
-        Size = UDim2.fromOffset(10, 2),
-        Rotation = 45,
-        Parent = actCheat,
-    })
-    local slash = New("Frame", {
-        BackgroundColor3 = Palette.Text,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, -1, 0.5, 3),
-        Size = UDim2.fromOffset(10, 2),
-        Rotation = -45,
-        Parent = actCheat,
-    })
-    local actOpen = false
-    local function actSet()
-        card.Size = actOpen and UDim2.new(1, -8, 0, 184) or UDim2.new(1, -8, 0, 38)
-        if parent then
-            parent.Visible = actOpen
-        end
-        actCheat.Rotation = actOpen and 90 or 0
-    end
-    local function actToggle()
-        actOpen = not actOpen
-        actSet()
-    end
-    track(actHead.MouseButton1Click:Connect(actToggle))
-    track(actCheat.MouseButton1Click:Connect(actToggle))
-    actSet()
-    local btn = New("TextButton", {
-        Text = "Redeem pending",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.OnAccent,
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Accent,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -104, 0, 19),
-        Size = UDim2.fromOffset(108, 22),
-        Parent = card,
-    })
-    AddCorner(8, btn)
-    track(btn.MouseButton1Click:Connect(function()
-        if #seenCodes.pending > 0 then
-            local tbl = table.concat(seenCodes.pending, " ")
-            seenCodes.pending = {
-            }
-            sendChat(tbl)
-        end
-    end))
-    local mouseButton1Click = New("TextButton", {
-        Text = "Clear logs",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Muted,
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Panel2,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -12, 0, 19),
-        Size = UDim2.fromOffset(84, 22),
-        Parent = card,
-    })
-    AddCorner(8, mouseButton1Click)
-    track(mouseButton1Click.MouseButton1Click:Connect(function()
-        clearLogs()
-    end))
-    parent = New("ScrollingFrame", {
-        Name = "Log",
-        Position = UDim2.new(0, 8, 0, 38),
-        Size = UDim2.new(1, -16, 1, -46),
-        BackgroundColor3 = Color3.fromRGB(10, 12, 20),
-        BorderSizePixel = 0,
-        ScrollBarThickness = 3,
-        ScrollBarImageColor3 = Palette.Accent,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        Parent = card,
-    })
-    AddCorner(8, parent)
-    actSet()
-    New("UIListLayout", {
-        Padding = UDim.new(0, 2),
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Parent = parent,
-    })
-    logLine("HISANNO Admin Abuse ready.", Color3.fromRGB(150, 180, 220))
-    local noiseCard = NewCard({
-        Name = "EngineLog",
-        Size = UDim2.new(1, -8, 0, 214),
-        BackgroundColor3 = Palette.Panel2,
-        LayoutOrder = 1,
-        Parent = cnList,
-    }, 12)
-    local noiseHeader = New("Frame", {
-        Name = "Header",
-        BackgroundTransparency = 1,
-        Size = UDim2.new(1, 0, 0, 38),
-        Parent = noiseCard,
-    })
-    NewLabel("Engine Log", {
-        Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -190, 0, 20),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        Parent = noiseHeader,
-    })
-    local noiseSub = NewLabel("Roblox console output, grouped by message", {
+    NewLabel("Everything HISANNO does, newest line at the bottom", {
         Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -190, 0, 14),
+        Size = UDim2.new(1, -170, 0, 14),
         TextSize = FontSizes.Caption,
         TextColor3 = Palette.Muted,
-        Parent = noiseHeader,
+        Parent = card,
     })
-    local noiseToggle = NewToggle(noiseHeader, GetBool("engine_noise", false), function(arg)
-        SetBool("engine_noise", arg)
-        if ENGINE_LOG.render then
-            pcall(ENGINE_LOG.render)
-        end
-    end, {
-        Position = UDim2.new(1, -104, 0, 18),
-        AnchorPoint = Vector2.new(1, 0.5),
-    })
-    local noiseScroll = New("ScrollingFrame", {
-        Name = "NoiseList",
-        BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.4,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(12, 44),
-        Size = UDim2.new(1, -24, 0, 122),
-        ScrollBarThickness = 3,
-        ScrollBarImageColor3 = Palette.Accent,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollingDirection = Enum.ScrollingDirection.Y,
-        Parent = noiseCard,
-    })
-    AddCorner(8, noiseScroll)
-    local noiseText = NewLabel("", {
-        Name = "NoiseText",
-        Position = UDim2.fromOffset(8, 6),
-        Size = UDim2.new(1, -16, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        TextSize = FontSizes.Badge,
-        TextColor3 = Palette.Muted,
-        TextWrapped = true,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        Parent = noiseScroll,
-    })
-    ENGINE_LOG.label = noiseText
-    local noiseClear = New("TextButton", {
-        Name = "NoiseClear",
+    local clearBtn = New("TextButton", {
         Text = "CLEAR",
         Font = Fonts.Bold,
         TextSize = FontSizes.Caption,
@@ -4677,40 +4601,72 @@ pages["Console"] = function(cnPage)
         AutoButtonColor = false,
         BackgroundColor3 = Palette.Panel3,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(12, 174),
-        Size = UDim2.fromOffset(96, 26),
-        Parent = noiseCard,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -12, 0, 19),
+        Size = UDim2.fromOffset(78, 24),
+        Parent = card,
     })
-    AddCorner(8, noiseClear)
-    AddStroke(Palette.Edge, 1, 0.6, noiseClear)
-    track(noiseClear.MouseButton1Click:Connect(function()
-        EngineLogClear()
+    AddCorner(8, clearBtn)
+    AddStroke(Palette.Edge, 1, 0.55, clearBtn)
+    track(clearBtn.MouseButton1Click:Connect(function()
+        clearLogs()
     end))
-    ENGINE_LOG.render = function()
-        local showNoise = GetBool("engine_noise", false)
-        local lines = {
-        }
-        local hidden, total = 0, 0
-        for _, key in ipairs(EngineLogOrder()) do
-            local entry = EngineLogGet(key)
-            if entry then
-                total = total + 1
-                if entry.Noise and not showNoise then
-                    hidden = hidden + 1
-                else
-                    local tag = entry.Mine and "HISANNO" or (entry.Noise and "ENGINE" or "GAME")
-                    lines[#lines + 1] = "[" .. tag .. " x" .. tostring(entry.Count) .. "] " .. entry.Text
-                end
-            end
-        end
-        if #lines == 0 then
-            lines[1] = hidden > 0 and ("Only engine noise here (" .. tostring(hidden) .. "). Switch Engine noise ON to see it.") or "Nothing yet."
-        end
-        noiseText.Text = table.concat(lines, "\n")
-        noiseSub.Text = hidden > 0 and ("Hidden engine noise: " .. tostring(hidden) .. "/" .. tostring(total)) or "Roblox console output, grouped by message"
+    local noiseToggle = NewToggle(card, GetBool("engine_noise", false), function(arg)
+        SetBool("engine_noise", arg)
+    end, {
+        Position = UDim2.new(1, -104, 0, 19),
+        AnchorPoint = Vector2.new(1, 0.5),
+    })
+    local box
+    if parent and parent.Parent then
+        box = parent
+        box.Parent = card
+    else
+        box = New("ScrollingFrame", {
+            Name = "Log",
+            BackgroundColor3 = Color3.fromRGB(9, 11, 18),
+            BorderSizePixel = 0,
+            ScrollBarThickness = 3,
+            ScrollBarImageColor3 = Palette.Accent,
+            CanvasSize = UDim2.new(0, 0, 0, 0),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            ScrollingDirection = Enum.ScrollingDirection.Y,
+            Parent = card,
+        })
+        AddCorner(10, box)
+        New("UIListLayout", {
+            Padding = UDim.new(0, 2),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = box,
+        })
+        parent = box
     end
-    ENGINE_LOG.render()
-
+    box.Position = UDim2.fromOffset(10, 44)
+    box.Size = UDim2.new(1, -20, 1, -54)
+    if not HSN.consoleHook then
+        HSN.consoleHook = true
+        pcall(function()
+            track(game:GetService("LogService").MessageOut:Connect(function(arg, kind)
+                if not GetBool("engine_noise", false) then
+                    return
+                end
+                if typeof(arg) ~= "string" or arg == "" then
+                    return
+                end
+                if kind == Enum.MessageType.MessageError then
+                    return
+                end
+                local line = string.gsub(arg, "%s+", " ")
+                logLine("[game] " .. line, Color3.fromRGB(140, 160, 195))
+            end))
+        end)
+    end
+    task.defer(function()
+        pcall(function()
+            box.CanvasPosition = Vector2.new(0, math.huge)
+        end)
+    end)
+    logLine("Console ready.", Color3.fromRGB(150, 180, 220))
 end
 local function autoLoadCommand()
     local base = "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua"
@@ -4797,52 +4753,84 @@ end
     end
     local function r10Fly(on)
         q1Fly = on
-        if on and not q1FlyConn then
-            q1FlyConn = track(HSN.RunService.Heartbeat:Connect(function()
-                if not q1Fly then
-                    return 
-                end
-                local hrp, hum = r10Char()
-                if not (hrp and hum) then
-                    return 
-                end
-                local num, velY, velZ = 0, 0, 0
-                local cam = workspace.CurrentCamera
-                local cf = cam and cam.CFrame
-                if cf then
-                    local val, err = cf.LookVector, cf.RightVector
+        local root, humanoid = r10Char()
+        if on then
+            if not root then
+                q1Fly = false
+                logLine("Fly: character is loading, try again in a second", Color3.fromRGB(255, 200, 100))
+                return
+            end
+            if humanoid then
+                pcall(function()
+                    humanoid.PlatformStand = true
+                end)
+            end
+            if not q1FlyConn then
+                q1FlyConn = track(HSN.RunService.RenderStepped:Connect(function(delta)
+                    if not q1Fly then
+                        return
+                    end
+                    local hrp, hum = r10Char()
+                    if not hrp then
+                        return
+                    end
+                    if hum and not hum.PlatformStand then
+                        pcall(function()
+                            hum.PlatformStand = true
+                        end)
+                    end
+                    local cam = workspace.CurrentCamera
+                    local cf = (cam and cam.CFrame) or hrp.CFrame
+                    local move = Vector3.new(0, 0, 0)
                     if UserInputService:IsKeyDown(Enum.KeyCode.W) then
-                        num, velY, velZ = num + val.X, velY + val.Y, velZ + val.Z
+                        move = move + cf.LookVector
                     end
                     if UserInputService:IsKeyDown(Enum.KeyCode.S) then
-                        num, velY, velZ = num - val.X, velY - val.Y, velZ - val.Z
-                    end
-                    if UserInputService:IsKeyDown(Enum.KeyCode.A) then
-                        num, velY, velZ = num - err.X, velY - err.Y, velZ - err.Z
+                        move = move - cf.LookVector
                     end
                     if UserInputService:IsKeyDown(Enum.KeyCode.D) then
-                        num, velY, velZ = num + err.X, velY + err.Y, velZ + err.Z
+                        move = move + cf.RightVector
+                    end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+                        move = move - cf.RightVector
                     end
                     if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-                        velY = velY + 1
+                        move = move + Vector3.new(0, 1, 0)
                     end
-                    if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-                        velY = velY - 1
+                    if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+                        move = move - Vector3.new(0, 1, 0)
                     end
-                end
-                local speedScale = q1Val * 0.6
-                pcall(function()
-                    hrp.AssemblyLinearVelocity = Vector3.new(num * speedScale, velY * speedScale, velZ * speedScale)
-                end)
-            end))
-        end
-        if on then
-            logLine("Fly: ON (WASD + camera, Space/Ctrl up-down)", Color3.fromRGB(100, 255, 150))
+                    local step = math.clamp(delta or 0.016, 0, 0.1)
+                    local speed = math.clamp(q1Val, 16, 400) * 1.7
+                    if move.Magnitude > 0 then
+                        local goal = hrp.CFrame + move.Unit * speed * step
+                        pcall(function()
+                            hrp.CFrame = goal
+                            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                        end)
+                    else
+                        pcall(function()
+                            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                        end)
+                    end
+                end))
+            end
+            logLine("Fly: ON (WASD, Space up, Ctrl down)", Color3.fromRGB(100, 255, 150))
         else
-            local hrp = r10Char()
-            if hrp then
+            if q1FlyConn then
                 pcall(function()
-                    hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                    q1FlyConn:Disconnect()
+                end)
+                q1FlyConn = nil
+            end
+            if humanoid then
+                pcall(function()
+                    humanoid.PlatformStand = false
+                end)
+            end
+            if root then
+                pcall(function()
+                    root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
                 end)
             end
             logLine("Fly: OFF", Color3.fromRGB(255, 200, 100))
@@ -4885,8 +4873,16 @@ end
             logLine(label .. ": not found", Color3.fromRGB(255, 200, 100))
             return 
         end
+        local here = hrp.Position
+        local flat = Vector3.new(pos.X - here.X, 0, pos.Z - here.Z)
+        if flat.Magnitude < 0.5 then
+            flat = Vector3.new(1, 0, 0)
+        end
+        flat = flat.Unit
+        local stand = Vector3.new(pos.X - flat.X * 12, pos.Y + 3, pos.Z - flat.Z * 12)
         local ok = pcall(function()
-            hrp.CFrame = CFrame.lookAt(Vector3.new(pos.X, pos.Y + 4, pos.Z), pos)
+            hrp.CFrame = CFrame.lookAt(stand, Vector3.new(pos.X, stand.Y, pos.Z))
+            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
         end)
         if ok then
             logLine(label .. ": teleported", Color3.fromRGB(100, 255, 150))
@@ -5019,36 +5015,85 @@ end
         end
     end
     local r10CamGen = 0
-    local function r10CamGuard(on)
-        r10CamGen = r10CamGen + 1
-        local gen = r10CamGen
-        if not on then
+    local r10CamConn = nil
+    local function r10KillCutGuis()
+        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not pg then
             return
         end
-        task.spawn(function()
-            local tick = 0
-            while gen == r10CamGen do
+        for _, gui in ipairs(pg:GetChildren()) do
+            if gui:IsA("ScreenGui") and not r10Safe(gui) and r10CutName(gui) then
                 pcall(function()
-                    local cam = Workspace.CurrentCamera
-                    if not cam then
-                        return
-                    end
-                    local char = LocalPlayer.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    if cam.CameraType == Enum.CameraType.Scriptable and not GetBool("free_cam", false) then
+                    gui.Enabled = false
+                end)
+                pcall(function()
+                    gui:Destroy()
+                end)
+            end
+        end
+    end
+    local function r10CamGuard(on)
+        r10CamGen = r10CamGen + 1
+        if not on then
+            if r10CamConn then
+                pcall(function()
+                    r10CamConn:Disconnect()
+                end)
+                r10CamConn = nil
+            end
+            return
+        end
+        if r10CamConn then
+            return
+        end
+        local frames = 0
+        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function()
+            frames = frames + 1
+            pcall(function()
+                local cam = Workspace.CurrentCamera
+                if not cam then
+                    return
+                end
+                local char = LocalPlayer.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if not GetBool("free_cam", false) then
+                    if cam.CameraType == Enum.CameraType.Scriptable then
                         cam.CameraType = Enum.CameraType.Custom
                     end
-                    if hum and cam.CameraSubject ~= hum and cam.CameraType == Enum.CameraType.Custom then
+                    if hum and cam.CameraSubject ~= hum then
                         cam.CameraSubject = hum
                     end
-                end)
-                tick = tick + 1
-                if tick % 12 == 0 then
-                    pcall(r10SkipPass)
                 end
-                task.wait()
+            end)
+            if frames % 15 == 0 then
+                pcall(r10SkipPass)
+                pcall(r10KillCutGuis)
+                pcall(function()
+                    local cam = Workspace.CurrentCamera
+                    local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+                    local cut = cam and cam.CameraType == Enum.CameraType.Scriptable
+                    if not cut and pg then
+                        for _, gui in ipairs(pg:GetChildren()) do
+                            if gui:IsA("ScreenGui") and gui.Enabled ~= false and not r10Safe(gui) and r10CutName(gui) then
+                                cut = true
+                                break
+                            end
+                        end
+                    end
+                    if cut then
+                        local char = LocalPlayer.Character
+                        local root = char and char:FindFirstChild("HumanoidRootPart")
+                        local hum = char and char:FindFirstChildOfClass("Humanoid")
+                        if root and root.Anchored then
+                            root.Anchored = false
+                        end
+                        if hum and hum.Health > 0 and hum.WalkSpeed < 12 then
+                            hum.WalkSpeed = 16
+                        end
+                    end
+                end)
             end
-        end)
+        end))
     end
     local function r10AntiCut(on)
         if on then
@@ -5697,6 +5742,89 @@ pages["Settings"] = function(arg)
         SetBool("auto_load", arg)
         autoLoadQueue(arg)
     end)
+    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "How big the whole window is on your screen", 1, 78)
+    local sizeValue = NewLabel("", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0, 52),
+        Size = UDim2.fromOffset(90, 22),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Body,
+        TextColor3 = Palette.Accent2,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = sizeCard,
+    })
+    local function applyMenuScale()
+        local cur = tonumber(SettingsStore.menu_scale) or 1
+        cur = math.clamp(cur, 0.65, 1.45)
+        SetSetting("menu_scale", string.format("%.2f", cur))
+        if sizeValue then
+            sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
+        end
+        if typeof(relayout) == "function" then
+            pcall(relayout)
+        end
+        pcall(function()
+            scale.Scale = uiScale
+        end)
+    end
+    local minusBtn = New("TextButton", {
+        Text = "-",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.H3,
+        TextColor3 = Palette.Text,
+        AutoButtonColor = false,
+        BackgroundColor3 = Palette.Panel3,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 14, 0, 52),
+        Size = UDim2.fromOffset(34, 26),
+        Parent = sizeCard,
+    })
+    AddCorner(9, minusBtn)
+    AddStroke(Palette.Edge, 1, 0.6, minusBtn)
+    track(minusBtn.MouseButton1Click:Connect(function()
+        local cur = tonumber(SettingsStore.menu_scale) or 1
+        SettingsStore.menu_scale = string.format("%.2f", cur - 0.05)
+        applyMenuScale()
+    end))
+    local plusBtn = New("TextButton", {
+        Text = "+",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.H3,
+        TextColor3 = Palette.Text,
+        AutoButtonColor = false,
+        BackgroundColor3 = Palette.Panel3,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -14, 0, 52),
+        Size = UDim2.fromOffset(34, 26),
+        Parent = sizeCard,
+    })
+    AddCorner(9, plusBtn)
+    AddStroke(Palette.Edge, 1, 0.6, plusBtn)
+    track(plusBtn.MouseButton1Click:Connect(function()
+        local cur = tonumber(SettingsStore.menu_scale) or 1
+        SettingsStore.menu_scale = string.format("%.2f", cur + 0.05)
+        applyMenuScale()
+    end))
+    local resetBtn = New("TextButton", {
+        Text = "RESET",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Muted,
+        AutoButtonColor = false,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0, 26),
+        Size = UDim2.fromOffset(70, 18),
+        Parent = sizeCard,
+    })
+    track(resetBtn.MouseButton1Click:Connect(function()
+        SettingsStore.menu_scale = "1.00"
+        applyMenuScale()
+    end))
+    applyMenuScale()
     local card = NewCard({
         Name = "Footer",
         Size = UDim2.new(1, -8, 0, 56),
@@ -5827,6 +5955,11 @@ do
         ShirtGraphic = true,
         BlockMesh = true,
         CylinderMesh = true,
+        BillboardGui = true,
+        SurfaceGui = true,
+        SelectionBox = true,
+        SelectionSphere = true,
+        Clouds = true,
     }
     local function runCleanup()
         local num = 0
@@ -5851,6 +5984,9 @@ do
                                 parts.parts[val] = st
                             end
                             val.CastShadow = false
+                            pcall(function()
+                                val.Reflectance = 0
+                            end)
                             pcall(function()
                                 if val.ClassName == "MeshPart" then
                                     val.TextureID = ""
@@ -5912,7 +6048,7 @@ do
             end)
             task.spawn(function()
                 while ultraOn do
-                    task.wait(10)
+                    task.wait(3)
                     pcall(runCleanup)
                 end
             end)
@@ -5940,6 +6076,9 @@ do
                                     end
                                     arg.CastShadow = false
                                     pcall(function()
+                                        arg.Reflectance = 0
+                                    end)
+                                    pcall(function()
                                         if arg.ClassName == "MeshPart" then
                                             arg.TextureID = ""
                                         end
@@ -5962,6 +6101,19 @@ do
             pcall(function()
                 local ulLight = game:GetService("Lighting")
                 ulLight.GlobalShadows = false
+                ulLight.ShadowSoftness = 0
+                ulLight.EnvironmentDiffuseScale = 0
+                ulLight.EnvironmentSpecularScale = 0
+                ulLight.FogStart = 0
+                ulLight.FogEnd = 100000
+                ulLight.ExposureCompensation = 0
+                ulLight.Brightness = 2
+            end)
+            pcall(function()
+                Workspace.GlobalWind = Vector3.new(0, 0, 0)
+            end)
+            pcall(function()
+                settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level01
             end)
             pcall(function()
                 settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
@@ -6908,7 +7060,7 @@ layoutChildren = function()
     local num, markW = math.floor(200 * clamped), math.floor(48 * clamped)
     pillBtn.Size = UDim2.fromOffset(num, markW)
     fromOffset = clampMid(format * (result.X - num), 0, result.X - num)
-    pillPosY = clampMid(pillY * (result.Y - markW), 0, result.Y - markW)
+    pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, result.Y - markW)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
     local markSize = math.floor(36 * clamped)
     HSN.markFrame.Size = UDim2.fromOffset(markSize, markSize)
@@ -6976,7 +7128,8 @@ relayout = function()
         frame.Size = UDim2.fromOffset(LayoutWide.W, LayoutWide.H)
     end
     local getScale = GetScale()
-    uiScale = math.max(val, 0.35) * getScale
+    local userScale = math.clamp(tonumber(SettingsStore.menu_scale) or 1, 0.65, 1.45)
+    uiScale = math.max(val, 0.35) * getScale * userScale
     if frame.Visible then
         scale.Scale = uiScale
     end
