@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.16",
+    Version = "2.14.17",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.17",
+            Text = "Interface rebuilt in the Sena style: near-black flat surfaces, thin dividers instead of boxes, small flat switches, no banner art, no header tags, quiet sidebar.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.16",
@@ -345,19 +350,19 @@ end
 HSN.Themes = {
     dark = {
         colors = {
-            BG = Color3.fromRGB(14, 15, 20),
-            Panel = Color3.fromRGB(25, 26, 34),
-            Panel2 = Color3.fromRGB(36, 38, 47),
-            Panel3 = Color3.fromRGB(48, 51, 62),
-            Accent = Color3.fromRGB(150, 98, 252),
-            Accent2 = Color3.fromRGB(232, 220, 255),
-            Text = Color3.fromRGB(248, 247, 252),
-            Muted = Color3.fromRGB(188, 194, 210),
-            Dim = Color3.fromRGB(150, 157, 174),
+            BG = Color3.fromRGB(13, 13, 15),
+            Panel = Color3.fromRGB(20, 20, 23),
+            Panel2 = Color3.fromRGB(26, 26, 30),
+            Panel3 = Color3.fromRGB(36, 36, 42),
+            Accent = Color3.fromRGB(138, 92, 246),
+            Accent2 = Color3.fromRGB(236, 232, 248),
+            Text = Color3.fromRGB(246, 246, 248),
+            Muted = Color3.fromRGB(158, 160, 170),
+            Dim = Color3.fromRGB(124, 126, 136),
             Green = Color3.fromRGB(84, 222, 136),
             Red = Color3.fromRGB(236, 84, 84),
-            Edge = Color3.fromRGB(120, 92, 190),
-            OnAccent = Color3.fromRGB(16, 12, 26),
+            Edge = Color3.fromRGB(43, 43, 50),
+            OnAccent = Color3.fromRGB(14, 12, 20),
         },
         extras = {
             gradBottom = Color3.fromRGB(214, 214, 226),
@@ -567,8 +572,7 @@ local function NewCard(props, radius)
     end
     local frame = New("Frame", tbl)
     AddCorner(radius or 12, frame)
-    AddStroke(Palette.Edge, 1, 0.72, frame)
-    AddGradient(frame, Color3.fromRGB(255, 255, 255), Color3.fromRGB(214, 214, 226))
+    AddStroke(Palette.Edge, 1, 0.45, frame)
     return frame
 end
 local function PlayTween(arg, info, goal)
@@ -665,10 +669,10 @@ local function AddSparkle(arg, fromOffset, posY, size, color, zIndex, transparen
     return tbl
 end
 local trackOn = {
-    TrackOn = Color3.fromRGB(236, 236, 244),
-    TrackOff = Color3.fromRGB(28, 28, 34),
-    MoonOn = Color3.fromRGB(16, 16, 20),
-    MoonOff = Color3.fromRGB(228, 228, 238),
+    TrackOn = Color3.fromRGB(138, 92, 246),
+    TrackOff = Color3.fromRGB(40, 40, 46),
+    MoonOn = Color3.fromRGB(255, 255, 255),
+    MoonOff = Color3.fromRGB(150, 150, 158),
 }
 HSN.quickInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 HSN.swList = {
@@ -681,7 +685,7 @@ local function NewToggle(parent, defaultOn, callback, options)
         AutoButtonColor = false,
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -44, 0.5, 0),
-        Size = UDim2.fromOffset(52, 26),
+        Size = UDim2.fromOffset(42, 22),
         BackgroundColor3 = flag and trackOn.TrackOn or trackOn.TrackOff,
         BorderSizePixel = 0,
         ClipsDescendants = true,
@@ -692,14 +696,14 @@ local function NewToggle(parent, defaultOn, callback, options)
     }) do
         btn[key] = val
     end
-    AddCorner(13, btn)
+    AddCorner(11, btn)
     local stroke = AddStroke(Color3.fromRGB(255, 255, 255), 1, flag and 0.25 or 0.72, btn)
-    local sparkle = AddSparkle(btn, 9, 8, 9, trackOn.MoonOn, 5, flag and 0.15 or 1)
-    local sparkles = AddSparkle(btn, 32, 8, 9, trackOn.MoonOff, 5, flag and 1 or 0.35)
+    local sparkle = AddSparkle(btn, 9, 8, 9, trackOn.MoonOn, 5, 1)
+    local sparkles = AddSparkle(btn, 32, 8, 9, trackOn.MoonOff, 5, 1)
     local frame = New("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, flag and 29 or 4, 0.5, 0),
-        Size = UDim2.fromOffset(19, 19),
+        Position = UDim2.new(0, flag and 23 or 4, 0.5, 0),
+        Size = UDim2.fromOffset(16, 16),
         Rotation = flag and -18 or 12,
         BackgroundTransparency = 1,
         ZIndex = 6,
@@ -732,16 +736,15 @@ local function NewToggle(parent, defaultOn, callback, options)
         Parent = frame,
     })
     local function insert()
-        local win = ThemeName == "winter"
         for _, val in ipairs(sparkle) do
-            val.Visible = not win
+            val.Visible = false
         end
         for _, val in ipairs(sparkles) do
-            val.Visible = not win
+            val.Visible = false
         end
-        visible.Visible = not win
-        addCorner.Visible = not win
-        img.Visible = win
+        visible.Visible = true
+        addCorner.Visible = false
+        img.Visible = false
     end
     insert()
     table.insert(HSN.swList, insert)
@@ -755,8 +758,8 @@ local function NewToggle(parent, defaultOn, callback, options)
             Transparency = flag and 0.25 or 0.72,
         })
         PlayTween(frame, HSN.quickInfo, {
-            Position = UDim2.new(0, flag and 29 or 4, 0.5, 0),
-            Rotation = flag and -18 or 12,
+            Position = UDim2.new(0, flag and 23 or 4, 0.5, 0),
+            Rotation = 0,
         })
         PlayTween(visible, HSN.quickInfo, {
             BackgroundColor3 = flag and trackOn.MoonOn or trackOn.MoonOff,
@@ -770,15 +773,16 @@ local function NewToggle(parent, defaultOn, callback, options)
             })
         end
         for key, val in ipairs(sparkle) do
-            PlayTween(val, HSN.quickInfo, {
-                BackgroundTransparency = flag and 0.15 or 1,
-            })
+            val.Visible = false
         end
         for key, val in ipairs(sparkles) do
-            PlayTween(val, HSN.quickInfo, {
-                BackgroundTransparency = flag and 1 or 0.35,
-            })
+            val.Visible = false
         end
+        if img then
+            img.Visible = false
+        end
+        visible.Visible = true
+        addCorner.Visible = false
         if not options and callback then
             pcall(callback, flag)
         end
@@ -3085,7 +3089,7 @@ local frame = New("Frame", {
     Parent = absoluteSize,
 })
 AddCorner(16, frame)
-AddStroke(Palette.Accent, 1.5, 0.2, frame)
+AddStroke(Palette.Edge, 1, 0.25, frame)
 local scale = New("UIScale", {
     Scale = 1,
     Parent = frame,
@@ -3164,10 +3168,10 @@ local function setNavActive(arg, on)
         return 
     end
     PlayTween(val.Button, TweenFast, {
-        BackgroundTransparency = on and 0 or 0.5,
+        BackgroundTransparency = on and 0.15 or 1,
     })
     PlayTween(val.Stroke, TweenFast, {
-        Transparency = on and 0 or 1,
+        Transparency = 1,
     })
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
     if val.Fallback then
@@ -3184,7 +3188,7 @@ for key, val in ipairs(tbl) do
         Text = "",
         AutoButtonColor = false,
         BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 0.5,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Size = UDim2.new(1, -10, 0, 40),
         LayoutOrder = key,
@@ -3352,7 +3356,7 @@ AddStroke(Palette.Edge, 1, 0.5, mouseEnter)
 local text = NewLabel("Home", {
     Name = "Title",
     Position = UDim2.new(0, 16, 0, 0),
-    Size = UDim2.new(0, 240, 1, 0),
+    Size = UDim2.new(0, 300, 1, 0),
     Font = Fonts.Bold,
     TextSize = FontSizes.H1,
     Parent = mouseEnter,
@@ -3920,24 +3924,13 @@ local function addSection(arg, text, subtitle, order, new)
         Parent = card,
     })
     NewLabel(text, {
-        Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -176, 0, 20),
+        Position = UDim2.fromOffset(14, 9),
+        Size = UDim2.new(1, -60, 0, 18),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
         TextTruncate = Enum.TextTruncate.AtEnd,
         Parent = frame,
     })
-    local tagL = NewLabel("HISANNO", {
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -104, 0, 9),
-        Size = UDim2.fromOffset(56, 16),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Badge,
-        TextColor3 = Color3.fromRGB(255, 255, 255),
-        TextXAlignment = Enum.TextXAlignment.Center,
-        Parent = frame,
-    })
-    r10TagAdd(tagL)
     card.ClipsDescendants = true
     local fullHeight = new
     local chev = New("TextButton", {
@@ -3945,12 +3938,12 @@ local function addSection(arg, text, subtitle, order, new)
         Text = "-",
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
-        TextColor3 = Palette.Muted,
+        TextColor3 = Palette.Dim,
         BackgroundTransparency = 1,
         AutoButtonColor = false,
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -8, 0, 6),
-        Size = UDim2.fromOffset(26, 22),
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -10, 0.5, 0),
+        Size = UDim2.fromOffset(22, 22),
         Parent = frame,
     })
     local opened = true
@@ -3961,9 +3954,19 @@ local function addSection(arg, text, subtitle, order, new)
     end))
     NewLabel(subtitle or "", {
         Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -90, 0, 14),
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Muted,
+        Size = UDim2.new(1, -50, 0, 13),
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Dim,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Parent = frame,
+    })
+    New("Frame", {
+        Name = "SectionDivider",
+        BackgroundColor3 = Palette.Edge,
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 12, 0, 37),
+        Size = UDim2.new(1, -24, 0, 1),
         Parent = frame,
     })
     return card, frame
@@ -3972,28 +3975,35 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     local frame = New("Frame", {
         Name = "Row",
         BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 0.5,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(12, fromOffset),
         Size = UDim2.new(1, -24, 0, 32),
         Parent = arg,
     })
-    AddCorner(10, frame)
-    AddStroke(Palette.Edge, 1, 0.8, frame)
+    New("Frame", {
+        Name = "RowDivider",
+        BackgroundColor3 = Palette.Edge,
+        BackgroundTransparency = 0.45,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 0, 1, 0),
+        Size = UDim2.new(1, 0, 0, 1),
+        Parent = frame,
+    })
     HSN.rowFrames = HSN.rowFrames or {
     }
     HSN.rowFrames[frame] = true
     frame.Active = true
     track(frame.MouseEnter:Connect(function()
         PlayTween(frame, TweenFast, {
-            BackgroundColor3 = Palette.Panel3,
-            BackgroundTransparency = 0.15,
+            BackgroundColor3 = Palette.Panel2,
+            BackgroundTransparency = 0.45,
         })
     end))
     track(frame.MouseLeave:Connect(function()
         PlayTween(frame, TweenFast, {
-            BackgroundColor3 = Palette.Panel2,
-            BackgroundTransparency = 0.5,
+            BackgroundTransparency = 1,
         })
     end))
     track(frame.InputBegan:Connect(function(input)
@@ -4012,19 +4022,20 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
         switch.Set(not switch.Get())
     end))
     NewLabel(text, {
-        Position = UDim2.fromOffset(14, newLabel and 3 or 0),
-        Size = UDim2.new(1, -reserve - 24, 0, newLabel and 14 or 32),
+        Position = UDim2.fromOffset(2, newLabel and 2 or 0),
+        Size = UDim2.new(1, -reserve - 10, 0, newLabel and 14 or 32),
         Font = Fonts.Bold,
-        TextSize = newLabel and FontSizes.Small or FontSizes.Body,
+        TextSize = newLabel and FontSizes.Caption or FontSizes.Body,
         TextColor3 = Palette.Text,
         Parent = frame,
     })
     if newLabel then
         NewLabel(newLabel, {
-            Position = UDim2.fromOffset(14, 17),
-            Size = UDim2.new(1, -reserve - 24, 0, 12),
+            Position = UDim2.fromOffset(2, 17),
+            Size = UDim2.new(1, -reserve - 10, 0, 12),
             TextSize = FontSizes.Badge,
             TextColor3 = Palette.Dim,
+            TextTruncate = Enum.TextTruncate.AtEnd,
             Parent = frame,
         })
     end
@@ -7011,8 +7022,9 @@ for key, val in ipairs(tbl) do
                 local img = New("ImageLabel", {
                     Name = "SectionBanner",
                     BackgroundTransparency = 1,
-                    Size = UDim2.new(1, 0, 0, 100),
+                    Size = UDim2.new(1, 0, 0, 0),
                     LayoutOrder = -100,
+                    Visible = false,
                     ScaleType = Enum.ScaleType.Crop,
                     Image = bBase or "",
                     Parent = oldPage,
