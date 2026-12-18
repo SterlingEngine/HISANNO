@@ -2,109 +2,126 @@
 -- Keeps the old entry point .../HISANNO_UI.lua working and always launches the
 -- current build from HISANNO.lua (pinned commit first, then mirrors).
 
-local COMMIT = "b0e080e1716754c9f2f12bae5dd9f304a3fcdf47"
+local COMMIT = "26fb49f2ce720dcbdf3a377268ff67c466998b3b"
 local BRANCH = "arena/d3cb358e-hisanno"
-local TAG = "?v=21441"
+local TAG = "?v=21442"
 
+-- raw.githubusercontent.com stays first: it is the host that has always worked
+-- for the user. Every extra mirror is only a fallback.
 local SOURCES = {
-    "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
     "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua" .. TAG,
     "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua" .. TAG,
     "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
 }
 
 local WAIT = (task and task.wait) or wait
-local SPAWN = (task and task.spawn) or spawn
 
-local function toast(text)
-    local msg = tostring(text or "")
-    if #msg > 150 then
-        msg = string.sub(msg, 1, 150) .. "..."
+local function wall()
+    local ok, t = pcall(function()
+        return tick()
+    end)
+    if ok and type(t) == "number" then
+        return t
     end
+    return os.time()
+end
+
+local function log(text)
     pcall(function()
-        print("[HISANNO] " .. msg)
+        print("[HISANNO] " .. tostring(text))
     end)
 end
 
--- Loading card: our own ScreenGui instead of StarterGui:SetCore notifications,
--- which block the client while CoreGui is starting up (that was the freeze).
-local function card(text)
-  pcall(function()
-    local old = getgenv and getgenv().HISANNO_LOADER
-    if old then
-      pcall(function() old:Destroy() end)
+-- Loading card. It must be painted BEFORE any blocking network call, otherwise
+-- the phone freezes with an unreadable card (that was the whole problem).
+local cardLabel = nil
+
+local function paint(text)
+    local msg = tostring(text or "")
+    if #msg > 46 then
+        msg = string.sub(msg, 1, 46) .. "..."
     end
-  end)
-  local made = nil
-  pcall(function()
-    local parent = game:GetService("CoreGui")
-    if typeof and typeof(gethui) == "function" then
-      local ok, alt = pcall(gethui)
-      if ok and alt then
-        parent = alt
-      end
-    end
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "HISANNO_LOADER"
-    sg.IgnoreGuiInset = true
-    sg.ResetOnSpawn = false
-    sg.DisplayOrder = 900
-    local box = Instance.new("Frame")
-    box.Name = "Card"
-    box.AnchorPoint = Vector2.new(0.5, 0)
-    box.Position = UDim2.new(0.5, 0, 0, 92)
-    box.Size = UDim2.fromOffset(206, 44)
-    box.BackgroundColor3 = Color3.fromRGB(18, 18, 23)
-    box.BackgroundTransparency = 0.04
-    box.BorderSizePixel = 0
-    box.Parent = sg
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 13)
-    corner.Parent = box
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(138, 92, 246)
-    stroke.Transparency = 0.45
-    stroke.Thickness = 1
-    stroke.Parent = box
-    local dot = Instance.new("Frame")
-    dot.AnchorPoint = Vector2.new(0, 0.5)
-    dot.Position = UDim2.new(0, 16, 0.5, 0)
-    dot.Size = UDim2.fromOffset(8, 8)
-    dot.BackgroundColor3 = Color3.fromRGB(138, 92, 246)
-    dot.BorderSizePixel = 0
-    dot.Parent = box
-    local dotCorner = Instance.new("UICorner")
-    dotCorner.CornerRadius = UDim.new(1, 0)
-    dotCorner.Parent = dot
-    local label = Instance.new("TextLabel")
-    label.BackgroundTransparency = 1
-    label.Position = UDim2.fromOffset(34, 0)
-    label.Size = UDim2.new(1, -46, 1, 0)
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 13
-    label.TextColor3 = Color3.fromRGB(246, 246, 248)
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.TextTruncate = Enum.TextTruncate.AtEnd
-    label.Text = text
-    label.Parent = box
-    sg.Parent = parent
-    made = sg
-    if getgenv then
-      getgenv().HISANNO_LOADER_TEXT = function(stage)
+    if cardLabel then
         pcall(function()
-          label.Text = "HISANNO - " .. tostring(stage)
+            cardLabel.Text = msg
         end)
-      end
     end
-  end)
-  pcall(function()
-    if getgenv and made then
-      getgenv().HISANNO_LOADER = made
-    end
-  end)
 end
 
-card("HISANNO loading...")
+local function makeCard()
+    pcall(function()
+        -- PlayerGui first: touching CoreGui too early is a known source of client
+        -- hangs on phones, and the card must never be the reason for a freeze.
+        local parent = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+        if typeof and typeof(gethui) == "function" then
+            local ok, alt = pcall(gethui)
+            if ok and alt then
+                parent = alt
+            end
+        end
+        if not parent then
+            parent = game:GetService("CoreGui")
+        end
+        local sg = Instance.new("ScreenGui")
+        sg.Name = "HISANNO_LOADER"
+        sg.IgnoreGuiInset = true
+        sg.ResetOnSpawn = false
+        sg.DisplayOrder = 900
+        local box = Instance.new("Frame")
+        box.Name = "Card"
+        box.AnchorPoint = Vector2.new(0.5, 0)
+        box.Position = UDim2.new(0.5, 0, 0, 92)
+        box.Size = UDim2.fromOffset(230, 44)
+        box.BackgroundColor3 = Color3.fromRGB(18, 18, 23)
+        box.BackgroundTransparency = 0.04
+        box.BorderSizePixel = 0
+        box.Parent = sg
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 13)
+        corner.Parent = box
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(138, 92, 246)
+        stroke.Transparency = 0.45
+        stroke.Thickness = 1
+        stroke.Parent = box
+        local dot = Instance.new("Frame")
+        dot.AnchorPoint = Vector2.new(0, 0.5)
+        dot.Position = UDim2.new(0, 16, 0.5, 0)
+        dot.Size = UDim2.fromOffset(8, 8)
+        dot.BackgroundColor3 = Color3.fromRGB(138, 92, 246)
+        dot.BorderSizePixel = 0
+        dot.Parent = box
+        local dotCorner = Instance.new("UICorner")
+        dotCorner.CornerRadius = UDim.new(1, 0)
+        dotCorner.Parent = dot
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Position = UDim2.fromOffset(34, 0)
+        label.Size = UDim2.new(1, -46, 1, 0)
+        label.Font = Enum.Font.GothamMedium
+        label.TextSize = 13
+        label.TextColor3 = Color3.fromRGB(246, 246, 248)
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.TextTruncate = Enum.TextTruncate.AtEnd
+        label.Text = "HISANNO loading..."
+        label.Parent = box
+        sg.Parent = parent
+        cardLabel = label
+        if getgenv then
+            getgenv().HISANNO_LOADER = sg
+            getgenv().HISANNO_LOADER_TEXT = function(text)
+                paint(text)
+            end
+        end
+    end)
+end
+
+makeCard()
+-- let the client actually draw the card before we block the thread
+WAIT(0.3)
+
+paint("HISANNO loading...")
+WAIT(0.2)
 
 local function compile(code)
     local loader = loadstring or load
@@ -118,34 +135,99 @@ local function compile(code)
     return nil, chunk
 end
 
-local lastErr = "no source reached"
-for index = 1, #SOURCES do
-    local url = SOURCES[index]
-    local got, body = pcall(function()
+-- Chunked download. A single HttpGet of ~280 KB blocks the phone long enough for
+-- Android/Roblox to declare "not responding", so we pull it in pieces with normal
+-- frames in between and show progress on the card.
+local CHUNK = 80000
+
+local function apiRequest(url, headers)
+    local req = nil
+    pcall(function()
+        req = (syn and syn.request) or (http and http.request) or http_request or request
+    end)
+    if type(req) ~= "function" then
+        return nil
+    end
+    local ok, res = pcall(req, { Url = url, Method = "GET", Headers = headers })
+    if ok and type(res) == "table" and type(res.Body) == "string" then
+        return res
+    end
+    return nil
+end
+
+local function fetch(url)
+    local first = apiRequest(url, { Range = "bytes=0-" .. tostring(CHUNK - 1) })
+    if first and #first.Body > 60000 then
+        if first.StatusCode ~= 206 then
+            return first.Body
+        end
+        local body = first.Body
+        paint(string.format("download %d KB", math.floor(#body / 1024)))
+        WAIT(0.05)
+        local guard = 0
+        while guard < 24 do
+            guard = guard + 1
+            local from = #body
+            local res = apiRequest(url, { Range = "bytes=" .. from .. "-" .. (from + CHUNK - 1) })
+            if not res or res.StatusCode ~= 206 or res.Body == "" then
+                break
+            end
+            body = body .. res.Body
+            paint(string.format("download %d KB", math.floor(#body / 1024)))
+            WAIT(0.05)
+            if #res.Body < CHUNK then
+                break
+            end
+        end
+        return body
+    end
+    if first and first.StatusCode == 200 and #first.Body > 60000 then
+        return first.Body
+    end
+    local ok, body = pcall(function()
         return game:HttpGet(url)
     end)
-    if got and type(body) == "string" and #body > 60000 and string.find(body, "HISANNO", 1, true) then
+    if ok and type(body) == "string" then
+        return body
+    end
+    return nil
+end
+
+local lastErr = "no source reached"
+for index = 1, #SOURCES do
+    paint(string.format("loading %d/%d", index, #SOURCES))
+    WAIT(0.2)
+    local began = wall()
+    local body = fetch(SOURCES[index])
+    local spent = wall() - began
+    if type(body) == "string" and #body > 60000 and string.find(body, "HISANNO", 1, true) then
+        paint(string.format("%d KB / %.1fs", math.floor(#body / 1024), spent))
+        WAIT(0.2)
+        paint("starting menu...")
+        WAIT(0.15)
         local chunk, cerr = compile(body)
         if chunk then
-            toast("Loaded")
-            local ran, rerr = pcall(chunk)
+            local ran = pcall(chunk)
             if not ran then
-                toast("Failed")
+                paint("script error")
                 pcall(function()
                     local old = getgenv and getgenv().HISANNO_LOADER
                     if old then
                         old:Destroy()
                     end
                 end)
+                WAIT(3)
             end
             return
         end
         lastErr = "mirror " .. index .. ": compile failed (" .. tostring(cerr) .. ")"
-    elseif got then
-        lastErr = "mirror " .. index .. ": empty or short response"
+    elseif type(body) == "string" then
+        lastErr = "mirror " .. index .. ": short response (" .. #body .. ")"
     else
-        lastErr = "mirror " .. index .. ": " .. tostring(body)
+        lastErr = "mirror " .. index .. ": no answer"
     end
+    log(lastErr)
 end
 
-toast("Failed")
+paint("failed - check internet")
+log(lastErr)
