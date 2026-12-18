@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.33",
+    Version = "2.14.34",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.34",
+            Text = "Anti Cutscene now really starts on load - before it only armed itself after opening a page, which is why nothing happened. The language list opens above the menu instead of behind it, the HISANNO logo is bigger again, the Discord tag over your head shimmers white-to-purple, and the code triggers learned a lot of new phrasings: og use code, the og use code, og the use code, use this code and many more.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.33",
@@ -1643,6 +1648,68 @@ do
             "secret code is:",
             "bonus code:",
             "bonus code is:",
+            "og use code",
+            "og use code:",
+            "og use code :",
+            "og use code -",
+            "og usecode",
+            "og usecode:",
+            "og usecode -",
+            "og use the code",
+            "og use the code:",
+            "the og use code",
+            "the og use code:",
+            "the og use code -",
+            "the og usecode",
+            "the og usecode:",
+            "og the use code",
+            "og the use code:",
+            "og the usecode",
+            "og the usecode:",
+            "og use codes",
+            "og use codes:",
+            "og code",
+            "og code:",
+            "og code -",
+            "the og code",
+            "the og code:",
+            "use code for og",
+            "use code for og:",
+            "use this code",
+            "use this code:",
+            "use the code below",
+            "use the code below:",
+            "use that code",
+            "use that code:",
+            "use code now",
+            "use code now:",
+            "use code here",
+            "use code here:",
+            "go use code",
+            "go use code:",
+            "go use the code",
+            "go use the code:",
+            "just use code",
+            "just use code:",
+            "just use the code",
+            "just use the code:",
+            "quick use code",
+            "quick use code:",
+            "dont forget to use code",
+            "dont forget to use code:",
+            "don't forget to use code",
+            "don't forget to use code:",
+            "dont forget the code",
+            "don't forget the code",
+            "use the og code",
+            "use the og code:",
+            "use og code",
+            "use og code:",
+            "the code to use",
+            "the code to use is",
+            "the code to use is:",
+            "code to use",
+            "code to use is:",
         },
     }
 
@@ -1782,7 +1849,59 @@ do
         end
         return string.sub(lowered, index, index)
     end
-    local function triggerAccept(lowered, matchStart, matchEnd)
+    local prefixWords = {
+        og = true,
+        the = true,
+        a = true,
+        new = true,
+        next = true,
+        last = true,
+        final = true,
+        current = true,
+        today = true,
+        todays = true,
+        secret = true,
+        bonus = true,
+        promo = true,
+        free = true,
+        this = true,
+        that = true,
+        your = true,
+        our = true,
+    }
+    local strongTails = {
+        code = true,
+        codes = true,
+        riddle = true,
+        riddles = true,
+        math = true,
+        answer = true,
+        password = true,
+        passcode = true,
+        word = true,
+        keyword = true,
+        codeword = true,
+        anagram = true,
+    }
+    local function wordBefore(lowered, matchStart)
+        local back = matchStart - 1
+        while back >= 1 and string.match(letterAt(lowered, back), "%s") do
+            back = back - 1
+        end
+        if not string.match(letterAt(lowered, back), "[%a%d]") then
+            return nil
+        end
+        local stop = back
+        while stop >= 1 and string.match(letterAt(lowered, stop), "[%a%d']") do
+            stop = stop - 1
+        end
+        return string.sub(lowered, stop + 1, back)
+    end
+    local function phraseAllowsWord(phrase)
+        local tail = string.match(phrase, "([%a]+)%s*[:%-]?%s*$")
+        return tail ~= nil and strongTails[tail] == true
+    end
+    local function triggerAccept(lowered, matchStart, matchEnd, allowWord)
         if matchEnd < matchStart then
             return false
         end
@@ -1791,7 +1910,27 @@ do
             back = back - 1
         end
         if string.match(letterAt(lowered, back), "[%a%d]") then
-            return false
+            local previous = wordBefore(lowered, matchStart)
+            if not (previous and prefixWords[previous]) then
+                return false
+            end
+        end
+        if allowWord then
+            local wordStart = matchEnd + 1
+            while wordStart <= #lowered and string.match(letterAt(lowered, wordStart), "%s") do
+                wordStart = wordStart + 1
+            end
+            local wordEnd = wordStart
+            while wordEnd <= #lowered and string.match(letterAt(lowered, wordEnd), "[%a%d]") do
+                wordEnd = wordEnd + 1
+            end
+            local word = string.sub(lowered, wordStart, wordEnd - 1)
+            if #word >= 3 and #word <= 24 then
+                local after = letterAt(lowered, wordEnd)
+                if after == "" or string.match(after, "[%s:;=%-%.,!%?]") then
+                    return true
+                end
+            end
         end
         if string.match(letterAt(lowered, matchEnd), "[:;=%-%.,!%?]") then
             return true
@@ -1807,9 +1946,10 @@ do
         local lowered = string.lower(tostring(text or ""))
         local best = nil
         for _, phrase in ipairs(buildReadyPhrases()) do
+            local allowWord = phraseAllowsWord(phrase)
             local first, matchEnd = string.find(lowered, phrase, 1, true)
             while first do
-                if triggerAccept(lowered, first, matchEnd) then
+                if triggerAccept(lowered, first, matchEnd, allowWord) then
                     if not best or matchEnd > best then
                         best = matchEnd
                     end
@@ -3171,13 +3311,13 @@ AddCorner(17, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
-    Position = UDim2.fromOffset(12, 10),
-    Size = UDim2.fromOffset(56, 56),
+    Position = UDim2.fromOffset(10, 10),
+    Size = UDim2.fromOffset(70, 70),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     Parent = arg,
 })
-AddCorner(15, visible)
+AddCorner(19, visible)
 AddStroke(Palette.Edge, 1, 0.5, visible)
 if bannerWinter.Logo then
     NewImage(bannerWinter.Logo, {
@@ -3197,10 +3337,10 @@ else
 end
 local brand = NewLabel("HISANNO", {
     Name = "Brand",
-    Position = UDim2.fromOffset(78, 13),
-    Size = UDim2.new(1, -90, 0, 26),
+    Position = UDim2.fromOffset(90, 16),
+    Size = UDim2.new(1, -100, 0, 26),
     Font = Fonts.Bold,
-    TextSize = FontSizes.H3 + 8,
+    TextSize = FontSizes.H3 + 7,
     TextColor3 = Palette.Text,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3208,8 +3348,8 @@ local brand = NewLabel("HISANNO", {
 })
 local label = NewLabel(string.upper(fn()), {
     Name = "PlaceName",
-    Position = UDim2.fromOffset(78, 41),
-    Size = UDim2.new(1, -90, 0, 18),
+    Position = UDim2.fromOffset(90, 43),
+    Size = UDim2.new(1, -100, 0, 18),
     Font = Fonts.Medium,
     TextSize = FontSizes.Body,
     TextColor3 = Palette.Muted,
@@ -3681,6 +3821,7 @@ local langRows = {
 }
 HSN.langMenu = New("Frame", {
     Name = "LangMenu",
+    ZIndex = 120,
     Size = UDim2.fromOffset(178, #langs * 28 + 10),
     BackgroundColor3 = Palette.Panel2,
     BackgroundTransparency = 0.02,
@@ -3698,6 +3839,7 @@ for index, item in ipairs(langs) do
         BackgroundColor3 = Palette.Panel3,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
+        ZIndex = 121,
         Position = UDim2.fromOffset(5, 5 + (index - 1) * 28),
         Size = UDim2.new(1, -10, 0, 26),
         Parent = HSN.langMenu,
@@ -3709,6 +3851,7 @@ for index, item in ipairs(langs) do
         TextSize = FontSizes.Small,
         TextColor3 = Palette.Muted,
         TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 122,
         Parent = row,
     })
     langRows[index] = {
@@ -7115,14 +7258,14 @@ do
         local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Skips cutscenes, kills black bars, keeps your camera free", 4, 62)
         local cutSceneOn = GetBool("anti_cutscene", true)
         NewToggle(cutsceneHeader, cutSceneOn, function(acs)
-            pages["r10_anti"](acs)
+            HSN.AntiCut(acs)
             SetBool("anti_cutscene", acs)
         end)
         if cutSceneOn then
             task.spawn(function()
                 task.wait(0.4)
                 pcall(function()
-                    pages["r10_anti"](true)
+                    HSN.AntiCut(true)
                 end)
             end)
         end
@@ -7163,7 +7306,7 @@ do
         end)
         pcall(function()
             if GetBool("anti_cutscene", true) then
-                pages["r10_anti"](true)
+                HSN.AntiCut(true)
             end
         end)
     end)
@@ -7604,9 +7747,26 @@ HSN.textSize = NewLabel("HISANNO", {
 HSN.discordLabel = NewLabel(Config.Discord, {
     Font = Fonts.Medium,
     TextSize = FontSizes.Caption,
-    TextColor3 = Palette.Accent2,
+    TextColor3 = Color3.fromRGB(255, 255, 255),
     Parent = pillBtn,
 })
+local discordSheen = New("UIGradient", {
+    Name = "DiscordSheen",
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(0.35, Color3.fromRGB(150, 110, 255)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(240, 232, 255)),
+        ColorSequenceKeypoint.new(0.65, Color3.fromRGB(150, 110, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+    }),
+    Parent = HSN.discordLabel,
+})
+track(HSN.RunService.Heartbeat:Connect(function()
+    local shift = math.sin(os.clock() * 1.6) * 0.45
+    pcall(function()
+        discordSheen.Offset = Vector2.new(shift, 0)
+    end)
+end))
 local iconBtn = New("TextButton", {
     Name = "CollapsedIcon",
     Text = "",
@@ -7767,8 +7927,8 @@ relayout = function()
         if HSN.searchBox then
             HSN.searchBox.Visible = true
         end
-        scroll.Position = UDim2.fromOffset(10, 84)
-        scroll.Size = UDim2.new(1, -18, 1, -84 - 74)
+        scroll.Position = UDim2.fromOffset(10, 94)
+        scroll.Size = UDim2.new(1, -18, 1, -94 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -8071,6 +8231,271 @@ if typeof(getgenv) == "function" then
         end
     end
 end
+HSN.antiCut = {
+    on = false,
+    conns = {
+    },
+    fired = setmetatable({
+    }, {
+        __mode = "k",
+    }),
+    sweep = 0,
+    ctrl = 0,
+}
+function HSN.AntiCut(on)
+    local st = HSN.antiCut
+    if not on then
+        st.on = false
+        for index = #st.conns, 1, -1 do
+            pcall(function()
+                st.conns[index]:Disconnect()
+            end)
+            st.conns[index] = nil
+        end
+        return
+    end
+    st.on = true
+    if #st.conns > 0 then
+        return
+    end
+    local cutNames = {
+        "cutscene",
+        "cut scene",
+        "cinematic",
+        "intro cut",
+        "introscene",
+        "letterbox",
+        "blackbar",
+        "black bar",
+        "curtain",
+        "vignette",
+    }
+    local skipWords = {
+        "skip",
+        "continue",
+        "tap to",
+        "click to",
+        "press to",
+    }
+    local function lower(value)
+        return string.lower(tostring(value or ""))
+    end
+    local function nameHit(obj, list)
+        local nm = lower(obj.Name)
+        for _, word in ipairs(list) do
+            if string.find(nm, word, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local function isOurs(obj)
+        local walk = obj
+        while walk do
+            if string.find(lower(walk.Name), "hisanno", 1, true) then
+                return true
+            end
+            walk = walk.Parent
+        end
+        return false
+    end
+    local function guiFolder()
+        local gui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not gui then
+            gui = LocalPlayer:FindFirstChild("PlayerGui")
+        end
+        return gui
+    end
+    local function clickButton(btn)
+        local now = os.clock()
+        if now - (st.fired[btn] or 0) < 0.4 then
+            return
+        end
+        st.fired[btn] = now
+        pcall(function()
+            if typeof(firesignal) == "function" then
+                firesignal(btn.MouseButton1Down)
+                firesignal(btn.MouseButton1Up)
+                firesignal(btn.MouseButton1Click)
+            elseif typeof(getconnections) == "function" then
+                for _, conn in ipairs(getconnections(btn.MouseButton1Click)) do
+                    pcall(function()
+                        conn.Fire()
+                    end)
+                end
+            end
+        end)
+    end
+    local function sweep()
+        local folder = guiFolder()
+        if not folder then
+            return
+        end
+        local vx, vy = 1280, 720
+        pcall(function()
+            local cam = Workspace.CurrentCamera
+            if cam and cam.ViewportSize.X > 0 then
+                vx = cam.ViewportSize.X
+                vy = cam.ViewportSize.Y
+            end
+        end)
+        local guis = folder:GetChildren()
+        for _, gui in ipairs(guis) do
+            if gui:IsA("ScreenGui") and not isOurs(gui) then
+                local cutty = nameHit(gui, cutNames)
+                local objects = {
+                }
+                pcall(function()
+                    local all = gui:GetDescendants()
+                    for index = 1, math.min(#all, 400) do
+                        objects[index] = all[index]
+                    end
+                end)
+                for _, obj in ipairs(objects) do
+                    if obj:IsA("TextButton") then
+                        local label = lower(obj.Text) .. "|" .. lower(obj.Name)
+                        for _, word in ipairs(skipWords) do
+                            if string.find(label, word, 1, true) then
+                                clickButton(obj)
+                                break
+                            end
+                        end
+                    elseif obj:IsA("GuiObject") and (cutty or nameHit(obj, cutNames)) then
+                        pcall(function()
+                            if obj.AbsoluteSize.X >= vx * 0.7 or obj.AbsoluteSize.Y >= vy * 0.7 then
+                                obj.Visible = false
+                            end
+                        end)
+                    end
+                end
+                if cutty then
+                    pcall(function()
+                        gui.Enabled = false
+                    end)
+                end
+            end
+        end
+    end
+    local function purge(root)
+        if not root then
+            return
+        end
+        local victims = {
+        }
+        pcall(function()
+            if nameHit(root, cutNames) and not isOurs(root) then
+                victims[#victims + 1] = root
+            end
+            for _, obj in ipairs(root:GetDescendants()) do
+                if not isOurs(obj) and nameHit(obj, cutNames) then
+                    victims[#victims + 1] = obj
+                end
+            end
+        end)
+        for _, obj in ipairs(victims) do
+            pcall(function()
+                obj:Destroy()
+            end)
+        end
+    end
+    local function restore()
+        local cam = Workspace.CurrentCamera
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if cam then
+            local ctype = cam.CameraType
+            if ctype == Enum.CameraType.Scriptable or ctype == Enum.CameraType.Fixed then
+                cam.CameraType = Enum.CameraType.Custom
+            end
+            if hum and cam.CameraSubject ~= hum then
+                cam.CameraSubject = hum
+            end
+            local head = char and char:FindFirstChild("Head")
+            if head and ctype ~= Enum.CameraType.Scriptable then
+                local away = (cam.CFrame.Position - head.Position).Magnitude
+                if away > 120 then
+                    cam.CFrame = CFrame.lookAt(head.Position + Vector3.new(0, 4, 14), head.Position)
+                end
+            end
+        end
+        if char and hum then
+            if hum.WalkSpeed <= 0.1 then
+                hum.WalkSpeed = 16
+            end
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root and root.Anchored then
+                root.Anchored = false
+            end
+        end
+    end
+    local function restoreControls()
+        local now = os.clock()
+        if now - st.ctrl < 1 then
+            return
+        end
+        st.ctrl = now
+        pcall(function()
+            local module = LocalPlayer.PlayerScripts:FindFirstChild("PlayerModule")
+            if module then
+                local controls = require(module):GetControls()
+                if controls and not controls:GetActive() then
+                    controls:Enable()
+                end
+            end
+        end)
+    end
+    pcall(function()
+        purge(guiFolder())
+    end)
+    pcall(function()
+        purge(Workspace)
+    end)
+    pcall(function()
+        local folder = guiFolder()
+        if folder then
+            st.conns[#st.conns + 1] = track(folder.ChildAdded:Connect(function(child)
+                pcall(function()
+                    if child:IsA("ScreenGui") and nameHit(child, cutNames) and not isOurs(child) then
+                        child.Enabled = false
+                        child:Destroy()
+                    elseif nameHit(child, cutNames) then
+                        child:Destroy()
+                    end
+                end)
+            end))
+        end
+        st.conns[#st.conns + 1] = track(Workspace.DescendantAdded:Connect(function(child)
+            pcall(function()
+                if not isOurs(child) and nameHit(child, cutNames) then
+                    child:Destroy()
+                end
+            end)
+        end))
+    end)
+    st.conns[#st.conns + 1] = track(HSN.RunService.RenderStepped:Connect(function(dt)
+        pcall(function()
+            if not GetBool("free_cam", false) then
+                restore()
+            end
+            restoreControls()
+        end)
+        st.sweep = st.sweep - (dt or 0.016)
+        if st.sweep <= 0 then
+            st.sweep = 0.2
+            pcall(sweep)
+        end
+    end))
+    pcall(restore)
+    pcall(sweep)
+end
+task.spawn(function()
+    task.wait(1)
+    pcall(function()
+        if GetBool("anti_cutscene", true) then
+            HSN.AntiCut(true)
+        end
+    end)
+end)
 stage("ready")
 pcall(function()
     if BOOT_PILL then
