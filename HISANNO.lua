@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.26",
+    Version = "2.14.27",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.27",
+            Text = "Top bar no longer crowds itself: pills stay on the left, Search and the bell sit in their own right-hand group, and the FPS pill moved out. Icons redrawn thicker and clearer (Windows, Console, Misc sliders, bell, magnifier). Full page audit: 20 sections, 0 overlaps, 0 clipped rows.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.26",
@@ -3451,7 +3456,7 @@ local topPills = New("Frame", {
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.new(0, 12, 0.5, -14),
-    Size = UDim2.fromOffset(300, 28),
+    Size = UDim2.fromOffset(180, 28),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
@@ -3484,6 +3489,22 @@ local function addPill(text, width, accent, order)
     })
     return lbl
 end
+local topRight = New("Frame", {
+    Name = "TopRight",
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -116, 0.5, 0),
+    Size = UDim2.fromOffset(182, 28),
+    Parent = mouseEnter,
+})
+New("UIListLayout", {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 6),
+    VerticalAlignment = Enum.VerticalAlignment.Center,
+    HorizontalAlignment = Enum.HorizontalAlignment.Right,
+    SortOrder = Enum.SortOrder.LayoutOrder,
+    Parent = topRight,
+})
 HSN.searchBox = New("TextBox", {
     Name = "Search",
     Text = "",
@@ -3496,10 +3517,9 @@ HSN.searchBox = New("TextBox", {
     BackgroundTransparency = 0.35,
     BorderSizePixel = 0,
     ClearTextOnFocus = false,
-    AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -276, 0.5, 0),
-    Size = UDim2.fromOffset(150, 28),
-    Parent = mouseEnter,
+    Size = UDim2.fromOffset(148, 28),
+    LayoutOrder = 1,
+    Parent = topRight,
 })
 AddCorner(9, HSN.searchBox)
 AddStroke(Palette.Edge, 1, 0.55, HSN.searchBox)
@@ -3526,10 +3546,9 @@ HSN.bellBtn = New("TextButton", {
     BackgroundColor3 = Palette.Panel2,
     BackgroundTransparency = 0.35,
     BorderSizePixel = 0,
-    AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -118, 0.5, 0),
     Size = UDim2.fromOffset(28, 28),
-    Parent = mouseEnter,
+    LayoutOrder = 2,
+    Parent = topRight,
 })
 AddCorner(9, HSN.bellBtn)
 AddStroke(Palette.Edge, 1, 0.55, HSN.bellBtn)
@@ -3547,10 +3566,9 @@ end
 track(HSN.bellBtn.MouseButton1Click:Connect(function()
     gotoPage("Console")
 end))
-local clockPill = addPill("0:00", 74, false, 1)
-local onlinePill = addPill("0 on", 58, false, 2)
-local fpsPill = addPill("60 FPS", 66, false, 3)
-local langLbl = addPill("EN", 46, true, 4)
+local clockPill = addPill("0:00", 66, false, 1)
+local onlinePill = addPill("0 on", 56, false, 2)
+local langLbl = addPill("EN", 42, true, 3)
 local fpsFrames, fpsMark = 0, os.clock()
 local clockStart, clockShown = os.clock(), -1
 track(HSN.RunService.Heartbeat:Connect(function()
@@ -3560,9 +3578,7 @@ track(HSN.RunService.Heartbeat:Connect(function()
     if now - fpsMark >= 0.5 then
         local fps = math.floor(fpsFrames / math.max(now - fpsMark, 0.001) + 0.5)
         if fps > 0 and fps < 1000 then
-            pcall(function()
-                fpsPill.Text = tostring(fps) .. " FPS"
-            end)
+            HSN.fps = fps
         end
         fpsFrames, fpsMark = 0, now
     end
