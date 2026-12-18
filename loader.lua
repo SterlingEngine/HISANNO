@@ -6,8 +6,8 @@ local COMMIT = "4615fb1a1faf6e059065092edabc79af997cd513"
 local BRANCH = "arena/d3cb358e-hisanno"
 
 local sources = {
-  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua?v=21440",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
+  "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua?v=21440",
   "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua?v=21440",
   "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. BRANCH .. "/HISANNO.lua",
 }
@@ -88,6 +88,13 @@ local function card(text)
     label.Parent = box
     sg.Parent = parent
     made = sg
+    if getgenv then
+      getgenv().HISANNO_LOADER_TEXT = function(stage)
+        pcall(function()
+          label.Text = "HISANNO - " .. tostring(stage)
+        end)
+      end
+    end
   end)
   pcall(function()
     if getgenv and made then

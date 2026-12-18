@@ -7,10 +7,10 @@ local BRANCH = "arena/d3cb358e-hisanno"
 local TAG = "?v=21440"
 
 local SOURCES = {
-    "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua" .. TAG,
     "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
+    "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. COMMIT .. "/HISANNO.lua" .. TAG,
     "https://raw.githubusercontent.com/SterlingEngine/HISANNO/" .. BRANCH .. "/HISANNO.lua" .. TAG,
-    "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. BRANCH .. "/HISANNO.lua",
+    "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@" .. COMMIT .. "/HISANNO.lua",
 }
 
 local WAIT = (task and task.wait) or wait
@@ -89,6 +89,13 @@ local function card(text)
     label.Parent = box
     sg.Parent = parent
     made = sg
+    if getgenv then
+      getgenv().HISANNO_LOADER_TEXT = function(stage)
+        pcall(function()
+          label.Text = "HISANNO - " .. tostring(stage)
+        end)
+      end
+    end
   end)
   pcall(function()
     if getgenv and made then

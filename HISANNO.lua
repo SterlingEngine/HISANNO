@@ -48,6 +48,14 @@ local function stage(name)
         HSN.bootTimes = bootMarks
         bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
     end
+    pcall(function()
+        if typeof(getgenv) == "function" then
+            local paint = getgenv().HISANNO_LOADER_TEXT
+            if typeof(paint) == "function" then
+                paint(string.format("%s  %.1fs", name, os.clock() - bootStart))
+            end
+        end
+    end)
 end
 stage("start")
 task.spawn(function()
@@ -61,7 +69,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.40",
+    Version = "2.14.41",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -82,7 +90,6 @@ local Config = {
         Banner = "banner.png",
         Avatar = "avatar_v3.png",
         Mark = "h_mark.png",
-        PremiumBg = "premium_bg.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
@@ -97,6 +104,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.41",
+            Text = "Deep fix for the freeze. Before this build the menu downloaded up to 16 pictures from the internet while the screen was still starting - every download blocks the client, and on a phone that is exactly the 'Roblox is not responding' screen. Now the build makes ZERO network calls: it uses pictures already saved on the device, and the first run downloads them quietly afterwards, one by one, while the menu is already open (a slow one is skipped instead of locking anything). Downloads also go through a faster CDN first. The loading card now shows the current stage and seconds, so if it ever hangs the card tells you where.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.40",
@@ -595,7 +607,7 @@ local function New(className, props, children)
     end
     if HSN.allowBuildYield then
         buildCounter = buildCounter + 1
-        if buildCounter % 45 == 0 then
+        if buildCounter % 20 == 0 then
             task.wait()
         end
     end
@@ -871,41 +883,34 @@ local function httpGet(arg)
         return nil
     end
     local str = "HISANNO/" .. arg
-    local cached = nil
+    local hasDisk = false
     pcall(function()
-        if isfile(str) then
-            cached = getcustomasset(str)
-        end
+        hasDisk = isfile(str)
     end)
-    if typeof(cached) == "string" and cached ~= "" then
-        return cached
+    if hasDisk then
+        local ok, cached = pcall(getcustomasset, str)
+        if ok and typeof(cached) == "string" and cached ~= "" then
+            return cached
+        end
     end
     if netFails >= 1 then
         return nil
     end
-    local body, done = nil, false
-    task.spawn(function()
-        for key, baseUrl in ipairs(Config.GithubRawBases) do
-            local ok, err = pcall(function()
-                return game:HttpGet(baseUrl .. arg)
-            end)
-            if ok and typeof(err) == "string" and #err > 512 then
-                local b1, b2 = string.byte(err, 1), string.byte(err, 2)
-                local isPng = b1 == 137 and b2 == 80
-                local isJpeg = b1 == 255 and b2 == 216
-                local isWebp = string.sub(err, 1, 4) == "RIFF"
-                if isPng or isJpeg or isWebp then
-                    body = err
-                    break
-                end
+    local body = nil
+    for _, baseUrl in ipairs(Config.GithubRawBases) do
+        local ok, res = pcall(function()
+            return game:HttpGet(baseUrl .. arg)
+        end)
+        if ok and typeof(res) == "string" and #res > 512 then
+            local b1, b2 = string.byte(res, 1), string.byte(res, 2)
+            local isPng = b1 == 137 and b2 == 80
+            local isJpeg = b1 == 255 and b2 == 216
+            local isWebp = string.sub(res, 1, 4) == "RIFF"
+            if isPng or isJpeg or isWebp then
+                body = res
+                break
             end
         end
-        done = true
-    end)
-    local waited = 0
-    while not done and waited < 0.9 do
-        task.wait(0.1)
-        waited = waited + 0.1
     end
     if not body then
         netFails = netFails + 1
@@ -923,35 +928,47 @@ local function httpGet(arg)
     if not saved then
         return nil
     end
-    local asset = nil
-    pcall(function()
-        asset = getcustomasset(str)
-    end)
-    if typeof(asset) == "string" and asset ~= "" then
+    local ok2, asset = pcall(getcustomasset, str)
+    if ok2 and typeof(asset) == "string" and asset ~= "" then
         return asset
     end
     return nil
 end
 local imageCache = {
 }
+-- Build time never downloads: a slow HttpGet here locks the whole client, which is
+-- exactly what made Roblox stop responding. Cached files are used, everything else
+-- gets a "hsn://<file>" placeholder and is filled in later, one picture at a time.
 local function resolveImage(arg, isAssetId)
-    if arg and imageCache[arg] ~= nil then
-        return imageCache[arg] or nil
+    if IsAssetId(isAssetId) then
+        return isAssetId
+    end
+    if not arg then
+        return nil
+    end
+    HSN.imgWait = HSN.imgWait or {
+    }
+    if string.sub(arg, 1, 6) == "hsn://" then
+        arg = string.sub(arg, 7)
+    end
+    local hit = imageCache[arg]
+    if hit then
+        return hit
     end
     local resolved = nil
-    if Config.ImageSource == "github" and arg then
-        local result = httpGet(arg)
-        if result then
-            resolved = result
-        end
+    if typeof(getcustomasset) == "function" and typeof(isfile) == "function" then
+        pcall(function()
+            if isfile("HISANNO/" .. arg) then
+                resolved = getcustomasset("HISANNO/" .. arg)
+            end
+        end)
     end
-    if IsAssetId(isAssetId) then
-        resolved = isAssetId
+    if typeof(resolved) == "string" and resolved ~= "" then
+        imageCache[arg] = resolved
+        return resolved
     end
-    if arg then
-        imageCache[arg] = resolved or false
-    end
-    return resolved
+    HSN.imgWait[arg] = true
+    return "hsn://" .. arg
 end
 tween = resolveImage
 local bannerWinter = {
@@ -1069,33 +1086,77 @@ local function y()
     local result = x()
     return Vector2.new(result.X, result.Y - 36)
 end
-local preloadFiles = {
-    Config.ImageFiles.Logo,
-    Config.ImageFiles.Banner,
-    Config.ImageFiles.Avatar,
-    Config.ImageFiles.Mark,
-    "menu_bg.jpg",
-    "icon_search.png",
-    "icon_clock.png",
-    "icon_globe.png",
-    "icon_discord.png",
-}
-task.spawn(function()
-    local done = {
-    }
-    for _, file in ipairs(preloadFiles) do
-        if file and not done[file] then
-            done[file] = true
-            pcall(httpGet, file)
-            task.wait(0.03)
+-- pictures are loaded after the menu is on screen (see fillImages below)
+local function fillImages()
+    local changed = 0
+    pcall(function()
+        for _, obj in ipairs(absoluteSize:GetDescendants()) do
+            local okType, isImg = pcall(function()
+                return obj:IsA("ImageLabel") or obj:IsA("ImageButton")
+            end)
+            if okType and isImg then
+                local img = obj.Image
+                if typeof(img) == "string" and string.sub(img, 1, 6) == "hsn://" then
+                    local file = string.sub(img, 7)
+                    local src = resolveImage(file, nil)
+                    if typeof(src) == "string" and string.sub(src, 1, 6) ~= "hsn://" then
+                        obj.Image = src
+                        changed = changed + 1
+                    end
+                end
+            end
         end
+    end)
+    return changed
+end
+HSN.fillImages = fillImages
+HSN.imgTried = {
+}
+HSN.fetchPending = function()
+    if HSN.fetching then
+        return
     end
-    HSN.preloadDone = true
-end)
-local preloadTicks = 0
-while not HSN.preloadDone and preloadTicks < 40 do
-    task.wait(0.05)
-    preloadTicks = preloadTicks + 1
+    HSN.fetching = true
+    task.spawn(function()
+        local guard = 0
+        while guard < 60 do
+            guard = guard + 1
+            local batch = {
+            }
+            for file in pairs(HSN.imgWait or {
+            }) do
+                if not HSN.imgTried[file] then
+                    batch[#batch + 1] = file
+                end
+            end
+            if #batch == 0 then
+                break
+            end
+            table.sort(batch)
+            local stop = false
+            for _, file in ipairs(batch) do
+                HSN.imgTried[file] = true
+                if netFails >= 1 then
+                    stop = true
+                    break
+                end
+                local began = os.clock()
+                pcall(httpGet, file)
+                local spent = os.clock() - began
+                pcall(fillImages)
+                task.wait(0.03)
+                if spent > 2.5 then
+                    stop = true
+                    break
+                end
+            end
+            if stop then
+                break
+            end
+        end
+        pcall(fillImages)
+        HSN.fetching = false
+    end)
 end
 stage("gui")
 HSN.allowBuildYield = true
@@ -7357,6 +7418,11 @@ local function buildPage(val)
             end
         end
     end
+    pcall(function()
+        if HSN.fetchPending then
+            HSN.fetchPending()
+        end
+    end)
     return HSN.home[val]
 end
 HSN.buildPage = buildPage
@@ -8180,45 +8246,10 @@ task.spawn(function()
         end
     end)
 end)
+-- Pictures are fetched only now, when the menu is already drawn and usable.
 task.spawn(function()
-    task.wait(1)
-    local late = {
-        "icon_home.png",
-        "icon_shield.png",
-        "icon_layers.png",
-        "icon_windows.png",
-        "icon_server.png",
-        "icon_console.png",
-        "icon_gear.png",
-        "banner_admin.jpg",
-        "banner_server.jpg",
-        "banner_ai.jpg",
-        "banner_settings.jpg",
-        "banner_frost.jpg",
-    }
-    for _, file in ipairs(late) do
-        pcall(httpGet, file)
-        task.wait(0.12)
-    end
-    pcall(function()
-        for _, slot in ipairs(HSN.navIconSlots or {
-        }) do
-            local src = resolveImage(slot.File, nil)
-            if src then
-                slot.Label.Image = src
-            end
-        end
-    end)
-    pcall(function()
-        for _, bannerImg in ipairs(HSN.sectionBanners) do
-            local name = HSN.secBnName[bannerImg]
-            local src = name and secBnPick(name, ThemeName)
-            if src then
-                bannerImg.Image = src
-                HSN.sectionBannerBase[bannerImg] = src
-            end
-        end
-    end)
+    task.wait(0.8)
+    pcall(HSN.fetchPending)
 end)
 stage("ready")
 pcall(function()
