@@ -1,20 +1,6 @@
--- Black box recorder: every stage is written to HISANNO/boot_log.txt on the device,
--- so even a totally frozen screen tells us where it stopped.
-BOOTLOG = function(text)
-    pcall(function()
-        if typeof(writefile) ~= "function" then
-            return
-        end
-        if typeof(isfolder) == "function" and typeof(makefolder) == "function" and not isfolder("HISANNO") then
-            makefolder("HISANNO")
-        end
-        writefile("HISANNO/boot_log.txt", tostring(text))
-    end)
-end
-BOOTLOG("chunk started")
 HSN = {}
 print("HISANNO | loading...")
-BOOTLOG("header reached")
+
 
 -- 1. progress card first, before anything that can block
 -- Our own progress card. It does not depend on the loader environment, so it always
@@ -128,7 +114,6 @@ local function stage(name)
         HSN.bootTimes = bootMarks
         bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
     end
-    BOOTLOG(string.format("%s  %.2fs", name, os.clock() - bootStart))
     HSN.bootPaint(string.format("%s  %.1fs", name, os.clock() - bootStart))
     pcall(function()
         if typeof(getgenv) == "function" then
@@ -203,8 +188,9 @@ task.spawn(function()
         toast("Boot failed - the menu never appeared (stage: " .. now .. ")")
     end
 end)
+stage("config")
 local Config = {
-    Version = "2.14.44",
+    Version = "2.14.45",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -239,6 +225,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.45",
+            Text = "Startup stripped to the bone: the script no longer writes files, touches CoreGui/StarterGui, or reads pictures from disk while building - those were the last calls that could block a phone, and file writing was literally the first thing the script did. The window now becomes visible as soon as the shell exists ('shell' stage), so the menu shows up early instead of appearing only at the very end, and every stage between here and the end is stamped on the card (services / config / settings / gui / screen / shell / nav / footer / home / build / open).",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.44",
@@ -593,6 +584,7 @@ local function GetBool(arg, value)
     end
     return val == "true" or val == "1"
 end
+stage("settings")
 LoadSettings()
 local function SaveSettings()
     if typeof(writefile) ~= "function" then
@@ -1105,18 +1097,6 @@ local function resolveImage(arg, isAssetId)
     if hit then
         return hit
     end
-    local resolved = nil
-    if typeof(getcustomasset) == "function" and typeof(isfile) == "function" then
-        pcall(function()
-            if isfile("HISANNO/" .. arg) then
-                resolved = getcustomasset("HISANNO/" .. arg)
-            end
-        end)
-    end
-    if typeof(resolved) == "string" and resolved ~= "" then
-        imageCache[arg] = resolved
-        return resolved
-    end
     HSN.imgWait[arg] = true
     return "hsn://" .. arg
 end
@@ -1288,18 +1268,32 @@ HSN.fetchPending = function()
             local stop = false
             for _, file in ipairs(batch) do
                 HSN.imgTried[file] = true
-                if netFails >= 1 then
-                    stop = true
-                    break
-                end
-                local began = os.clock()
-                pcall(httpGet, file)
-                local spent = os.clock() - began
-                pcall(fillImages)
-                task.wait(0.25)
-                if spent > 2.5 then
-                    stop = true
-                    break
+                local onDisk = false
+                pcall(function()
+                    if typeof(getcustomasset) == "function" and typeof(isfile) == "function" and isfile("HISANNO/" .. file) then
+                        local src = getcustomasset("HISANNO/" .. file)
+                        if typeof(src) == "string" and src ~= "" then
+                            imageCache[file] = src
+                            onDisk = true
+                        end
+                    end
+                end)
+                if onDisk then
+                    pcall(fillImages)
+                else
+                    if netFails >= 1 then
+                        stop = true
+                        break
+                    end
+                    local began = os.clock()
+                    pcall(httpGet, file)
+                    local spent = os.clock() - began
+                    pcall(fillImages)
+                    task.wait(0.25)
+                    if spent > 2.5 then
+                        stop = true
+                        break
+                    end
                 end
             end
             if stop then
@@ -1310,6 +1304,7 @@ HSN.fetchPending = function()
         HSN.fetching = false
     end)
 end
+stage("services")
 stage("gui")
 HSN.allowBuildYield = true
 HSN.playerGui = waitForChild()
@@ -3563,6 +3558,10 @@ local scale = New("UIScale", {
     Scale = 1,
     Parent = frame,
 })
+stage("shell")
+pcall(function()
+    frame.Visible = true
+end)
 local uiScale = 1
 local arg = New("Frame", {
     Name = "Sidebar",
@@ -3783,6 +3782,7 @@ for key, val in ipairs(tbl) do
         gotoPage(val)
     end))
 end
+stage("nav")
 local card = NewCard({
     Name = "Footer",
     Position = UDim2.new(0, 12, 1, -64),
@@ -3943,6 +3943,7 @@ New("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder,
     Parent = topRight,
 })
+stage("footer")
 HSN.searchBox = New("TextBox", {
     Name = "Search",
     Text = "",
@@ -4510,6 +4511,7 @@ for key, val in ipairs(Config.Features) do
         Text = label,
     }
 end
+stage("home")
 local heroDiscBtn = New("TextButton", {
     Name = "HeroDiscord",
     Text = "",
