@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.24",
+    Version = "2.14.25",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.25",
+            Text = "Main menu rebuilt from the Sena Exclusive screenshot: brand block with logo tile, tall nav items with a white marker, a top bar with clock/players/EN pills, a working Search field and a bell that opens the log, big rounded function cards with a 16px title and a grey description, and a footer with your nickname and version tag.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.24",
@@ -721,8 +726,8 @@ local function NewToggle(parent, defaultOn, callback, options)
         Text = "",
         AutoButtonColor = false,
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -44, 0.5, 0),
-        Size = UDim2.fromOffset(22, 22),
+        Position = UDim2.new(1, -20, 0.5, 0),
+        Size = UDim2.fromOffset(26, 26),
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BackgroundTransparency = flag and 0 or 1,
         BorderSizePixel = 0,
@@ -732,14 +737,14 @@ local function NewToggle(parent, defaultOn, callback, options)
     }) do
         btn[key] = val
     end
-    AddCorner(6, btn)
-    local stroke = AddStroke(Palette.Dim, 1, flag and 0 or 0.5, btn)
+    AddCorner(8, btn)
+    local stroke = AddStroke(Palette.Dim, 1.4, flag and 0 or 0.5, btn)
     local check1 = New("Frame", {
         Name = "CheckA",
         BackgroundColor3 = Palette.BG,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(6, 11),
-        Size = UDim2.fromOffset(5, 2),
+        Position = UDim2.fromOffset(7, 13),
+        Size = UDim2.fromOffset(6, 3),
         Rotation = 45,
         BackgroundTransparency = flag and 0 or 1,
         Parent = btn,
@@ -749,8 +754,8 @@ local function NewToggle(parent, defaultOn, callback, options)
         Name = "CheckB",
         BackgroundColor3 = Palette.BG,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(9, 9),
-        Size = UDim2.fromOffset(9, 2),
+        Position = UDim2.fromOffset(11, 11),
+        Size = UDim2.fromOffset(11, 3),
         Rotation = -45,
         BackgroundTransparency = flag and 0 or 1,
         Parent = btn,
@@ -3055,6 +3060,7 @@ local frame = New("Frame", {
     Position = UDim2.fromScale(0.5, 0.5),
     Size = UDim2.fromOffset(LayoutWide.W, LayoutWide.H),
     BackgroundColor3 = Palette.BG,
+    BackgroundTransparency = 0.12,
     BorderSizePixel = 0,
     ClipsDescendants = true,
     Visible = false,
@@ -3078,34 +3084,50 @@ AddCorner(14, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
-    AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 8),
-    Size = UDim2.fromOffset(178, 68),
-    BackgroundTransparency = 1,
+    Position = UDim2.fromOffset(12, 12),
+    Size = UDim2.fromOffset(44, 44),
+    BackgroundColor3 = Palette.Panel3,
+    BorderSizePixel = 0,
     Parent = arg,
 })
+AddCorner(12, visible)
+AddStroke(Palette.Edge, 1, 0.5, visible)
 if bannerWinter.Logo then
     NewImage(bannerWinter.Logo, {
-        Size = UDim2.fromScale(1, 1),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromScale(0.78, 0.78),
         Parent = visible,
     })
 else
-    NewLabel("HISANNO", {
+    NewLabel("H", {
         Size = UDim2.fromScale(1, 1),
         Font = Fonts.Black,
-        TextSize = FontSizes.Mega,
+        TextSize = FontSizes.H1,
         TextXAlignment = Enum.TextXAlignment.Center,
         Parent = visible,
     })
 end
+local brand = NewLabel("HISANNO", {
+    Name = "Brand",
+    Position = UDim2.fromOffset(66, 16),
+    Size = UDim2.new(1, -78, 0, 20),
+    Font = Fonts.Bold,
+    TextSize = FontSizes.H3 + 2,
+    TextColor3 = Palette.Text,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = arg,
+})
 local label = NewLabel(string.upper(fn()), {
     Name = "PlaceName",
-    Position = UDim2.new(0, 10, 0, 82),
-    Size = UDim2.new(1, -20, 0, 18),
-    Font = Fonts.Bold,
-    TextSize = FontSizes.H3,
+    Position = UDim2.fromOffset(66, 36),
+    Size = UDim2.new(1, -78, 0, 16),
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Caption,
     TextColor3 = Palette.Muted,
-    TextXAlignment = Enum.TextXAlignment.Center,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
     Parent = arg,
 })
 local scroll = New("ScrollingFrame", {
@@ -3158,8 +3180,8 @@ end
 local function navCaption(caption, order)
     NewLabel(string.upper(caption), {
         Name = "Caption",
-        Position = UDim2.new(0, 14, 0, 0),
-        Size = UDim2.new(1, -20, 0, 12),
+        Position = UDim2.new(0, 16, 0, 0),
+        Size = UDim2.new(1, -20, 0, 14),
         Font = Fonts.Medium,
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
@@ -3183,7 +3205,7 @@ for key, val in ipairs(tbl) do
         BackgroundColor3 = Palette.Panel2,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, -10, 0, 32),
+        Size = UDim2.new(1, -8, 0, 40),
         LayoutOrder = key,
         Parent = scroll,
     })
@@ -3194,7 +3216,7 @@ for key, val in ipairs(tbl) do
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 0, 0.5, 0),
-        Size = UDim2.fromOffset(3, 14),
+        Size = UDim2.fromOffset(3, 18),
         BackgroundTransparency = 1,
         Parent = btn,
     })
@@ -3222,13 +3244,13 @@ for key, val in ipairs(tbl) do
     local labelX = 14
     if result then
         icon = NewImage(result, {
-            Size = UDim2.fromOffset(16, 16),
-            Position = UDim2.new(0, 12, 0.5, -8),
+            Size = UDim2.fromOffset(17, 17),
+            Position = UDim2.new(0, 14, 0.5, -8),
             ImageColor3 = Color3.fromRGB(214, 216, 226),
             ImageTransparency = 0,
             Parent = btn,
         })
-        labelX = 36
+        labelX = 40
     else
         icon = NewLabel("", {
             Size = UDim2.fromOffset(0, 0),
@@ -3240,7 +3262,7 @@ for key, val in ipairs(tbl) do
         Position = UDim2.new(0, labelX, 0, 0),
         Size = UDim2.new(1, -labelX - 10, 1, 0),
         Font = Fonts.Medium,
-        TextSize = FontSizes.Small,
+        TextSize = FontSizes.Body,
         Parent = btn,
     })
     local parent = nil
@@ -3326,27 +3348,53 @@ local card = NewCard({
     BackgroundColor3 = Palette.Panel2,
     Parent = arg,
 }, 12)
+local footAvatar = New("Frame", {
+    Name = "Avatar",
+    Position = UDim2.fromOffset(10, 9),
+    Size = UDim2.fromOffset(36, 36),
+    BackgroundColor3 = Palette.Panel3,
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    Parent = card,
+})
+AddCorner(999, footAvatar)
 if bannerWinter.Mark then
     NewImage(bannerWinter.Mark, {
-        Position = UDim2.fromOffset(10, 9),
-        Size = UDim2.fromOffset(36, 36),
-        Parent = card,
+        Size = UDim2.fromScale(1, 1),
+        Parent = footAvatar,
+    })
+else
+    NewLabel("H", {
+        Size = UDim2.fromScale(1, 1),
+        Font = Fonts.Black,
+        TextSize = FontSizes.H3,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = footAvatar,
     })
 end
-NewLabel("HISANNO", {
-    Position = UDim2.fromOffset(54, 9),
-    Size = UDim2.new(1, -62, 0, 18),
+NewLabel(LocalPlayer and (LocalPlayer.DisplayName or LocalPlayer.Name) or "Player", {
+    Name = "Nick",
+    Position = UDim2.fromOffset(54, 8),
+    Size = UDim2.new(1, -62, 0, 17),
     Font = Fonts.Bold,
-    TextSize = FontSizes.H3,
+    TextSize = FontSizes.Body,
+    TextTruncate = Enum.TextTruncate.AtEnd,
     Parent = card,
 })
-NewLabel("Version " .. Config.Version, {
-    Position = UDim2.fromOffset(54, 28),
-    Size = UDim2.new(1, -62, 0, 15),
-    TextSize = FontSizes.Caption,
-    TextColor3 = Palette.Dim,
+local tag = NewLabel("v" .. Config.Version, {
+    Name = "Tag",
+    Position = UDim2.fromOffset(54, 27),
+    Size = UDim2.fromOffset(62, 16),
+    Font = Fonts.Bold,
+    TextSize = FontSizes.Badge,
+    TextColor3 = Color3.fromRGB(24, 20, 8),
+    BackgroundColor3 = Color3.fromRGB(240, 200, 90),
+    BackgroundTransparency = 0.05,
+    TextXAlignment = Enum.TextXAlignment.Center,
+    BorderSizePixel = 0,
     Parent = card,
 })
+AddCorner(6, tag)
 local mouseEnter = New("Frame", {
     Name = "TopBar",
     BackgroundColor3 = Palette.Panel,
@@ -3359,7 +3407,8 @@ AddStroke(Palette.Edge, 1, 0.5, mouseEnter)
 local text = NewLabel("Home", {
     Name = "Title",
     Position = UDim2.new(0, 16, 0, 0),
-    Size = UDim2.new(0, 300, 1, 0),
+    Size = UDim2.new(0, 0, 1, 0),
+    Visible = false,
     Font = Fonts.Bold,
     TextSize = FontSizes.H1,
     Parent = mouseEnter,
@@ -3376,16 +3425,16 @@ HSN.dragHint = NewLabel("", {
 local topPills = New("Frame", {
     Name = "Pills",
     BackgroundTransparency = 1,
-    AnchorPoint = Vector2.new(1, 0),
-    Position = UDim2.new(1, -112, 0.5, -14),
-    Size = UDim2.fromOffset(210, 28),
+    AnchorPoint = Vector2.new(0, 0),
+    Position = UDim2.new(0, 12, 0.5, -14),
+    Size = UDim2.fromOffset(300, 28),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
     FillDirection = Enum.FillDirection.Horizontal,
     Padding = UDim.new(0, 6),
     VerticalAlignment = Enum.VerticalAlignment.Center,
-    HorizontalAlignment = Enum.HorizontalAlignment.Right,
+    HorizontalAlignment = Enum.HorizontalAlignment.Left,
     SortOrder = Enum.SortOrder.LayoutOrder,
     Parent = topPills,
 })
@@ -3411,10 +3460,73 @@ local function addPill(text, width, accent, order)
     })
     return lbl
 end
-local clockPill = addPill("0:00", 56, false, 1)
-local onlinePill = addPill("0 on", 54, false, 2)
-local fpsPill = addPill("60 FPS", 62, false, 3)
-local langLbl = addPill("EN", 36, true, 4)
+HSN.searchBox = New("TextBox", {
+    Name = "Search",
+    Text = "",
+    PlaceholderText = "Search",
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Caption,
+    TextColor3 = Palette.Text,
+    PlaceholderColor3 = Palette.Dim,
+    BackgroundColor3 = Palette.Panel2,
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    ClearTextOnFocus = false,
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -276, 0.5, 0),
+    Size = UDim2.fromOffset(150, 28),
+    Parent = mouseEnter,
+})
+AddCorner(9, HSN.searchBox)
+AddStroke(Palette.Edge, 1, 0.55, HSN.searchBox)
+local searchIcon = resolveImage("icon_search.png", nil)
+if searchIcon then
+    NewImage(searchIcon, {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(9, 8),
+        Size = UDim2.fromOffset(12, 12),
+        ImageColor3 = Palette.Dim,
+        Parent = HSN.searchBox,
+    })
+end
+track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    HSN.searchQuery = HSN.searchBox.Text
+    if HSN.applySearch then
+        pcall(HSN.applySearch, HSN.searchQuery)
+    end
+end))
+HSN.bellBtn = New("TextButton", {
+    Name = "Bell",
+    Text = "",
+    AutoButtonColor = false,
+    BackgroundColor3 = Palette.Panel2,
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -118, 0.5, 0),
+    Size = UDim2.fromOffset(28, 28),
+    Parent = mouseEnter,
+})
+AddCorner(9, HSN.bellBtn)
+AddStroke(Palette.Edge, 1, 0.55, HSN.bellBtn)
+local bellIcon = resolveImage("icon_bell.png", nil)
+if bellIcon then
+    NewImage(bellIcon, {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(14, 14),
+        ImageColor3 = Palette.Muted,
+        Parent = HSN.bellBtn,
+    })
+end
+track(HSN.bellBtn.MouseButton1Click:Connect(function()
+    gotoPage("Console")
+end))
+local clockPill = addPill("0:00", 74, false, 1)
+local onlinePill = addPill("0 on", 58, false, 2)
+local fpsPill = addPill("60 FPS", 66, false, 3)
+local langLbl = addPill("EN", 46, true, 4)
 local fpsFrames, fpsMark = 0, os.clock()
 local clockStart, clockShown = os.clock(), -1
 track(HSN.RunService.Heartbeat:Connect(function()
@@ -3998,12 +4110,27 @@ local function addSection(arg, text, subtitle, order, new)
         Name = "Header",
         BackgroundTransparency = 1,
         Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.new(1, 0, 0, 38),
+        Size = UDim2.new(1, 0, 0, 42),
         Parent = card,
     })
+    local rowsBox = New("Frame", {
+        Name = "Rows",
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(10, 42),
+        Size = UDim2.new(1, -20, 0, 0),
+        Parent = card,
+    })
+    New("UIListLayout", {
+        Padding = UDim.new(0, 8),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Parent = rowsBox,
+    })
+    HSN.rowsBox = HSN.rowsBox or {
+    }
+    HSN.rowsBox[card] = rowsBox
     NewLabel(text, {
-        Position = UDim2.fromOffset(14, 9),
-        Size = UDim2.new(1, -34, 0, 18),
+        Position = UDim2.fromOffset(14, 7),
+        Size = UDim2.new(1, -34, 0, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -4012,8 +4139,8 @@ local function addSection(arg, text, subtitle, order, new)
     card.ClipsDescendants = true
     local fullHeight = new
     NewLabel(subtitle or "", {
-        Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -34, 0, 13),
+        Position = UDim2.fromOffset(14, 27),
+        Size = UDim2.new(1, -34, 0, 14),
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -4024,31 +4151,35 @@ local function addSection(arg, text, subtitle, order, new)
         BackgroundColor3 = Palette.Edge,
         BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
-        Position = UDim2.new(0, 12, 0, 37),
+        Position = UDim2.new(0, 12, 0, 41),
         Size = UDim2.new(1, -24, 0, 1),
         Parent = frame,
     })
     return card, frame
 end
 local function addRow(arg, fromOffset, text, newLabel, reserve)
+    local box = HSN.rowsBox and HSN.rowsBox[arg] or arg
     local frame = New("Frame", {
         Name = "Row",
         BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 0.35,
+        BackgroundTransparency = 0.25,
         BorderSizePixel = 0,
-        Position = UDim2.fromOffset(12, fromOffset),
-        Size = UDim2.new(1, -24, 0, 32),
-        Parent = arg,
+        Size = UDim2.new(1, 0, 0, 46),
+        LayoutOrder = #box:GetChildren() + 1,
+        Parent = box,
     })
-    AddCorner(8, frame)
+    AddCorner(10, frame)
     HSN.rowFrames = HSN.rowFrames or {
     }
     HSN.rowFrames[frame] = true
+    HSN.rowTitle = HSN.rowTitle or {
+    }
+    HSN.rowTitle[frame] = string.lower(tostring(text or ""))
     frame.Active = true
     track(frame.MouseEnter:Connect(function()
         PlayTween(frame, TweenFast, {
             BackgroundColor3 = Palette.Panel3,
-            BackgroundTransparency = 0.15,
+            BackgroundTransparency = 0.05,
         })
     end))
     track(frame.MouseLeave:Connect(function()
@@ -4073,19 +4204,19 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
         switch.Set(not switch.Get())
     end))
     NewLabel(text, {
-        Position = UDim2.fromOffset(10, newLabel and 3 or 0),
-        Size = UDim2.new(1, -reserve - 20, 0, newLabel and 14 or 32),
+        Position = UDim2.fromOffset(14, newLabel and 6 or 0),
+        Size = UDim2.new(1, -reserve - 24, 0, newLabel and 18 or 46),
         Font = Fonts.Bold,
-        TextSize = newLabel and FontSizes.Body or FontSizes.Body,
+        TextSize = FontSizes.Body,
         TextColor3 = Palette.Text,
         Parent = frame,
     })
     if newLabel then
         NewLabel(newLabel, {
-            Position = UDim2.fromOffset(10, 17),
-            Size = UDim2.new(1, -reserve - 20, 0, 12),
-            TextSize = FontSizes.Badge,
-            TextColor3 = Palette.Dim,
+            Position = UDim2.fromOffset(14, 26),
+            Size = UDim2.new(1, -reserve - 24, 0, 14),
+            TextSize = FontSizes.Caption,
+            TextColor3 = Palette.Muted,
             TextTruncate = Enum.TextTruncate.AtEnd,
             Parent = frame,
         })
@@ -6862,6 +6993,73 @@ pages["Server"] = function(srvFrame)
         end
     end)
 end
+local function layoutSections(root)
+    pcall(function()
+        for _, card in ipairs(root:GetDescendants()) do
+            if card:IsA("Frame") then
+                local header = card:FindFirstChild("Header")
+                local box = card:FindFirstChild("Rows")
+                if header and box then
+                    local rows = 0
+                    for _, child in ipairs(box:GetChildren()) do
+                        if child:IsA("GuiObject") and child.Visible then
+                            rows = rows + 1
+                        end
+                    end
+                    local rowsH = 0
+                    if rows > 0 then
+                        rowsH = rows * 46 + (rows - 1) * 8
+                    end
+                    box.Size = UDim2.new(1, -20, 0, rowsH)
+                    local cursor = 42 + rowsH
+                    for _, child in ipairs(card:GetChildren()) do
+                        if child ~= header and child ~= box and child:IsA("GuiObject") and child.Visible then
+                            cursor = cursor + 10
+                            child.Position = UDim2.fromOffset(14, cursor)
+                            local h = child.Size.Y.Offset
+                            if h <= 0 then
+                                h = 16
+                            end
+                            cursor = cursor + h
+                        end
+                    end
+                    card.Size = UDim2.new(1, -8, 0, cursor + 12)
+                end
+            end
+        end
+    end)
+end
+HSN.applySearch = function(query)
+    local page = HSN.home[pageName]
+    if not page then
+        return
+    end
+    local q = string.lower(tostring(query or ""))
+    for frame, title in pairs(HSN.rowTitle or {}) do
+        if frame.Parent and frame:IsDescendantOf(page) then
+            local match = q == "" or string.find(title, q, 1, true) ~= nil
+            frame.Visible = match
+        end
+    end
+    layoutSections(page)
+    for _, node in ipairs(page:GetDescendants()) do
+        if node.ClassName == "ScrollingFrame" then
+            local total, counted = 0, 0
+            for _, child in ipairs(node:GetChildren()) do
+                if child:IsA("GuiObject") and child.Visible and child.Size.Y.Offset > 0 then
+                    total = total + child.Size.Y.Offset
+                    counted = counted + 1
+                end
+            end
+            if counted > 0 then
+                pcall(function()
+                    node.CanvasSize = UDim2.fromOffset(0, total + 8 * (counted - 1))
+                    node.CanvasPosition = Vector2.new(0, 0)
+                end)
+            end
+        end
+    end
+end
 PAGE_ERRORS = {
 }
 local function normalizeScrolls(page)
@@ -6903,6 +7101,7 @@ for key, val in ipairs(tbl) do
             local page = pages[val]
             if page then
                 page(result)
+                layoutSections(result)
                 normalizeScrolls(result)
             end
         end)
@@ -7147,6 +7346,10 @@ relayout = function()
         label.Visible = false
         card.Visible = false
         HSN.dragHint.Visible = false
+        if HSN.searchBox then
+            HSN.searchBox.Visible = false
+            HSN.bellBtn.Visible = false
+        end
         scroll.Position = UDim2.fromOffset(6, 0)
         scroll.Size = UDim2.new(1, -12, 1, 0)
         scroll.CanvasPosition = Vector2.new(0, 0)
@@ -7181,9 +7384,13 @@ relayout = function()
         visible.Visible = true
         label.Visible = true
         card.Visible = true
-        HSN.dragHint.Visible = true
-        scroll.Position = UDim2.fromOffset(12, 106)
-        scroll.Size = UDim2.new(1, -14, 1, -106 - 70)
+        HSN.dragHint.Visible = false
+        if HSN.searchBox then
+            HSN.searchBox.Visible = true
+            HSN.bellBtn.Visible = true
+        end
+        scroll.Position = UDim2.fromOffset(10, 72)
+        scroll.Size = UDim2.new(1, -18, 1, -72 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -7350,6 +7557,9 @@ gotoPage = function(arg)
         setNavActive(key, key == arg)
     end
     local visible = HSN.home[arg]
+    if visible and HSN.applySearch then
+        pcall(HSN.applySearch, HSN.searchQuery or "")
+    end
     if visible then
         pcall(function()
             for _, node in ipairs(visible:GetDescendants()) do
