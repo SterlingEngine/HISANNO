@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.21",
+    Version = "2.14.22",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -91,10 +91,17 @@ local Config = {
         ["Home"] = "icon_home.png",
         ["Admin Abuse"] = "icon_shield.png",
         ["Misc"] = "icon_layers.png",
+        ["Windows"] = "icon_windows.png",
         ["Server"] = "icon_server.png",
+        ["Console"] = "icon_console.png",
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.22",
+            Text = "Sidebar icons are back for every page, including new Windows and Console icons, and the active item lights its icon up again.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.21",
@@ -3134,13 +3141,9 @@ local function setNavActive(arg, on)
         })
     end
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
-    if val.Fallback then
-        val.Icon.TextColor3 = on and Palette.Accent2 or Palette.Muted
-    else
-        PlayTween(val.Icon, TweenFast, {
-            ImageColor3 = on and Palette.Text or Palette.Muted,
-        })
-    end
+    PlayTween(val.Icon, TweenFast, {
+        ImageColor3 = on and Palette.Text or Palette.Muted,
+    })
 end
 local function navCaption(caption, order)
     NewLabel(string.upper(caption), {
@@ -3204,16 +3207,29 @@ for key, val in ipairs(tbl) do
         Scale = 1,
         Parent = btn,
     })
-    local icon = NewLabel("", {
-        Size = UDim2.fromOffset(0, 0),
-        Visible = false,
-        Parent = btn,
-    })
+    local result = resolveImage(Config.NavIcons[val], nil)
+    local icon
+    local labelX = 14
+    if result then
+        icon = NewImage(result, {
+            Size = UDim2.fromOffset(15, 15),
+            Position = UDim2.new(0, 12, 0.5, -7),
+            ImageColor3 = Palette.Muted,
+            Parent = btn,
+        })
+        labelX = 36
+    else
+        icon = NewLabel("", {
+            Size = UDim2.fromOffset(0, 0),
+            Visible = false,
+            Parent = btn,
+        })
+    end
     local label = NewLabel(val, {
-        Position = UDim2.new(0, 14, 0, 0),
-        Size = UDim2.new(1, -24, 1, 0),
+        Position = UDim2.new(0, labelX, 0, 0),
+        Size = UDim2.new(1, -labelX - 10, 1, 0),
         Font = Fonts.Medium,
-        TextSize = FontSizes.Caption,
+        TextSize = FontSizes.Small,
         Parent = btn,
     })
     local parent = nil
