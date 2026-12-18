@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.30",
+    Version = "2.14.31",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.31",
+            Text = "Server page had its own black plate painted over the artwork - gone, the picture shows through the whole body now. Rarity picker in Auto Fuse Machine wraps into rows instead of hiding the last chips behind a sideways scroll. Panels are lighter again with an accent edge, and the background picture was brightened so it is actually visible.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.30",
@@ -418,9 +423,9 @@ HSN.Themes = {
     dark = {
         colors = {
             BG = Color3.fromRGB(6, 6, 8),
-            Panel = Color3.fromRGB(13, 13, 16),
-            Panel2 = Color3.fromRGB(21, 21, 26),
-            Panel3 = Color3.fromRGB(32, 32, 39),
+            Panel = Color3.fromRGB(18, 18, 23),
+            Panel2 = Color3.fromRGB(28, 28, 35),
+            Panel3 = Color3.fromRGB(40, 40, 50),
             Accent = Color3.fromRGB(138, 92, 246),
             Accent2 = Color3.fromRGB(236, 232, 248),
             Text = Color3.fromRGB(246, 246, 248),
@@ -428,7 +433,7 @@ HSN.Themes = {
             Dim = Color3.fromRGB(124, 126, 136),
             Green = Color3.fromRGB(84, 222, 136),
             Red = Color3.fromRGB(236, 84, 84),
-            Edge = Color3.fromRGB(38, 38, 45),
+            Edge = Color3.fromRGB(52, 52, 66),
             OnAccent = Color3.fromRGB(14, 12, 20),
         },
         extras = {
@@ -3097,6 +3102,19 @@ local frame = New("Frame", {
     Parent = absoluteSize,
 })
 AddCorner(16, frame)
+local frameStroke = AddStroke(Palette.Accent, 1, 0.72, frame)
+if frameStroke then
+    frameStroke.Thickness = 1
+end
+New("Frame", {
+    Name = "TopGloss",
+    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+    BackgroundTransparency = 0.9,
+    BorderSizePixel = 0,
+    Position = UDim2.new(0, 14, 0, 0),
+    Size = UDim2.new(1, -28, 0, 1),
+    Parent = frame,
+})
 New("UIGradient", {
     Name = "MenuGradient",
     Rotation = 90,
@@ -3107,7 +3125,7 @@ New("UIGradient", {
     }),
     Parent = frame,
 })
-AddStroke(Palette.Edge, 1, 0.25, frame)
+
 local menuBgImage = resolveImage("menu_bg.png", nil) or resolveImage("menu_bg.jpg", nil)
 if menuBgImage then
     NewImage(menuBgImage, {
@@ -3121,7 +3139,7 @@ if menuBgImage then
         Name = "MenuShade",
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-        BackgroundTransparency = 0.7,
+        BackgroundTransparency = 0.8,
         BorderSizePixel = 0,
         Parent = frame,
     })
@@ -4534,23 +4552,20 @@ pages["Admin Abuse"] = function(arg)
         TextXAlignment = Enum.TextXAlignment.Right,
         Parent = fuseCard,
     })
-    local raritiesFrame = New("ScrollingFrame", {
+    local raritiesPerRow = 4
+    local raritiesRows = math.max(1, math.ceil(#rarityList / raritiesPerRow))
+    local raritiesFrame = New("Frame", {
         Name = "Rarities",
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(14, 98),
-        Size = UDim2.new(1, -28, 0, 32),
-        ScrollingDirection = Enum.ScrollingDirection.X,
-        ScrollBarThickness = 0,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.X,
+        Size = UDim2.new(1, -28, 0, raritiesRows * 36 - 6),
         Parent = fuseCard,
     })
-    New("UIListLayout", {
-        Padding = UDim.new(0, 6),
-        FillDirection = Enum.FillDirection.Horizontal,
+    New("UIGridLayout", {
+        CellSize = UDim2.fromOffset(78, 30),
+        CellPadding = UDim2.fromOffset(6, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
-        VerticalAlignment = Enum.VerticalAlignment.Center,
         Parent = raritiesFrame,
     })
     local selected = 0
@@ -7019,13 +7034,14 @@ pages["Server"] = function(srvFrame)
     local srvRoot = New("Frame", {
         Name = "ServerRoot",
         Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Palette.BG,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Parent = srvFrame,
     })
     local srvScroll = New("ScrollingFrame", {
         Name = "Inner",
-        Size = UDim2.fromScale(1, 1),
+        Position = UDim2.fromOffset(10, 0),
+        Size = UDim2.new(1, -20, 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         CanvasSize = UDim2.new(0, 0, 0, 340),
