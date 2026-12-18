@@ -7929,11 +7929,16 @@ end
 setMode = function(arg)
     mode = arg
     if arg == "open" then
+        local firstShow = not frame.Visible
         frame.Visible = true
-        scale.Scale = uiScale * 0.92
-        PlayTween(scale, HSN.TweenSlow, {
-            Scale = uiScale,
-        })
+        if firstShow then
+            scale.Scale = uiScale * 0.92
+            PlayTween(scale, HSN.TweenSlow, {
+                Scale = uiScale,
+            })
+        else
+            scale.Scale = uiScale
+        end
         pillBtn.Visible = false
         iconBtn.Visible = false
         task.defer(function()
