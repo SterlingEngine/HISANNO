@@ -69,7 +69,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.41",
+    Version = "2.14.42",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -104,6 +104,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.42",
+            Text = "The freeze happens before the menu even starts - in the download of the script itself. A single 280 KB request locks the phone for long enough that Roblox says 'not responding'. The loader now pulls the file in 80 KB pieces, painting between them, so the client keeps breathing and the card shows real progress: 'download 45 KB', '160 KB / 3.1s'. It also draws the card first (PlayerGui instead of CoreGui) and only then starts the download.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.41",
@@ -1144,7 +1149,7 @@ HSN.fetchPending = function()
                 pcall(httpGet, file)
                 local spent = os.clock() - began
                 pcall(fillImages)
-                task.wait(0.03)
+                task.wait(0.25)
                 if spent > 2.5 then
                     stop = true
                     break
@@ -8248,7 +8253,7 @@ task.spawn(function()
 end)
 -- Pictures are fetched only now, when the menu is already drawn and usable.
 task.spawn(function()
-    task.wait(0.8)
+    task.wait(2.5)
     pcall(HSN.fetchPending)
 end)
 stage("ready")
