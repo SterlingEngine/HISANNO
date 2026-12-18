@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.20",
+    Version = "2.14.21",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.21",
+            Text = "Settings page rebuilt from scratch with a per-block guard, so one bad block can no longer leave the page empty - if something goes wrong the reason is printed in red on the page. Sidebar items are shorter, so all groups fit without hunting. Section headings use the full width again.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.20",
@@ -3097,7 +3102,7 @@ local scroll = New("ScrollingFrame", {
     Parent = arg,
 })
 HSN.listLayout = New("UIListLayout", {
-    Padding = UDim.new(0, 8),
+    Padding = UDim.new(0, 5),
     SortOrder = Enum.SortOrder.LayoutOrder,
     VerticalAlignment = Enum.VerticalAlignment.Top,
     Parent = scroll,
@@ -3141,7 +3146,7 @@ local function navCaption(caption, order)
     NewLabel(string.upper(caption), {
         Name = "Caption",
         Position = UDim2.new(0, 14, 0, 0),
-        Size = UDim2.new(1, -20, 0, 16),
+        Size = UDim2.new(1, -20, 0, 12),
         Font = Fonts.Medium,
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
@@ -3165,7 +3170,7 @@ for key, val in ipairs(tbl) do
         BackgroundColor3 = Palette.Panel2,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, -10, 0, 38),
+        Size = UDim2.new(1, -10, 0, 32),
         LayoutOrder = key,
         Parent = scroll,
     })
@@ -3176,7 +3181,7 @@ for key, val in ipairs(tbl) do
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 0, 0.5, 0),
-        Size = UDim2.fromOffset(3, 16),
+        Size = UDim2.fromOffset(3, 14),
         BackgroundTransparency = 1,
         Parent = btn,
     })
@@ -3205,10 +3210,10 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     local label = NewLabel(val, {
-        Position = UDim2.new(0, 16, 0, 0),
-        Size = UDim2.new(1, -30, 1, 0),
+        Position = UDim2.new(0, 14, 0, 0),
+        Size = UDim2.new(1, -24, 1, 0),
         Font = Fonts.Medium,
-        TextSize = FontSizes.Body,
+        TextSize = FontSizes.Caption,
         Parent = btn,
     })
     local parent = nil
@@ -3970,7 +3975,7 @@ local function addSection(arg, text, subtitle, order, new)
     })
     NewLabel(text, {
         Position = UDim2.fromOffset(14, 9),
-        Size = UDim2.new(1, -60, 0, 18),
+        Size = UDim2.new(1, -34, 0, 18),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3980,7 +3985,7 @@ local function addSection(arg, text, subtitle, order, new)
     local fullHeight = new
     NewLabel(subtitle or "", {
         Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -50, 0, 13),
+        Size = UDim2.new(1, -34, 0, 13),
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -5646,13 +5651,13 @@ end
 end)()
 ;
 pages["Settings"] = function(arg)
-    local frame = New("Frame", {
+    local root = New("Frame", {
         Name = "SettingsRoot",
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Parent = arg,
     })
-    local scroll = New("ScrollingFrame", {
+    local list = New("ScrollingFrame", {
         Name = "List",
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
@@ -5662,107 +5667,123 @@ pages["Settings"] = function(arg)
         CanvasSize = UDim2.new(0, 0, 0, 0),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollingDirection = Enum.ScrollingDirection.Y,
-        Parent = frame,
+        Parent = root,
     })
     New("UIListLayout", {
         Padding = UDim.new(0, 8),
         SortOrder = Enum.SortOrder.LayoutOrder,
-        Parent = scroll,
+        Parent = list,
     })
-    local result, val = addSection(scroll, "Overhead Tag", "Discord channel on top, your nickname below", 2, 62)
-    NewToggle(val, GetBool("overhead", true), function(arg)
-        SetBool("overhead", arg)
-        reapplyTheme()
-    end)
-    local fn, parent = addSection(scroll, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
-    NewToggle(parent, GetBool("auto_load", false), function(arg)
-        SetBool("auto_load", arg)
-        autoLoadQueue(arg)
-    end)
-    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "Smaller or bigger - the window updates right away", 1, 78)
-    local sizeValue = NewLabel("", {
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 50, 0, 49),
-        Size = UDim2.fromOffset(50, 20),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Body,
-        TextColor3 = Palette.Accent2,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Parent = sizeCard,
-    })
-    local minus = New("TextButton", {
-        Name = "SizeMinus",
-        Text = "-",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        AutoButtonColor = false,
-        TextColor3 = Palette.Muted,
-        BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.35,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(14, 36),
-        Size = UDim2.fromOffset(30, 26),
-        Parent = sizeCard,
-    })
-    AddCorner(8, minus)
-    local plus = New("TextButton", {
-        Name = "SizePlus",
-        Text = "+",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        AutoButtonColor = false,
-        TextColor3 = Palette.Muted,
-        BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.35,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(104, 36),
-        Size = UDim2.fromOffset(30, 26),
-        Parent = sizeCard,
-    })
-    AddCorner(8, plus)
-    local function paintSizes()
-        local cur = tonumber(SettingsStore.menu_scale) or 1
-        if sizeValue then
+    local function safe(build)
+        local ok, err = pcall(build)
+        if not ok then
+            NewLabel("Settings error: " .. tostring(err), {
+                Position = UDim2.fromOffset(14, 0),
+                Size = UDim2.new(1, -28, 0, 16),
+                TextSize = FontSizes.Caption,
+                TextColor3 = Palette.Red,
+                LayoutOrder = 99,
+                Parent = list,
+            })
+        end
+    end
+    safe(function()
+        local sizeCard, sizeHeader = addSection(list, "Menu Size", "Smaller or bigger - the window updates right away", 1, 78)
+        local sizeValue = NewLabel("", {
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, 50, 0, 49),
+            Size = UDim2.fromOffset(50, 20),
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Body,
+            TextColor3 = Palette.Accent2,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Parent = sizeCard,
+        })
+        local minus = New("TextButton", {
+            Name = "SizeMinus",
+            Text = "-",
+            Font = Fonts.Bold,
+            TextSize = FontSizes.H3,
+            AutoButtonColor = false,
+            TextColor3 = Palette.Muted,
+            BackgroundColor3 = Palette.Panel2,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(14, 36),
+            Size = UDim2.fromOffset(30, 26),
+            Parent = sizeCard,
+        })
+        AddCorner(8, minus)
+        local plus = New("TextButton", {
+            Name = "SizePlus",
+            Text = "+",
+            Font = Fonts.Bold,
+            TextSize = FontSizes.H3,
+            AutoButtonColor = false,
+            TextColor3 = Palette.Muted,
+            BackgroundColor3 = Palette.Panel2,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(104, 36),
+            Size = UDim2.fromOffset(30, 26),
+            Parent = sizeCard,
+        })
+        AddCorner(8, plus)
+        local function paintSize()
+            local cur = tonumber(SettingsStore.menu_scale) or 1
             sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
         end
-    end
-    local function setSize(value)
-        local cur = math.clamp(value, 0.7, 1.4)
-        SetSetting("menu_scale", string.format("%.2f", cur))
-        paintSizes()
-        if typeof(relayout) == "function" then
-            pcall(relayout)
+        local function stepSize(val)
+            local cur = tonumber(SettingsStore.menu_scale) or 1
+            cur = math.clamp(cur + val, 0.7, 1.4)
+            SetSetting("menu_scale", string.format("%.2f", cur))
+            paintSize()
+            if typeof(relayout) == "function" then
+                pcall(relayout)
+            end
         end
-    end
-    track(minus.MouseButton1Click:Connect(function()
-        setSize((tonumber(SettingsStore.menu_scale) or 1) - 0.1)
-    end))
-    track(plus.MouseButton1Click:Connect(function()
-        setSize((tonumber(SettingsStore.menu_scale) or 1) + 0.1)
-    end))
-    paintSizes()
-    paintSizes()
-    local card = NewCard({
-        Name = "Footer",
-        Size = UDim2.new(1, -8, 0, 56),
-        BackgroundColor3 = Palette.Panel2,
-        LayoutOrder = 4,
-        Parent = scroll,
-    }, 12)
-    NewLabel("Version " .. Config.Version, {
-        Position = UDim2.fromOffset(14, 8),
-        Size = UDim2.new(1, -28, 0, 18),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Small,
-        Parent = card,
-    })
-    NewLabel("Settings are saved to HISANNO/settings.txt.", {
-        Position = UDim2.fromOffset(14, 26),
-        Size = UDim2.new(1, -28, 0, 16),
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Muted,
-        Parent = card,
-    })
+        track(minus.MouseButton1Click:Connect(function()
+            stepSize(-0.1)
+        end))
+        track(plus.MouseButton1Click:Connect(function()
+            stepSize(0.1)
+        end))
+        paintSize()
+    end)
+    safe(function()
+        local overhead = addSection(list, "Overhead Tag", "Discord channel on top, your nickname below", 2, 62)
+        NewToggle(overhead, GetBool("overhead", true), function(val)
+            SetBool("overhead", val)
+            if typeof(reapplyTheme) == "function" then
+                pcall(reapplyTheme)
+            end
+        end)
+    end)
+    safe(function()
+        local autoLoad = addSection(list, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
+        NewToggle(autoLoad, GetBool("auto_load", false), function(val)
+            SetBool("auto_load", val)
+            pcall(function()
+                autoLoadQueue(val)
+            end)
+        end)
+    end)
+    safe(function()
+        local card = addSection(list, "About", "Settings are saved to HISANNO/settings.txt", 4, 76)
+        NewLabel("Version " .. Config.Version, {
+            Position = UDim2.fromOffset(14, 42),
+            Size = UDim2.new(1, -28, 0, 16),
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Caption,
+            TextColor3 = Palette.Text,
+            Parent = card,
+        })
+        NewLabel(Config.Discord, {
+            Position = UDim2.fromOffset(14, 58),
+            Size = UDim2.new(1, -28, 0, 14),
+            TextSize = FontSizes.Badge,
+            TextColor3 = Palette.Muted,
+            Parent = card,
+        })
+    end)
 end
 do
     local antiLagConn = nil
@@ -6834,7 +6855,18 @@ for key, val in ipairs(tbl) do
         end)
         if not builtOk then
             PAGE_ERRORS[#PAGE_ERRORS + 1] = tostring(val) .. ": " .. tostring(builtErr)
-            toast("Section failed: " .. tostring(val) .. " - " .. tostring(builtErr))
+            if HSN.home[val] then
+                pcall(function()
+                    NewLabel("Section error: " .. tostring(builtErr), {
+                        Position = UDim2.fromOffset(14, 14),
+                        Size = UDim2.new(1, -28, 0, 40),
+                        TextSize = FontSizes.Caption,
+                        TextColor3 = Palette.Red,
+                        TextWrapped = true,
+                        Parent = HSN.home[val],
+                    })
+                end)
+            end
         end
     end
 end
