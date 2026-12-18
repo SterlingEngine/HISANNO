@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.35",
+    Version = "2.14.36",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.36",
+            Text = "The freeze on load came from the pictures: the banner alone was 2.7 MB and every file was downloaded in the middle of building the menu, which locks the game. All art was optimised (banner 2.7 MB -> 150 KB, whole folder 8.6 MB -> 1.5 MB), the background is a small JPG, the winter banner is only downloaded if you actually use the winter theme, and pictures are now warmed up in the background before the menu is built, so the screen no longer locks.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.35",
@@ -998,7 +1003,7 @@ end
 local bannerWinter = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
     Banner = resolveImage(Config.ImageFiles.Banner, Config.BannerImage),
-    BannerWinter = resolveImage(Config.ImageFiles.BannerWinter, nil),
+    BannerWinter = (SettingsStore.theme == "winter") and resolveImage(Config.ImageFiles.BannerWinter, nil) or nil,
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
     PremiumBg = resolveImage(Config.ImageFiles.PremiumBg, nil),
@@ -1118,6 +1123,41 @@ local function y()
     end
     local result = x()
     return Vector2.new(result.X, result.Y - 36)
+end
+local preloadFiles = {
+    Config.ImageFiles.Logo,
+    Config.ImageFiles.Banner,
+    Config.ImageFiles.Avatar,
+    Config.ImageFiles.Mark,
+    "menu_bg.jpg",
+    "icon_home.png",
+    "icon_shield.png",
+    "icon_layers.png",
+    "icon_windows.png",
+    "icon_server.png",
+    "icon_console.png",
+    "icon_gear.png",
+    "icon_search.png",
+    "icon_clock.png",
+    "icon_globe.png",
+    "icon_discord.png",
+}
+task.spawn(function()
+    local done = {
+    }
+    for _, file in ipairs(preloadFiles) do
+        if file and not done[file] then
+            done[file] = true
+            pcall(httpGet, file)
+            task.wait(0.03)
+        end
+    end
+    HSN.preloadDone = true
+end)
+local preloadTicks = 0
+while not HSN.preloadDone and preloadTicks < 80 do
+    task.wait(0.05)
+    preloadTicks = preloadTicks + 1
 end
 stage("gui")
 HSN.playerGui = waitForChild()
@@ -1467,8 +1507,9 @@ do
         end
         if image then
             local banner = bannerWinter.Banner
-            if arg == "winter" and bannerWinter.BannerWinter then
-                banner = bannerWinter.BannerWinter
+            if arg == "winter" then
+                bannerWinter.BannerWinter = bannerWinter.BannerWinter or resolveImage(Config.ImageFiles.BannerWinter, nil)
+                banner = bannerWinter.BannerWinter or banner
             end
             if banner then
                 pcall(function()
@@ -1477,8 +1518,9 @@ do
             end
         end
         local bannerImg = bannerWinter.Banner
-        if arg == "winter" and bannerWinter.BannerWinter then
-            bannerImg = bannerWinter.BannerWinter
+        if arg == "winter" then
+            bannerWinter.BannerWinter = bannerWinter.BannerWinter or resolveImage(Config.ImageFiles.BannerWinter, nil)
+            bannerImg = bannerWinter.BannerWinter or bannerImg
         end
         for key, val in ipairs(HSN.sectionBanners) do
             pcall(function()
@@ -3293,7 +3335,7 @@ New("UIGradient", {
     Parent = frame,
 })
 
-local menuBgImage = resolveImage("menu_bg.png", nil) or resolveImage("menu_bg.jpg", nil)
+local menuBgImage = resolveImage("menu_bg.jpg", nil)
 if menuBgImage then
     NewImage(menuBgImage, {
         Name = "MenuBackground",
