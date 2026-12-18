@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.27",
+    Version = "2.14.28",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.28",
+            Text = "The mystery box next to Search is gone. The thin line under every section title is gone. Menu Size is a slider now: drag the dot and the window resizes while you drag, the percentage sits on the right.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.27",
@@ -3494,7 +3499,7 @@ local topRight = New("Frame", {
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(1, 0.5),
     Position = UDim2.new(1, -116, 0.5, 0),
-    Size = UDim2.fromOffset(182, 28),
+    Size = UDim2.fromOffset(148, 28),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
@@ -3538,33 +3543,6 @@ track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
     if HSN.applySearch then
         pcall(HSN.applySearch, HSN.searchQuery)
     end
-end))
-HSN.bellBtn = New("TextButton", {
-    Name = "Bell",
-    Text = "",
-    AutoButtonColor = false,
-    BackgroundColor3 = Palette.Panel2,
-    BackgroundTransparency = 0.35,
-    BorderSizePixel = 0,
-    Size = UDim2.fromOffset(28, 28),
-    LayoutOrder = 2,
-    Parent = topRight,
-})
-AddCorner(9, HSN.bellBtn)
-AddStroke(Palette.Edge, 1, 0.55, HSN.bellBtn)
-local bellIcon = resolveImage("icon_bell.png", nil)
-if bellIcon then
-    NewImage(bellIcon, {
-        BackgroundTransparency = 1,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(14, 14),
-        ImageColor3 = Palette.Muted,
-        Parent = HSN.bellBtn,
-    })
-end
-track(HSN.bellBtn.MouseButton1Click:Connect(function()
-    gotoPage("Console")
 end))
 local clockPill = addPill("0:00", 66, false, 1)
 local onlinePill = addPill("0 on", 56, false, 2)
@@ -4169,15 +4147,6 @@ local function addSection(arg, text, subtitle, order, new)
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
         TextTruncate = Enum.TextTruncate.AtEnd,
-        Parent = frame,
-    })
-    New("Frame", {
-        Name = "SectionDivider",
-        BackgroundColor3 = Palette.Edge,
-        BackgroundTransparency = 0.35,
-        BorderSizePixel = 0,
-        Position = UDim2.new(0, 12, 0, 41),
-        Size = UDim2.new(1, -24, 0, 1),
         Parent = frame,
     })
     return card, frame
@@ -5866,64 +5835,117 @@ pages["Settings"] = function(arg)
         end
     end
     safe(function()
-        local sizeCard, sizeHeader = addSection(list, "Menu Size", "Smaller or bigger - the window updates right away", 1, 78)
-        local sizeValue = NewLabel("", {
-            Position = UDim2.fromOffset(50, 36),
-            Size = UDim2.fromOffset(50, 26),
+        local sizeCard, sizeHeader = addSection(list, "Menu Size", "Drag the slider - the window resizes right away", 1, 72)
+        local sizeRow = New("Frame", {
+            Name = "SizeRow",
+            BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(12, 44),
+            Size = UDim2.new(1, -24, 0, 22),
+            Parent = sizeCard,
+        })
+        local trackBar = New("Frame", {
+            Name = "SizeTrack",
+            BackgroundColor3 = Palette.Panel3,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(2, 7),
+            Size = UDim2.new(1, -92, 0, 8),
+            Parent = sizeRow,
+        })
+        AddCorner(4, trackBar)
+        local trackFill = New("Frame", {
+            Name = "SizeFill",
+            BackgroundColor3 = Palette.Accent,
+            BorderSizePixel = 0,
+            Size = UDim2.new(0, 0, 1, 0),
+            Parent = trackBar,
+        })
+        AddCorner(4, trackFill)
+        local trackKnob = New("Frame", {
+            Name = "SizeKnob",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0, 0, 0.5, 0),
+            Size = UDim2.fromOffset(16, 16),
+            BackgroundColor3 = Palette.Text,
+            BorderSizePixel = 0,
+            Parent = trackBar,
+        })
+        AddCorner(8, trackKnob)
+        local sizeValue = New("TextLabel", {
+            Name = "SizeValue",
+            BackgroundTransparency = 1,
+            Position = UDim2.new(1, -84, 0, 0),
+            Size = UDim2.fromOffset(82, 22),
             Font = Fonts.Bold,
             TextSize = FontSizes.Body,
             TextColor3 = Palette.Accent2,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Parent = sizeCard,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Text = "",
+            Parent = sizeRow,
         })
-        local minus = New("TextButton", {
-            Name = "SizeMinus",
-            Text = "-",
-            Font = Fonts.Bold,
-            TextSize = FontSizes.H3,
-            AutoButtonColor = false,
-            TextColor3 = Palette.Muted,
-            BackgroundColor3 = Palette.Panel2,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(14, 36),
-            Size = UDim2.fromOffset(30, 26),
-            Parent = sizeCard,
-        })
-        AddCorner(8, minus)
-        local plus = New("TextButton", {
-            Name = "SizePlus",
-            Text = "+",
-            Font = Fonts.Bold,
-            TextSize = FontSizes.H3,
-            AutoButtonColor = false,
-            TextColor3 = Palette.Muted,
-            BackgroundColor3 = Palette.Panel2,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(104, 36),
-            Size = UDim2.fromOffset(30, 26),
-            Parent = sizeCard,
-        })
-        AddCorner(8, plus)
-        local function paintSize()
-            local cur = tonumber(SettingsStore.menu_scale) or 1
-            sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
+        local MIN_SCALE, MAX_SCALE = 0.7, 1.4
+        local function paintSize(scale)
+            scale = math.clamp(tonumber(scale) or 1, MIN_SCALE, MAX_SCALE)
+            local t = (scale - MIN_SCALE) / (MAX_SCALE - MIN_SCALE)
+            trackFill.Size = UDim2.new(t, 0, 1, 0)
+            trackKnob.Position = UDim2.new(t, 0, 0.5, 0)
+            sizeValue.Text = tostring(math.floor(scale * 100 + 0.5)) .. "%"
         end
-        local function stepSize(val)
-            local cur = tonumber(SettingsStore.menu_scale) or 1
-            cur = math.clamp(cur + val, 0.7, 1.4)
-            SetSetting("menu_scale", string.format("%.2f", cur))
-            paintSize()
+        local function applyScale(scale)
+            scale = math.clamp(scale, MIN_SCALE, MAX_SCALE)
+            SetSetting("menu_scale", string.format("%.2f", scale))
+            paintSize(scale)
             if typeof(relayout) == "function" then
                 pcall(relayout)
             end
         end
-        track(minus.MouseButton1Click:Connect(function()
-            stepSize(-0.1)
-        end))
-        track(plus.MouseButton1Click:Connect(function()
-            stepSize(0.1)
-        end))
-        paintSize()
+        local scaleTouching = false
+        local function scaleFromX(x)
+            local ok, value = pcall(function()
+                local absX = trackBar.AbsolutePosition.X
+                local w = trackBar.AbsoluteSize.X
+                if not w or w <= 0 then
+                    return nil
+                end
+                local t = math.clamp((x - absX) / w, 0, 1)
+                return MIN_SCALE + t * (MAX_SCALE - MIN_SCALE)
+            end)
+            if ok then
+                return value
+            end
+            return nil
+        end
+        pcall(function()
+            track(trackBar.InputBegan:Connect(function(input)
+                local u = input.UserInputType
+                if u == Enum.UserInputType.MouseButton1 or u == Enum.UserInputType.Touch then
+                    scaleTouching = true
+                    local value = scaleFromX(input.Position.X)
+                    if value then
+                        applyScale(value)
+                    end
+                end
+            end))
+            track(UserInputService.InputChanged:Connect(function(input)
+                if not scaleTouching then
+                    return
+                end
+                local u = input.UserInputType
+                if u == Enum.UserInputType.MouseMovement or u == Enum.UserInputType.Touch then
+                    local value = scaleFromX(input.Position.X)
+                    if value then
+                        applyScale(value)
+                    end
+                end
+            end))
+            track(UserInputService.InputEnded:Connect(function(input)
+                local u = input.UserInputType
+                if u == Enum.UserInputType.MouseButton1 or u == Enum.UserInputType.Touch then
+                    scaleTouching = false
+                end
+            end))
+        end)
+        paintSize(tonumber(SettingsStore.menu_scale) or 1)
     end)
     safe(function()
         local overhead, overheadHeader = addSection(list, "Overhead Tag", "Discord channel on top, your nickname below", 2, 62)
@@ -7367,7 +7389,6 @@ relayout = function()
         HSN.dragHint.Visible = false
         if HSN.searchBox then
             HSN.searchBox.Visible = false
-            HSN.bellBtn.Visible = false
         end
         scroll.Position = UDim2.fromOffset(6, 0)
         scroll.Size = UDim2.new(1, -12, 1, 0)
@@ -7406,7 +7427,6 @@ relayout = function()
         HSN.dragHint.Visible = false
         if HSN.searchBox then
             HSN.searchBox.Visible = true
-            HSN.bellBtn.Visible = true
         end
         scroll.Position = UDim2.fromOffset(10, 72)
         scroll.Size = UDim2.new(1, -18, 1, -72 - 74)
