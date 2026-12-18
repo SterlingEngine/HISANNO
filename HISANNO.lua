@@ -1,11 +1,138 @@
 HSN = {}
 print("HISANNO | loading...")
+
+-- 1. progress card first, before anything that can block
+-- Our own progress card. It does not depend on the loader environment, so it always
+-- shows how far the script actually got.
+pcall(function()
+    local plr = game:GetService("Players").LocalPlayer
+    local pg = plr and plr:FindFirstChild("PlayerGui")
+    if not pg then
+        return
+    end
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "HISANNO_BOOT"
+    sg.ResetOnSpawn = false
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 901
+    local box = Instance.new("Frame")
+    box.AnchorPoint = Vector2.new(0.5, 0)
+    box.Position = UDim2.new(0.5, 0, 0, 140)
+    box.Size = UDim2.fromOffset(250, 40)
+    box.BackgroundColor3 = Color3.fromRGB(18, 18, 23)
+    box.BorderSizePixel = 0
+    box.Parent = sg
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = box
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(138, 92, 246)
+    stroke.Transparency = 0.4
+    stroke.Parent = box
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1, -24, 1, 0)
+    label.Position = UDim2.fromOffset(12, 0)
+    label.Font = Enum.Font.GothamMedium
+    label.TextSize = 13
+    label.TextColor3 = Color3.fromRGB(246, 246, 248)
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Text = "HISANNO boot"
+    label.Parent = box
+    sg.Parent = pg
+    HSN.bootCard = sg
+    HSN.bootCardText = label
+end)
+HSN.bootPaint = function(text)
+    pcall(function()
+        if HSN.bootCardText then
+            HSN.bootCardText.Text = tostring(text)
+        end
+    end)
+end
+
+local bootStart = os.clock()
+local bootMarks = {
+}
+-- Our own progress card. It does not depend on the loader environment, so it always
+-- shows how far the script actually got.
+local bootCard, bootCardText = nil, nil
+pcall(function()
+    local plr = game:GetService("Players").LocalPlayer
+    local pg = plr and plr:FindFirstChild("PlayerGui")
+    if not pg then
+        return
+    end
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "HISANNO_BOOT"
+    sg.ResetOnSpawn = false
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 901
+    local box = Instance.new("Frame")
+    box.AnchorPoint = Vector2.new(0.5, 0)
+    box.Position = UDim2.new(0.5, 0, 0, 140)
+    box.Size = UDim2.fromOffset(250, 40)
+    box.BackgroundColor3 = Color3.fromRGB(18, 18, 23)
+    box.BorderSizePixel = 0
+    box.Parent = sg
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = box
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(138, 92, 246)
+    stroke.Transparency = 0.4
+    stroke.Parent = box
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1, -24, 1, 0)
+    label.Position = UDim2.fromOffset(12, 0)
+    label.Font = Enum.Font.GothamMedium
+    label.TextSize = 13
+    label.TextColor3 = Color3.fromRGB(246, 246, 248)
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Text = "HISANNO boot"
+    label.Parent = box
+    sg.Parent = pg
+    bootCard, bootCardText = sg, label
+end)
+local function bootPaint(text)
+    pcall(function()
+        if bootCardText then
+            bootCardText.Text = tostring(text)
+        end
+    end)
+end
+HSN.bootPaint = bootPaint
+local function stage(name)
+    if typeof(getgenv) == "function" then
+        pcall(function()
+            getgenv().HISANNO_BOOT = name
+        end)
+    end
+    if HSN then
+        HSN.bootTimes = bootMarks
+        bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
+    end
+    HSN.bootPaint(string.format("%s  %.1fs", name, os.clock() - bootStart))
+    pcall(function()
+        if typeof(getgenv) == "function" then
+            local paint = getgenv().HISANNO_LOADER_TEXT
+            if typeof(paint) == "function" then
+                paint(string.format("%s  %.1fs", name, os.clock() - bootStart))
+            end
+        end
+    end)
+end
+stage("start")
+-- 2. drop a previous instance
 if typeof(getgenv) == "function" then
-    local ok, err = pcall(getgenv)
-    if ok and err and typeof(err.HISANNO_UNLOAD) == "function" then
-        pcall(err.HISANNO_UNLOAD)
+    local ok, env = pcall(getgenv)
+    if ok and env and typeof(env.HISANNO_UNLOAD) == "function" then
+        pcall(env.HISANNO_UNLOAD)
     end
 end
+-- 3. services. CoreGui is NOT touched here: on phones GetService("CoreGui")
+--    itself can block the client while CoreGui is still starting.
 HSN.Players = game:GetService("Players")
 HSN.TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -15,10 +142,16 @@ HSN.RunService = game:GetService("RunService")
 HSN.ReplicatedStorage = game:GetService("ReplicatedStorage")
 HSN.StarterGui = game:GetService("StarterGui")
 local LocalPlayer = HSN.Players.LocalPlayer
-local CoreGui = nil
-pcall(function()
-    CoreGui = game:GetService("CoreGui")
-end)
+HSN.getCoreGui = function()
+    if HSN.coreGui then
+        return HSN.coreGui
+    end
+    pcall(function()
+        HSN.coreGui = game:GetService("CoreGui")
+    end)
+    return HSN.coreGui
+end
+
 -- Notifications are drawn by us: StarterGui:SetCore("SendNotification") blocks the
 -- client while CoreGui is still booting, which is what made the screen lock up.
 local toastQueue = {
@@ -35,29 +168,7 @@ local function toast(message)
         toastQueue[#toastQueue + 1] = text
     end
 end
-local bootStart = os.clock()
-local bootMarks = {
-}
-local function stage(name)
-    if typeof(getgenv) == "function" then
-        pcall(function()
-            getgenv().HISANNO_BOOT = name
-        end)
-    end
-    if HSN then
-        HSN.bootTimes = bootMarks
-        bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
-    end
-    pcall(function()
-        if typeof(getgenv) == "function" then
-            local paint = getgenv().HISANNO_LOADER_TEXT
-            if typeof(paint) == "function" then
-                paint(string.format("%s  %.1fs", name, os.clock() - bootStart))
-            end
-        end
-    end)
-end
-stage("start")
+
 task.spawn(function()
     task.wait(20)
     local now = "?"
@@ -69,7 +180,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.42",
+    Version = "2.14.43",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -104,6 +215,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.43",
+            Text = "If it froze at 'starting menu...', the download was already fine - the script itself died on the first lines. Two culprits removed: game:GetService('CoreGui') was called before anything else (on phones that call alone can block the client while CoreGui starts), and it is now lazy - only touched when a feature really needs it. The script also draws its OWN progress card before it touches any service, so the card always shows the real stage even if the loader environment is isolated.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.42",
@@ -2507,8 +2623,9 @@ do
         if ok and err then
             tbl[#tbl + 1] = err
         end
-        if CoreGui then
-            tbl[#tbl + 1] = CoreGui
+        local cg = HSN.getCoreGui()
+        if cg then
+            tbl[#tbl + 1] = cg
         end
         tbl[#tbl + 1] = Workspace
         pcall(function()
@@ -8257,6 +8374,12 @@ task.spawn(function()
     pcall(HSN.fetchPending)
 end)
 stage("ready")
+pcall(function()
+    if HSN.bootCard then
+        HSN.bootCard:Destroy()
+        HSN.bootCard = nil
+    end
+end)
 pcall(function()
     if BOOT_PILL then
         BOOT_PILL:Destroy()

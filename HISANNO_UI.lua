@@ -203,10 +203,12 @@ for index = 1, #SOURCES do
     if type(body) == "string" and #body > 60000 and string.find(body, "HISANNO", 1, true) then
         paint(string.format("%d KB / %.1fs", math.floor(#body / 1024), spent))
         WAIT(0.2)
-        paint("starting menu...")
-        WAIT(0.15)
+        paint("compiling...")
+        WAIT(0.2)
         local chunk, cerr = compile(body)
         if chunk then
+            paint("running script...")
+            WAIT(0.2)
             local ran = pcall(chunk)
             if not ran then
                 paint("script error")
