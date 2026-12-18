@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.17",
+    Version = "2.14.18",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.18",
+            Text = "Matched to Sena Exclusive: flat list without card boxes, square check switches, sidebar group captions with a white active marker, and a top bar with session, players, FPS and EN pills.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.17",
@@ -350,18 +355,18 @@ end
 HSN.Themes = {
     dark = {
         colors = {
-            BG = Color3.fromRGB(13, 13, 15),
-            Panel = Color3.fromRGB(20, 20, 23),
-            Panel2 = Color3.fromRGB(26, 26, 30),
-            Panel3 = Color3.fromRGB(36, 36, 42),
+            BG = Color3.fromRGB(23, 23, 26),
+            Panel = Color3.fromRGB(28, 28, 32),
+            Panel2 = Color3.fromRGB(37, 37, 42),
+            Panel3 = Color3.fromRGB(48, 48, 55),
             Accent = Color3.fromRGB(138, 92, 246),
             Accent2 = Color3.fromRGB(236, 232, 248),
             Text = Color3.fromRGB(246, 246, 248),
-            Muted = Color3.fromRGB(158, 160, 170),
+            Muted = Color3.fromRGB(172, 174, 184),
             Dim = Color3.fromRGB(124, 126, 136),
             Green = Color3.fromRGB(84, 222, 136),
             Red = Color3.fromRGB(236, 84, 84),
-            Edge = Color3.fromRGB(43, 43, 50),
+            Edge = Color3.fromRGB(47, 47, 54),
             OnAccent = Color3.fromRGB(14, 12, 20),
         },
         extras = {
@@ -685,108 +690,61 @@ local function NewToggle(parent, defaultOn, callback, options)
         AutoButtonColor = false,
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -44, 0.5, 0),
-        Size = UDim2.fromOffset(42, 22),
-        BackgroundColor3 = flag and trackOn.TrackOn or trackOn.TrackOff,
+        Size = UDim2.fromOffset(22, 22),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundTransparency = flag and 0 or 1,
         BorderSizePixel = 0,
-        ClipsDescendants = true,
-        ZIndex = 4,
         Parent = parent,
     })
     for key, val in pairs(options or {
     }) do
         btn[key] = val
     end
-    AddCorner(11, btn)
-    local stroke = AddStroke(Color3.fromRGB(255, 255, 255), 1, flag and 0.25 or 0.72, btn)
-    local sparkle = AddSparkle(btn, 9, 8, 9, trackOn.MoonOn, 5, 1)
-    local sparkles = AddSparkle(btn, 32, 8, 9, trackOn.MoonOff, 5, 1)
-    local frame = New("Frame", {
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, flag and 23 or 4, 0.5, 0),
-        Size = UDim2.fromOffset(16, 16),
-        Rotation = flag and -18 or 12,
-        BackgroundTransparency = 1,
-        ZIndex = 6,
+    AddCorner(6, btn)
+    local stroke = AddStroke(Palette.Dim, 1, flag and 0 or 0.5, btn)
+    local check1 = New("Frame", {
+        Name = "CheckA",
+        BackgroundColor3 = Palette.BG,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(6, 11),
+        Size = UDim2.fromOffset(5, 2),
+        Rotation = 45,
+        BackgroundTransparency = flag and 0 or 1,
         Parent = btn,
     })
-    local visible = New("Frame", {
-        Position = UDim2.fromScale(0, 0),
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = flag and trackOn.MoonOn or trackOn.MoonOff,
+    AddCorner(1, check1)
+    local check2 = New("Frame", {
+        Name = "CheckB",
+        BackgroundColor3 = Palette.BG,
         BorderSizePixel = 0,
-        ZIndex = 6,
-        Parent = frame,
+        Position = UDim2.fromOffset(9, 9),
+        Size = UDim2.fromOffset(9, 2),
+        Rotation = -45,
+        BackgroundTransparency = flag and 0 or 1,
+        Parent = btn,
     })
-    AddCorner(99, visible)
-    local addCorner = New("Frame", {
-        Position = UDim2.fromOffset(6, -3),
-        Size = UDim2.fromOffset(16, 16),
-        BackgroundColor3 = flag and trackOn.TrackOn or trackOn.TrackOff,
-        BorderSizePixel = 0,
-        ZIndex = 7,
-        Parent = frame,
-    })
-    AddCorner(99, addCorner)
-    local img = New("ImageLabel", {
-        BackgroundTransparency = 1,
-        Size = UDim2.fromScale(1, 1),
-        Image = tween("snowflake.png", nil),
-        ImageColor3 = flag and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 180, 255),
-        ZIndex = 7,
-        Parent = frame,
-    })
-    local function insert()
-        for _, val in ipairs(sparkle) do
-            val.Visible = false
-        end
-        for _, val in ipairs(sparkles) do
-            val.Visible = false
-        end
-        visible.Visible = true
-        addCorner.Visible = false
-        img.Visible = false
-    end
-    insert()
-    table.insert(HSN.swList, insert)
-    local function fn(arg, options)
+    AddCorner(1, check2)
+    local function fn(arg, silent)
         flag = arg == true
-        local trackColor = flag and trackOn.TrackOn or trackOn.TrackOff
         PlayTween(btn, HSN.quickInfo, {
-            BackgroundColor3 = trackColor,
+            BackgroundTransparency = flag and 0 or 1,
         })
         PlayTween(stroke, HSN.quickInfo, {
-            Transparency = flag and 0.25 or 0.72,
+            Transparency = flag and 0 or 0.5,
         })
-        PlayTween(frame, HSN.quickInfo, {
-            Position = UDim2.new(0, flag and 23 or 4, 0.5, 0),
-            Rotation = 0,
+        PlayTween(check1, HSN.quickInfo, {
+            BackgroundTransparency = flag and 0 or 1,
         })
-        PlayTween(visible, HSN.quickInfo, {
-            BackgroundColor3 = flag and trackOn.MoonOn or trackOn.MoonOff,
+        PlayTween(check2, HSN.quickInfo, {
+            BackgroundTransparency = flag and 0 or 1,
         })
-        PlayTween(addCorner, HSN.quickInfo, {
-            BackgroundColor3 = flag and trackOn.TrackOn or trackOn.TrackOff,
-        })
-        if img then
-            PlayTween(img, HSN.quickInfo, {
-                ImageColor3 = flag and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 180, 255),
-            })
-        end
-        for key, val in ipairs(sparkle) do
-            val.Visible = false
-        end
-        for key, val in ipairs(sparkles) do
-            val.Visible = false
-        end
-        if img then
-            img.Visible = false
-        end
-        visible.Visible = true
-        addCorner.Visible = false
-        if not options and callback then
+        if not silent and callback then
             pcall(callback, flag)
         end
     end
+    table.insert(HSN.swList, function()
+        btn.BackgroundTransparency = flag and 0 or 1
+    end)
     local tbl = {
         Button = btn,
         Get = function()
@@ -3168,11 +3126,16 @@ local function setNavActive(arg, on)
         return 
     end
     PlayTween(val.Button, TweenFast, {
-        BackgroundTransparency = on and 0.15 or 1,
+        BackgroundTransparency = on and 0.2 or 1,
     })
     PlayTween(val.Stroke, TweenFast, {
         Transparency = 1,
     })
+    if val.Marker then
+        PlayTween(val.Marker, TweenFast, {
+            BackgroundTransparency = on and 0 or 1,
+        })
+    end
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
     if val.Fallback then
         val.Icon.TextColor3 = on and Palette.Accent2 or Palette.Muted
@@ -3182,7 +3145,27 @@ local function setNavActive(arg, on)
         })
     end
 end
+local function navCaption(caption, order)
+    NewLabel(string.upper(caption), {
+        Name = "Caption",
+        Position = UDim2.new(0, 14, 0, 0),
+        Size = UDim2.new(1, -20, 0, 16),
+        Font = Fonts.Medium,
+        TextSize = FontSizes.Badge,
+        TextColor3 = Palette.Dim,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        LayoutOrder = order,
+        Parent = scroll,
+    })
+end
 for key, val in ipairs(tbl) do
+    if val == "Home" then
+        navCaption("Main", key - 0.8)
+    elseif val == "Server" then
+        navCaption("Tools", key - 0.8)
+    elseif val == "Settings" then
+        navCaption("App", key - 0.8)
+    end
     local btn = New("TextButton", {
         Name = val,
         Text = "",
@@ -3190,11 +3173,22 @@ for key, val in ipairs(tbl) do
         BackgroundColor3 = Palette.Panel2,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, -10, 0, 40),
+        Size = UDim2.new(1, -10, 0, 38),
         LayoutOrder = key,
         Parent = scroll,
     })
-    AddCorner(10, btn)
+    AddCorner(9, btn)
+    local marker = New("Frame", {
+        Name = "Marker",
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 0, 0.5, 0),
+        Size = UDim2.fromOffset(3, 16),
+        BackgroundTransparency = 1,
+        Parent = btn,
+    })
+    AddCorner(2, marker)
     local img = New("ImageLabel", {
         Name = "XmasNavHat",
         BackgroundTransparency = 1,
@@ -3247,6 +3241,7 @@ for key, val in ipairs(tbl) do
         Stroke = stroke,
         Icon = icon,
         Label = label,
+        Marker = marker,
         Badge = parent,
         Fallback = noImage,
         IconId = result,
@@ -3369,6 +3364,74 @@ HSN.dragHint = NewLabel("Drag to move", {
     TextXAlignment = Enum.TextXAlignment.Right,
     Parent = mouseEnter,
 })
+local topPills = New("Frame", {
+    Name = "Pills",
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 316, 0.5, -14),
+    Size = UDim2.fromOffset(420, 28),
+    Parent = mouseEnter,
+})
+New("UIListLayout", {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 8),
+    VerticalAlignment = Enum.VerticalAlignment.Center,
+    SortOrder = Enum.SortOrder.LayoutOrder,
+    Parent = topPills,
+})
+local function addPill(text, width, accent, order)
+    local box = New("Frame", {
+        Name = "Pill_" .. text,
+        Size = UDim2.fromOffset(width, 28),
+        BackgroundColor3 = accent and Palette.Accent or Palette.Panel2,
+        BackgroundTransparency = accent and 0 or 0.35,
+        BorderSizePixel = 0,
+        LayoutOrder = order,
+        Parent = topPills,
+    })
+    AddCorner(9, box)
+    AddStroke(Palette.Edge, 1, accent and 1 or 0.55, box)
+    local lbl = NewLabel(text, {
+        Size = UDim2.fromScale(1, 1),
+        Font = Fonts.Medium,
+        TextSize = FontSizes.Caption,
+        TextColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = box,
+    })
+    return lbl
+end
+local clockPill = addPill("0:00", 64, false, 1)
+local onlinePill = addPill("0 on", 64, false, 2)
+local fpsPill = addPill("60 FPS", 74, false, 3)
+local langLbl = addPill("EN", 44, true, 4)
+local fpsFrames, fpsMark = 0, os.clock()
+local clockStart, clockShown = os.clock(), -1
+track(HSN.RunService.Heartbeat:Connect(function()
+    fpsFrames = fpsFrames + 1
+    local now = os.clock()
+    local elapsed = now - clockStart
+    if now - fpsMark >= 0.5 then
+        local fps = math.floor(fpsFrames / math.max(now - fpsMark, 0.001) + 0.5)
+        if fps > 0 and fps < 1000 then
+            pcall(function()
+                fpsPill.Text = tostring(fps) .. " FPS"
+            end)
+        end
+        fpsFrames, fpsMark = 0, now
+    end
+    local seconds = math.floor(elapsed)
+    if seconds ~= clockShown then
+        clockShown = seconds
+        pcall(function()
+            clockPill.Text = string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+            local count = 0
+            pcall(function()
+                count = #game:GetService("Players"):GetPlayers()
+            end)
+            onlinePill.Text = tostring(count) .. " on"
+        end)
+    end
+end))
 local function mouseLeave(arg, new, parent)
     local btn = New("TextButton", {
         Text = arg,
@@ -3909,13 +3972,16 @@ local function r10TagAdd(lbl)
     end
 end
 local function addSection(arg, text, subtitle, order, new)
-    local card = NewCard({
+    local card = New("Frame", {
         Name = text,
         Size = UDim2.new(1, -8, 0, new),
-        BackgroundColor3 = Palette.Panel2,
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
         LayoutOrder = order,
         Parent = arg,
-    }, 12)
+    })
+    AddCorner(12, card)
     local frame = New("Frame", {
         Name = "Header",
         BackgroundTransparency = 1,
@@ -4025,7 +4091,7 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
         Position = UDim2.fromOffset(2, newLabel and 2 or 0),
         Size = UDim2.new(1, -reserve - 10, 0, newLabel and 14 or 32),
         Font = Fonts.Bold,
-        TextSize = newLabel and FontSizes.Caption or FontSizes.Body,
+        TextSize = newLabel and FontSizes.Body or FontSizes.Body,
         TextColor3 = Palette.Text,
         Parent = frame,
     })
