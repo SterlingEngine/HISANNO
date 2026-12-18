@@ -19,26 +19,21 @@ local CoreGui = nil
 pcall(function()
     CoreGui = game:GetService("CoreGui")
 end)
+-- Notifications are drawn by us: StarterGui:SetCore("SendNotification") blocks the
+-- client while CoreGui is still booting, which is what made the screen lock up.
+local toastQueue = {
+}
+local toastShow = nil
 local function toast(message)
     local text = tostring(message or "")
-    if #text > 150 then
-        text = string.sub(text, 1, 150) .. "..."
+    if #text > 140 then
+        text = string.sub(text, 1, 140) .. "..."
     end
-    task.spawn(function()
-        for attempt = 1, 60 do
-            local ok = pcall(function()
-                HSN.StarterGui:SetCore("SendNotification", {
-                    Title = "HISANNO",
-                    Text = text,
-                    Duration = 8,
-                })
-            end)
-            if ok then
-                return
-            end
-            task.wait(0.5)
-        end
-    end)
+    if toastShow then
+        pcall(toastShow, text)
+    else
+        toastQueue[#toastQueue + 1] = text
+    end
 end
 local bootStart = os.clock()
 local bootMarks = {
@@ -55,7 +50,6 @@ local function stage(name)
     end
 end
 stage("start")
-toast("HISANNO - loading...")
 task.spawn(function()
     task.wait(20)
     local now = "?"
@@ -67,7 +61,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.39",
+    Version = "2.14.40",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -103,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.40",
+            Text = "Found the real freeze: the notifications. StarterGui:SetCore('SendNotification') locks the whole client while CoreGui is still starting, and the script fired one every launch - that is why the screen died exactly when the notification popped. Notifications are now drawn by HISANNO itself (in game, no CoreGui calls), and the loader shows a small loading card instead of a system notification.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.39",
@@ -1115,6 +1114,73 @@ absoluteSize = New("ScreenGui", {
     Parent = HSN.playerGui,
 })
 stage("screen")
+local toastStack = New("Frame", {
+    Name = "Toasts",
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 12),
+    Size = UDim2.fromOffset(320, 0),
+    BackgroundTransparency = 1,
+    Parent = absoluteSize,
+    ZIndex = 320,
+})
+New("UIListLayout", {
+    Padding = UDim.new(0, 6),
+    HorizontalAlignment = Enum.HorizontalAlignment.Center,
+    SortOrder = Enum.SortOrder.LayoutOrder,
+    Parent = toastStack,
+})
+local toastOrder = 0
+toastShow = function(text)
+    toastOrder = toastOrder + 1
+    local order = toastOrder
+    local frame = New("Frame", {
+        Name = "Toast",
+        BackgroundColor3 = Palette.Panel2,
+        BackgroundTransparency = 0.04,
+        BorderSizePixel = 0,
+        Size = UDim2.fromOffset(320, 34),
+        LayoutOrder = order,
+        Parent = toastStack,
+        ZIndex = 321,
+    })
+    AddCorner(9, frame)
+    AddStroke(Palette.Accent, 1, 0.55, frame)
+    NewLabel(text, {
+        Name = "Text",
+        Position = UDim2.fromOffset(12, 0),
+        Size = UDim2.new(1, -24, 1, 0),
+        Font = Fonts.Medium,
+        TextSize = FontSizes.Small,
+        TextColor3 = Palette.Text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Parent = frame,
+        ZIndex = 322,
+    })
+    task.delay(3.2, function()
+        pcall(function()
+            frame:Destroy()
+        end)
+    end)
+    local live = 0
+    for _, child in ipairs(toastStack:GetChildren()) do
+        if child:IsA("Frame") then
+            live = live + 1
+        end
+    end
+    if live > 3 then
+        for _, child in ipairs(toastStack:GetChildren()) do
+            if child:IsA("Frame") and child.LayoutOrder <= order - 3 then
+                child:Destroy()
+            end
+        end
+    end
+end
+for _, queued in ipairs(toastQueue) do
+    pcall(toastShow, queued)
+end
+toastQueue = {
+}
 local insert = {
 }
 local function track(arg)
@@ -7820,6 +7886,15 @@ waitCamera()
 bindViewport()
 HSN.allowBuildYield = false
 setMode("open")
+pcall(function()
+    if typeof(getgenv) == "function" then
+        local card = getgenv().HISANNO_LOADER
+        if card then
+            card:Destroy()
+            getgenv().HISANNO_LOADER = nil
+        end
+    end
+end)
 stage("open")
 reapplyTheme()
 pcall(function()
