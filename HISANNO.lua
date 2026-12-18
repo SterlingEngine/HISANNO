@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.18",
+    Version = "2.14.19",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.19",
+            Text = "Fixed the broken top bar: status pills no longer run under the window buttons, the drag hint is gone, TEST no longer overlaps its input, rarity buttons are spaced. HISANNO intro cutscene removed, loader toasts are just Loading / Loaded / Failed.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.18",
@@ -3356,25 +3361,28 @@ local text = NewLabel("Home", {
     TextSize = FontSizes.H1,
     Parent = mouseEnter,
 })
-HSN.dragHint = NewLabel("Drag to move", {
+HSN.dragHint = NewLabel("", {
     Position = UDim2.new(1, -250, 0, 0),
-    Size = UDim2.new(0, 150, 1, 0),
+    Size = UDim2.new(0, 40, 1, 0),
     TextSize = FontSizes.Small,
     TextColor3 = Palette.Dim,
     TextXAlignment = Enum.TextXAlignment.Right,
+    Visible = false,
     Parent = mouseEnter,
 })
 local topPills = New("Frame", {
     Name = "Pills",
     BackgroundTransparency = 1,
-    Position = UDim2.new(0, 316, 0.5, -14),
-    Size = UDim2.fromOffset(420, 28),
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -112, 0.5, -14),
+    Size = UDim2.fromOffset(210, 28),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
     FillDirection = Enum.FillDirection.Horizontal,
-    Padding = UDim.new(0, 8),
+    Padding = UDim.new(0, 6),
     VerticalAlignment = Enum.VerticalAlignment.Center,
+    HorizontalAlignment = Enum.HorizontalAlignment.Right,
     SortOrder = Enum.SortOrder.LayoutOrder,
     Parent = topPills,
 })
@@ -3400,10 +3408,10 @@ local function addPill(text, width, accent, order)
     })
     return lbl
 end
-local clockPill = addPill("0:00", 64, false, 1)
-local onlinePill = addPill("0 on", 64, false, 2)
-local fpsPill = addPill("60 FPS", 74, false, 3)
-local langLbl = addPill("EN", 44, true, 4)
+local clockPill = addPill("0:00", 56, false, 1)
+local onlinePill = addPill("0 on", 54, false, 2)
+local fpsPill = addPill("60 FPS", 62, false, 3)
+local langLbl = addPill("EN", 36, true, 4)
 local fpsFrames, fpsMark = 0, os.clock()
 local clockStart, clockShown = os.clock(), -1
 track(HSN.RunService.Heartbeat:Connect(function()
@@ -4001,7 +4009,7 @@ local function addSection(arg, text, subtitle, order, new)
     local fullHeight = new
     local chev = New("TextButton", {
         Name = "SectionToggle",
-        Text = "-",
+        Text = "v",
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
         TextColor3 = Palette.Dim,
@@ -4016,7 +4024,7 @@ local function addSection(arg, text, subtitle, order, new)
     track(chev.MouseButton1Click:Connect(function()
         opened = not opened
         card.Size = UDim2.new(1, -8, 0, opened and fullHeight or 38)
-        chev.Text = opened and "-" or "+"
+        chev.Text = opened and "v" or ">"
     end))
     NewLabel(subtitle or "", {
         Position = UDim2.fromOffset(14, 26),
@@ -4331,12 +4339,12 @@ pages["Admin Abuse"] = function(arg)
         BorderSizePixel = 0,
         ClearTextOnFocus = false,
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -60, 0.5, 0),
-        Size = UDim2.fromOffset(112, 20),
+        Position = UDim2.new(1, -132, 0.5, 0),
+        Size = UDim2.fromOffset(104, 20),
         Parent = testRow,
     })
     AddCorner(6, testBox)
-    local testBtn = addBtn(testRow, "TEST", -44, 44)
+    local testBtn = addBtn(testRow, "TEST", -12, 56)
     local testInfo = nil
     for _, obj in ipairs(testRow:GetChildren()) do
         if obj:IsA("TextLabel") and obj.Text ~= "Test trigger" then
@@ -4513,7 +4521,7 @@ pages["Admin Abuse"] = function(arg)
         BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -48, 0, 78),
+        Position = UDim2.new(1, -62, 0, 78),
         Size = UDim2.fromOffset(34, 18),
         Parent = fuseCard,
     })
@@ -4531,15 +4539,15 @@ pages["Admin Abuse"] = function(arg)
         BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -14, 0, 78),
-        Size = UDim2.fromOffset(30, 18),
+        Position = UDim2.new(1, -24, 0, 78),
+        Size = UDim2.fromOffset(34, 18),
         Parent = fuseCard,
     })
     AddCorner(7, noneBtn)
     track(noneBtn.MouseButton1Click:Connect(function()
         setAll(false)
     end))
-    raritiesCount.Position = UDim2.new(1, -90, 0, 80)
+    raritiesCount.Position = UDim2.new(1, -108, 0, 80)
     raritiesCount.Size = UDim2.new(0, 40, 0, 14)
     updateRarityCount()
     for index, entry in ipairs(rarityList) do
@@ -5273,120 +5281,6 @@ end
             logLine("Anti Cutscene: OFF", Color3.fromRGB(255, 200, 100))
         end
     end
-    local function r10Cutscene()
-        pcall(function()
-            local pg = waitForChild()
-            local old = pg:FindFirstChild("HISANNO_CutsceneGui")
-            if old then
-                old:Destroy()
-            end
-            local oldCutscene = absoluteSize:FindFirstChild("HISANNO_Cutscene")
-            if oldCutscene then
-                oldCutscene:Destroy()
-            end
-        end)
-        local gui = New("ScreenGui", {
-            Name = "HISANNO_CutsceneGui",
-            ResetOnSpawn = false,
-            ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-            IgnoreGuiInset = true,
-            DisplayOrder = 10000,
-            Parent = waitForChild(),
-        })
-        local scr = New("Frame", {
-            Name = "HISANNO_Cutscene",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundColor3 = Color3.fromRGB(6, 5, 12),
-            BorderSizePixel = 0,
-            ZIndex = 60,
-            Parent = gui,
-        })
-        New("ImageLabel", {
-            Name = "CutBg",
-            BackgroundTransparency = 1,
-            Size = UDim2.fromScale(1, 1),
-            Image = tween("cutscene.png", nil) or "",
-            ScaleType = Enum.ScaleType.Crop,
-            ZIndex = 60,
-            Parent = scr,
-        })
-        local row = New("Frame", {
-            Name = "CutRow",
-            BackgroundTransparency = 1,
-            Size = UDim2.fromScale(1, 1),
-            ZIndex = 61,
-            Parent = scr,
-        })
-        New("UIListLayout", {
-            FillDirection = Enum.FillDirection.Horizontal,
-            HorizontalAlignment = Enum.HorizontalAlignment.Center,
-            VerticalAlignment = Enum.VerticalAlignment.Center,
-            Padding = UDim.new(0, 4),
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Parent = row,
-        })
-        local labs = {
-        }
-        local letters = {
-            "H",
-            "I",
-            "S",
-            "A",
-            "N",
-            "N",
-            "O",
-        }
-        for key, val in ipairs(letters) do
-            local cutLabel = NewLabel(val, {
-                Name = "Cut" .. val,
-                Size = UDim2.new(1 / 7, -6, 0.26, 0),
-                Font = Fonts.Black,
-                TextScaled = true,
-                TextColor3 = Color3.fromRGB(255, 255, 255),
-                TextStrokeColor3 = Color3.fromRGB(8, 6, 14),
-                TextStrokeTransparency = 0.35,
-                TextTransparency = 1,
-                TextXAlignment = Enum.TextXAlignment.Center,
-                LayoutOrder = key,
-                ZIndex = 62,
-                Parent = row,
-            })
-            labs[#labs + 1] = cutLabel
-        end
-        task.spawn(function()
-            for _, val in ipairs(labs) do
-                for starIndex = 1, 5 do
-                    val.TextTransparency = 1 - starIndex / 5
-                    task.wait(0.05)
-                end
-                task.wait(0.14)
-            end
-            task.wait(0.85)
-            for _ = 1, 10 do
-                for _, val in ipairs(labs) do
-                    val.TextTransparency = math.min(1, (val.TextTransparency or 0) + 0.1)
-                end
-                task.wait(0.06)
-            end
-            for _ = 1, 8 do
-                pcall(function()
-                    scr.BackgroundTransparency = math.min(1, (scr.BackgroundTransparency or 0) + 0.125)
-                end)
-                for _, val in ipairs(row:GetChildren()) do
-                    if val:IsA("TextLabel") then
-                        pcall(function()
-                            val.TextTransparency = math.min(1, (val.TextTransparency or 0) + 0.14)
-                        end)
-                    end
-                end
-                task.wait(0.07)
-            end
-            pcall(function()
-                gui:Destroy()
-            end)
-        end)
-    end
-    -- ===== Quick Bar helpers: drag, hide, remember position =====
     local function qbParsePos(key, defX, defY)
         local raw = SettingsStore[key]
         if type(raw) == "string" then
@@ -5761,12 +5655,6 @@ end
     end
     stage("bars")
     r10SetSpeed(q1Pct)
-    task.spawn(function()
-        local csOk, csErr = pcall(r10Cutscene)
-        if not csOk then
-            print("CUTSCENE_ERR", tostring(csErr))
-        end
-    end)
     -- ===== Windows page (3 Quick Bar switches) =====
     pages["Windows"] = function(wp)
         local wroot = New("Frame", {

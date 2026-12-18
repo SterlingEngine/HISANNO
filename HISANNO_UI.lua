@@ -43,7 +43,7 @@ local function toast(text)
     end)
 end
 
-toast("HISANNO loader - starting...")
+toast("Loading...")
 
 local function compile(code)
     local loader = loadstring or load
@@ -66,10 +66,10 @@ for index = 1, #SOURCES do
     if got and type(body) == "string" and #body > 60000 and string.find(body, "HISANNO", 1, true) then
         local chunk, cerr = compile(body)
         if chunk then
-            toast("Downloaded from mirror " .. index .. "/" .. #SOURCES .. ", launching...")
+            toast("Loaded")
             local ran, rerr = pcall(chunk)
             if not ran then
-                toast("Error: " .. tostring(rerr))
+                toast("Failed")
             end
             return
         end
@@ -81,4 +81,4 @@ for index = 1, #SOURCES do
     end
 end
 
-toast("Download failed - " .. tostring(lastErr))
+toast("Failed")
