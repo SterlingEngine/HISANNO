@@ -66,10 +66,6 @@ local Config = {
     PlaceName = nil,
     Discord = "discord.gg/qDYTj6ykD",
     GitHub = "github.com/SterlingEngine/HISANNO",
-    Staff = {
-        ["raster22828"] = "OWNER",
-        ["spike_boss33"] = "ADMIN",
-    },
     ImageSource = "github",
     GithubRawBases = {
         "https://raw.githubusercontent.com/SterlingEngine/HISANNOXYZ/arena/d3cb358e-hisanno/assets/",
@@ -79,10 +75,8 @@ local Config = {
     ImageFiles = {
         Logo = "logo_v2.png",
         Banner = "banner.png",
-        BannerWinter = "banner_xmas.png",
         Avatar = "avatar_v3.png",
         Mark = "h_mark.png",
-        PremiumBg = "premium_bg.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
@@ -275,7 +269,7 @@ local Config = {
         {
             Date = "Dec 14, 2026",
             Title = "Version 2.9.0",
-            Text = "Server tab with Small, Hop and Normal teleports, Christmas decor, stronger ULTRA MODE.",
+            Text = "Server tab with Small, Hop and Normal teleports, stronger ULTRA MODE.",
         },
         {
             Date = "Dec 14, 2026",
@@ -449,41 +443,10 @@ HSN.Themes = {
         extras = {
             gradBottom = Color3.fromRGB(214, 214, 226),
             shineMid = Color3.fromRGB(226, 196, 255),
-            premiumShade = Color3.fromRGB(12, 8, 20),
-        },
-    },
-    winter = {
-        colors = {
-            BG = Color3.fromRGB(10, 12, 24),
-            Panel = Color3.fromRGB(19, 22, 40),
-            Panel2 = Color3.fromRGB(28, 33, 56),
-            Panel3 = Color3.fromRGB(40, 48, 78),
-            Accent = Color3.fromRGB(110, 160, 255),
-            Accent2 = Color3.fromRGB(212, 232, 255),
-            Text = Color3.fromRGB(244, 248, 255),
-            Muted = Color3.fromRGB(180, 196, 222),
-            Dim = Color3.fromRGB(138, 152, 180),
-            Green = Color3.fromRGB(84, 222, 136),
-            Red = Color3.fromRGB(238, 92, 92),
-            Edge = Color3.fromRGB(86, 112, 172),
-            OnAccent = Color3.fromRGB(10, 14, 30),
-        },
-        extras = {
-            gradBottom = Color3.fromRGB(200, 220, 244),
-            shineMid = Color3.fromRGB(176, 214, 255),
-            premiumShade = Color3.fromRGB(8, 10, 24),
         },
     },
 }
 local ThemeName = "dark"
-if false and SettingsStore.theme == "winter" and (GetBool("premium", false) or Config.Plan == "Premium" or (Config.Staff or {
-})[tostring(LocalPlayer and LocalPlayer.Name or ""):lower()] or (Config.Staff or {
-})[tostring(LocalPlayer and LocalPlayer.DisplayName or ""):lower()]) then
-    ThemeName = "winter"
-    for key, val in pairs(HSN.Themes.winter.colors) do
-        Palette[key] = val
-    end
-end
 local function FormatNumber(arg)
     if arg >= 1000000000000 then
         return string.format("%gT", arg / 1000000000000)
@@ -498,31 +461,6 @@ local function FormatNumber(arg)
         return string.format("%gK", arg / 1000)
     end
     return string.format("%g", arg)
-end
-local function IsStaff()
-    local flag = Config.Staff or {
-    }
-    local result = tostring(LocalPlayer and LocalPlayer.Name or ""):lower()
-    local displayName = tostring(LocalPlayer and LocalPlayer.DisplayName or ""):lower()
-    return flag[result] or flag[displayName]
-end
-local function IsPremium()
-    if IsStaff() then
-        return true
-    end
-    if GetBool("premium", Config.Plan == "Premium") then
-        return true
-    end
-    if Config.Plan == "Premium" then
-        return true
-    end
-    if typeof(getgenv) == "function" then
-        local ok, err = pcall(getgenv)
-        if ok and err and err.HISANNO_PREMIUM then
-            return true
-        end
-    end
-    return false
 end
 local function GetScale()
     local flag = SettingsStore.scale or "Auto"
@@ -698,57 +636,6 @@ local function AddShine(arg)
             scaleTween:Pause()
         end)
     end
-end
-local function AddSparkle(arg, fromOffset, posY, size, color, zIndex, transparency)
-    local frame = New("Frame", {
-        Position = UDim2.fromOffset(fromOffset, posY),
-        Size = UDim2.fromOffset(size, size),
-        BackgroundTransparency = 1,
-        ZIndex = zIndex or 5,
-        Parent = arg,
-    })
-    local num = math.max(2, math.floor(size * 0.22))
-    local tbl = {
-    }
-    local parent = New("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(num, size),
-        BackgroundColor3 = color,
-        BackgroundTransparency = transparency or 0,
-        BorderSizePixel = 0,
-        ZIndex = zIndex or 5,
-        Parent = frame,
-    })
-    AddCorner(9, parent)
-    tbl[#tbl + 1] = parent
-    local addCorner = New("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(size, num),
-        BackgroundColor3 = color,
-        BackgroundTransparency = transparency or 0,
-        BorderSizePixel = 0,
-        ZIndex = zIndex or 5,
-        Parent = frame,
-    })
-    AddCorner(9, addCorner)
-    tbl[#tbl + 1] = addCorner
-    local innerSize = math.max(3, math.floor(size * 0.42))
-    local diamond = New("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(innerSize, innerSize),
-        BackgroundColor3 = color,
-        BackgroundTransparency = transparency or 0,
-        BorderSizePixel = 0,
-        Rotation = 45,
-        ZIndex = zIndex or 5,
-        Parent = frame,
-    })
-    AddCorner(2, diamond)
-    tbl[#tbl + 1] = diamond
-    return tbl
 end
 local trackOn = {
     TrackOn = Color3.fromRGB(138, 92, 246),
@@ -944,10 +831,8 @@ do
     for _, k in ipairs({
         "Logo",
         "Banner",
-        "BannerWinter",
         "Avatar",
         "Mark",
-        "PremiumBg",
     }) do
         add(Config.ImageFiles[k])
     end
@@ -976,15 +861,11 @@ do
         task.wait(0.05)
     end
 end
-local bannerWinter = {
+local brandImages = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
     Banner = resolveImage(Config.ImageFiles.Banner, Config.BannerImage),
-    BannerWinter = resolveImage(Config.ImageFiles.BannerWinter, nil),
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
-    PremiumBg = resolveImage(Config.ImageFiles.PremiumBg, nil),
-}
-local xmasDecos = {
 }
 HSN.sectionBanners = {
 }
@@ -995,23 +876,15 @@ HSN.secBnNorm = {
     ["Server"] = "banner_server.jpg",
     ["Settings"] = "banner_settings.jpg",
     ["Misc"] = "banner_frost.jpg",
-    ["Premium"] = "banner.png",
-}
-HSN.secBnWin = {
-    ["Admin Abuse"] = "banner_xmas_admin.jpg",
-    ["Server"] = "banner_xmas_server.jpg",
-    ["Settings"] = "banner_xmas_settings.jpg",
-    ["Misc"] = "banner_xmas_misc.jpg",
-    ["Premium"] = "banner_xmas.png",
 }
 HSN.secBnName = {
 }
 local function secBnPick(secBnNm, secBnTh)
-    local secBnF = (secBnTh == "winter") and HSN.secBnWin[secBnNm] or HSN.secBnNorm[secBnNm]
+    local secBnF = HSN.secBnNorm[secBnNm]
     if not secBnF then
         return nil
     end
-    return resolveImage(secBnF, nil) or bannerWinter.Banner or secBnF
+    return resolveImage(secBnF, nil) or brandImages.Banner or secBnF
 end
 local function waitForChild()
     if typeof(gethui) == "function" then
@@ -1322,7 +1195,6 @@ do
         }
         for key, val in ipairs({
             "dark",
-            "winter",
         }) do
             local colors = HSN.Themes[val]
             for key, val in pairs(colors.colors) do
@@ -1434,7 +1306,7 @@ do
         end
     end
     setTheme = function(arg)
-        if not HSN.Themes[arg] or arg == "winter" then
+        if not HSN.Themes[arg] then
             arg = "dark"
         end
         ThemeName = arg
@@ -1447,28 +1319,17 @@ do
             getDescendants(root.root, arg)
         end
         if image then
-            local banner = bannerWinter.Banner
-            if arg == "winter" and bannerWinter.BannerWinter then
-                banner = bannerWinter.BannerWinter
-            end
+            local banner = brandImages.Banner
             if banner then
                 pcall(function()
                     image.Image = banner
                 end)
             end
         end
-        local bannerImg = bannerWinter.Banner
-        if arg == "winter" and bannerWinter.BannerWinter then
-            bannerImg = bannerWinter.BannerWinter
-        end
+        local bannerImg = brandImages.Banner
         for key, val in ipairs(HSN.sectionBanners) do
             pcall(function()
                 val.Image = secBnPick(HSN.secBnName[val], arg) or HSN.sectionBannerBase[val] or val.Image
-            end)
-        end
-        for key, val in ipairs(xmasDecos) do
-            pcall(function()
-                val.Visible = arg == "winter"
             end)
         end
         for key, val in ipairs(HSN.swList) do
@@ -2957,26 +2818,6 @@ do
         root.channel = nil
         root.nick = nil
     end
-    local aDMIN = {
-        OWNER = {
-            A = Color3.fromRGB(185, 185, 205),
-            B = Color3.fromRGB(255, 255, 255),
-        },
-        ADMIN = {
-            A = Color3.fromRGB(232, 72, 78),
-            B = Color3.fromRGB(255, 255, 255),
-        },
-    }
-    local paletteList = {
-        Color3.fromRGB(255, 70, 70),
-        Color3.fromRGB(255, 150, 50),
-        Color3.fromRGB(250, 225, 80),
-        Color3.fromRGB(90, 230, 120),
-        Color3.fromRGB(70, 215, 240),
-        Color3.fromRGB(95, 135, 255),
-        Color3.fromRGB(215, 95, 255),
-        Color3.fromRGB(255, 70, 70),
-    }
     local function grad(arg, colors, speed, transparency)
         local tbl = {
         }
@@ -3179,8 +3020,8 @@ local visible = New("Frame", {
 })
 AddCorner(15, visible)
 AddStroke(Palette.Edge, 1, 0.5, visible)
-if bannerWinter.Logo then
-    NewImage(bannerWinter.Logo, {
+if brandImages.Logo then
+    NewImage(brandImages.Logo, {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromScale(0.78, 0.78),
@@ -3308,19 +3149,6 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     AddCorner(2, marker)
-    local img = New("ImageLabel", {
-        Name = "XmasNavHat",
-        BackgroundTransparency = 1,
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -2, 0, -3),
-        Size = UDim2.fromOffset(26, 26),
-        Image = resolveImage("santa_hat.png", nil),
-        Rotation = -12,
-        Visible = ThemeName == "winter",
-        ZIndex = 6,
-        Parent = btn,
-    })
-    table.insert(xmasDecos, img)
     local stroke = AddStroke(Palette.Accent, 1.5, 1, btn)
     local scale = New("UIScale", {
         Scale = 1,
@@ -3394,40 +3222,6 @@ for key, val in ipairs(tbl) do
         gotoPage(val)
     end))
 end
-HSN.garland = New("ImageLabel", {
-    Name = "XmasNavGarland",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(0, 10, 1, -84),
-    Size = UDim2.new(1, -20, 0, 16),
-    ScaleType = Enum.ScaleType.Fit,
-    Image = resolveImage("garland.png", nil),
-    Visible = ThemeName == "winter",
-    ZIndex = 5,
-    Parent = arg,
-})
-table.insert(xmasDecos, HSN.garland)
-HSN.snowOne = New("ImageLabel", {
-    Name = "XmasWinSnow1",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(1, -30, 0, 8),
-    Size = UDim2.fromOffset(22, 22),
-    Image = resolveImage("snowflake.png", nil),
-    Visible = ThemeName == "winter",
-    ZIndex = 25,
-    Parent = frame,
-})
-table.insert(xmasDecos, HSN.snowOne)
-HSN.snowTwo = New("ImageLabel", {
-    Name = "XmasWinSnow2",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(1, -26, 1, -26),
-    Size = UDim2.fromOffset(20, 20),
-    Image = resolveImage("snowflake.png", nil),
-    Visible = ThemeName == "winter",
-    ZIndex = 25,
-    Parent = frame,
-})
-table.insert(xmasDecos, HSN.snowTwo)
 local card = NewCard({
     Name = "Footer",
     Position = UDim2.new(0, 12, 1, -64),
@@ -3445,8 +3239,8 @@ local footAvatar = New("Frame", {
     Parent = card,
 })
 AddCorner(999, footAvatar)
-if bannerWinter.Mark then
-    NewImage(bannerWinter.Mark, {
+if brandImages.Mark then
+    NewImage(brandImages.Mark, {
         Size = UDim2.fromScale(1, 1),
         Parent = footAvatar,
     })
@@ -3863,31 +3657,7 @@ hero.hero = NewCard({
     ClipsDescendants = true,
     Parent = canvasSize,
 }, 14)
-HSN.xh = ThemeName == "winter"
-HSN.santaHat = New("ImageLabel", {
-    Name = "XmasHat",
-    BackgroundTransparency = 1,
-    AnchorPoint = Vector2.new(1, 0),
-    Position = UDim2.new(1, -8, 0, -6),
-    Size = UDim2.fromOffset(72, 72),
-    Image = resolveImage("santa_hat.png", nil),
-    Visible = HSN.xh,
-    ZIndex = 6,
-    Parent = hero.hero,
-})
-HSN.snowOverlay = New("ImageLabel", {
-    Name = "XmasSnow",
-    BackgroundTransparency = 1,
-    Size = UDim2.fromScale(1, 1),
-    Image = resolveImage("snow.png", nil),
-    ImageTransparency = 0.35,
-    Visible = HSN.xh,
-    ZIndex = 1,
-    Parent = hero.hero,
-})
-table.insert(xmasDecos, HSN.santaHat)
-table.insert(xmasDecos, HSN.snowOverlay)
-local banner = bannerWinter.Banner
+local banner = brandImages.Banner
 local rotation = nil
 for key, val in ipairs(hero.hero:GetChildren()) do
     if val.ClassName == "UIGradient" then
@@ -4004,8 +3774,8 @@ hero.avatar = New("Frame", {
     BackgroundTransparency = 1,
     Parent = hero.profile,
 })
-if bannerWinter.Avatar then
-    NewImage(bannerWinter.Avatar, {
+if brandImages.Avatar then
+    NewImage(brandImages.Avatar, {
         Size = UDim2.fromScale(1, 1),
         Parent = hero.avatar,
     })
@@ -4068,17 +3838,17 @@ for key, val in ipairs(HSN.statusRows) do
         Value = statValue,
     }
 end
-hero.premium = NewCard({
+hero.shortcutCard = NewCard({
     Name = "Shortcut",
     BackgroundColor3 = Palette.Panel2,
     ClipsDescendants = true,
     Parent = canvasSize,
 }, 12)
-HSN.premiumOverlay = New("Frame", {
+HSN.shortcutOverlay = New("Frame", {
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = Palette.Panel2,
     BorderSizePixel = 0,
-    Parent = hero.premium,
+    Parent = hero.shortcutCard,
 })
 New("UIGradient", {
     Transparency = NumberSequence.new({
@@ -4086,7 +3856,7 @@ New("UIGradient", {
         NumberSequenceKeypoint.new(1, 0.65),
     }),
     Rotation = 0,
-    Parent = HSN.premiumOverlay,
+    Parent = HSN.shortcutOverlay,
 })
 NewLabel("Settings", {
     Position = UDim2.new(0, 12, 0, 7),
@@ -4094,14 +3864,14 @@ NewLabel("Settings", {
     Font = Fonts.Bold,
     TextSize = FontSizes.H3,
     TextColor3 = Palette.Accent2,
-    Parent = hero.premium,
+    Parent = hero.shortcutCard,
 })
 NewLabel("Theme, toggle key, menu size and more", {
     Position = UDim2.new(0, 12, 0, 25),
     Size = UDim2.new(1, -24, 0, 13),
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Muted,
-    Parent = hero.premium,
+    Parent = hero.shortcutCard,
 })
 local btn = New("TextButton", {
     Text = "Open",
@@ -4113,7 +3883,7 @@ local btn = New("TextButton", {
     BorderSizePixel = 0,
     Size = UDim2.fromOffset(104, 22),
     Position = UDim2.new(0, 12, 0, 43),
-    Parent = hero.premium,
+    Parent = hero.shortcutCard,
 })
 AddCorner(11, btn)
 AddStroke(Palette.Accent2, 1, 0.55, btn)
@@ -4147,9 +3917,9 @@ NewLabel("Features", {
 })
 for key, val in ipairs(Config.Features) do
     local parent
-    local flag = bannerWinter.Mark ~= nil
+    local flag = brandImages.Mark ~= nil
     if flag then
-        parent = NewImage(bannerWinter.Mark, {
+        parent = NewImage(brandImages.Mark, {
             Size = UDim2.fromOffset(21, 21),
             Parent = hero.features,
         })
@@ -4237,136 +4007,9 @@ local function addPage(arg)
     HSN.home[arg] = frame
     return frame
 end
-local function addSoonPage(arg, name)
-    local frame = New("Frame", {
-        Name = "ComingSoon",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Parent = arg,
-    })
-    New("UIListLayout", {
-        Padding = UDim.new(0, 6),
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        HorizontalAlignment = Enum.HorizontalAlignment.Center,
-        VerticalAlignment = Enum.VerticalAlignment.Center,
-        Parent = frame,
-    })
-    local label = New("TextLabel", {
-        Text = "COMING SOON",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Badge,
-        TextColor3 = Palette.OnAccent,
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        TextXAlignment = Enum.TextXAlignment.Center,
-        BorderSizePixel = 0,
-        Size = UDim2.fromOffset(94, 16),
-        LayoutOrder = 1,
-        Parent = frame,
-    })
-    AddCorner(8, label)
-    AddShine(label)
-    local val = HSN.navItems[name.name]
-    local flag = val and val.IconId or nil
-    if flag then
-        NewImage(flag, {
-            Size = UDim2.fromOffset(44, 44),
-            ImageColor3 = Palette.Accent,
-            LayoutOrder = 2,
-            Parent = frame,
-        })
-    else
-        NewLabel(string.sub(name.name, 1, 1), {
-            Font = Fonts.Black,
-            TextSize = 38,
-            TextColor3 = Palette.Accent,
-            TextXAlignment = Enum.TextXAlignment.Center,
-            Size = UDim2.fromOffset(44, 44),
-            LayoutOrder = 2,
-            Parent = frame,
-        })
-    end
-    NewLabel(name.headline, {
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H1,
-        TextColor3 = Palette.Text,
-        TextWrapped = true,
-        TextTruncate = Enum.TextTruncate.None,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        AutomaticSize = Enum.AutomaticSize.Y,
-        Size = UDim2.new(1, -90, 0, 0),
-        LayoutOrder = 3,
-        Parent = frame,
-    })
-    NewLabel(name.text, {
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Body,
-        TextColor3 = Palette.Muted,
-        TextWrapped = true,
-        TextTruncate = Enum.TextTruncate.None,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        AutomaticSize = Enum.AutomaticSize.Y,
-        Size = UDim2.new(1, -110, 0, 0),
-        LayoutOrder = 4,
-        Parent = frame,
-    })
-    NewLabel(name.note, {
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Small,
-        TextColor3 = Palette.Dim,
-        TextWrapped = true,
-        TextTruncate = Enum.TextTruncate.None,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        AutomaticSize = Enum.AutomaticSize.Y,
-        Size = UDim2.new(1, -130, 0, 0),
-        LayoutOrder = 5,
-        Parent = frame,
-    })
-    return frame
-end
 HSN.r10TagReg = {
 }
 local r10TagConn = nil
-local function r10TagAdd(lbl)
-    local gr = New("UIGradient", {
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Palette.Accent),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1, Palette.Accent),
-        }),
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.3),
-            NumberSequenceKeypoint.new(0.5, 0),
-            NumberSequenceKeypoint.new(1, 0.3),
-        }),
-        Offset = Vector2.new(-1, 0),
-        Parent = lbl,
-    })
-    HSN.r10TagReg[#HSN.r10TagReg + 1] = {
-        Grad = gr,
-        Lbl = lbl,
-        Speed = 0.6,
-    }
-    if not r10TagConn then
-        local result = os.clock()
-        r10TagConn = track(HSN.RunService.RenderStepped:Connect(function()
-            local dt = os.clock() - result
-            for key = #HSN.r10TagReg, 1, -1 do
-                local grad = HSN.r10TagReg[key]
-                if not grad.Grad or not grad.Grad.Parent or not grad.Lbl or not grad.Lbl.Parent then
-                    table.remove(HSN.r10TagReg, key)
-                else
-                    pcall(function()
-                        grad.Grad.Offset = Vector2.new(((dt * grad.Speed) % 2) - 1, 0)
-                    end)
-                    pcall(function()
-                        grad.Lbl.TextTransparency = 0.06 + 0.1 * (0.5 + 0.5 * math.sin(dt * 4))
-                    end)
-                end
-            end
-        end))
-    end
-end
 local function addSection(arg, text, subtitle, order, new)
     local card = New("Frame", {
         Name = text,
@@ -5443,15 +5086,6 @@ end
                 r10KillIn(val)
             end)
         end)
-    end
-    local function r10CutName(obj)
-        local name = tostring(obj.Name or ""):lower()
-        for _, pat in ipairs(r10CutPat) do
-            if name:find(pat, 1, true) then
-                return true
-            end
-        end
-        return false
     end
     local r10SkipWords = {
         "skip",
@@ -6820,18 +6454,6 @@ do
         fcBtn("D", 105, 55, "D")
         fcBtn("E", 5, 110, "E")
         fcBtn("Q", 105, 110, "Q")
-        local img = New("ImageLabel", {
-            Name = "PadHat",
-            BackgroundTransparency = 1,
-            AnchorPoint = Vector2.new(0.5, 0),
-            Position = UDim2.new(0.5, 0, 0, -30),
-            Size = UDim2.fromOffset(34, 34),
-            Image = resolveImage("santa_hat.png", nil),
-            ZIndex = 32,
-            Visible = ThemeName == "winter",
-            Parent = freeCamPad,
-        })
-        table.insert(xmasDecos, img)
         return freeCamPad
     end
     local function findFirstChildOfClass(arg)
@@ -7178,9 +6800,6 @@ HSN.srvTok = {
     hop = 0,
     normal = 0,
 }
-local function srvRead(k)
-    return GetBool("server_" .. k, false)
-end
 local function srvSave(k, arg)
     SetBool("server_" .. k, arg)
 end
@@ -7526,7 +7145,7 @@ for key, val in ipairs(tbl) do
                 end)
             end
             if oldPage then
-                local bannerBase = secBnPick(val, ThemeName) or bannerWinter.Banner or ""
+                local bannerBase = secBnPick(val, ThemeName) or brandImages.Banner or ""
                 local bBase = bannerBase
                 local img = New("ImageLabel", {
                     Name = "SectionBanner",
@@ -7541,20 +7160,6 @@ for key, val in ipairs(tbl) do
                 table.insert(HSN.sectionBanners, img)
                 HSN.secBnName[img] = val
                 HSN.sectionBannerBase[img] = bannerBase
-                if val == "Premium" then
-                    local insert = New("ImageLabel", {
-                        Name = "XmasCane",
-                        BackgroundTransparency = 1,
-                        AnchorPoint = Vector2.new(1, 0),
-                        Position = UDim2.new(1, -8, 0, -6),
-                        Size = UDim2.fromOffset(44, 62),
-                        Image = resolveImage("candy.png", nil),
-                        Visible = ThemeName == "winter",
-                        ZIndex = 4,
-                        Parent = img,
-                    })
-                    table.insert(xmasDecos, insert)
-                end
             end
         end
     end
@@ -7579,8 +7184,8 @@ HSN.markFrame = New("Frame", {
 })
 AddCorner(999, HSN.markFrame)
 AddStroke(Palette.Accent, 1.2, 0, HSN.markFrame)
-if bannerWinter.Mark then
-    NewImage(bannerWinter.Mark, {
+if brandImages.Mark then
+    NewImage(brandImages.Mark, {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromScale(0.78, 0.78),
@@ -7619,8 +7224,8 @@ local iconBtn = New("TextButton", {
 })
 AddCorner(16, iconBtn)
 AddStroke(Palette.Accent, 1.5, 0.2, iconBtn)
-if bannerWinter.Mark then
-    NewImage(bannerWinter.Mark, {
+if brandImages.Mark then
+    NewImage(brandImages.Mark, {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromScale(0.76, 0.76),
@@ -7741,8 +7346,8 @@ relayout = function()
         hero.news.Size = UDim2.new(1, 0, 0, 238)
         hero.profile.Position = UDim2.fromOffset(0, 412)
         hero.profile.Size = UDim2.new(0.5, -6, 0, 96)
-        hero.premium.Position = UDim2.new(0.5, 6, 0, 412)
-        hero.premium.Size = UDim2.new(0.5, -6, 0, 96)
+        hero.shortcutCard.Position = UDim2.new(0.5, 6, 0, 412)
+        hero.shortcutCard.Size = UDim2.new(0.5, -6, 0, 96)
         hero.features.Position = UDim2.fromOffset(0, 520)
         hero.features.Size = UDim2.new(1, 0, 0, 140)
         hero.avatar.Position = UDim2.fromOffset(8, 26)
@@ -7779,8 +7384,8 @@ relayout = function()
         hero.news.Size = UDim2.new(0, 300, 0, 180)
         hero.profile.Position = UDim2.fromOffset(312, 130)
         hero.profile.Size = UDim2.new(0, 220, 0, 88)
-        hero.premium.Position = UDim2.fromOffset(312, 230)
-        hero.premium.Size = UDim2.new(0, 220, 0, 80)
+        hero.shortcutCard.Position = UDim2.fromOffset(312, 230)
+        hero.shortcutCard.Size = UDim2.new(0, 220, 0, 80)
         hero.features.Position = UDim2.fromOffset(0, 322)
         hero.features.Size = UDim2.new(1, 0, 0, 84)
         hero.avatar.Position = UDim2.fromOffset(10, 14)
