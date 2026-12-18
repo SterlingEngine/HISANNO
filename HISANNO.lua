@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.23",
+    Version = "2.14.24",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.24",
+            Text = "Functions have their background back: every function sits on its own rounded row, sections are panels again, and sidebar icons are brighter.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.23",
@@ -3147,7 +3152,7 @@ local function setNavActive(arg, on)
     end
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
     PlayTween(val.Icon, TweenFast, {
-        ImageColor3 = on and Palette.Text or Palette.Muted,
+        ImageColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226),
     })
 end
 local function navCaption(caption, order)
@@ -3217,9 +3222,10 @@ for key, val in ipairs(tbl) do
     local labelX = 14
     if result then
         icon = NewImage(result, {
-            Size = UDim2.fromOffset(15, 15),
-            Position = UDim2.new(0, 12, 0.5, -7),
-            ImageColor3 = Palette.Muted,
+            Size = UDim2.fromOffset(16, 16),
+            Position = UDim2.new(0, 12, 0.5, -8),
+            ImageColor3 = Color3.fromRGB(214, 216, 226),
+            ImageTransparency = 0,
             Parent = btn,
         })
         labelX = 36
@@ -3981,12 +3987,13 @@ local function addSection(arg, text, subtitle, order, new)
         Name = text,
         Size = UDim2.new(1, -8, 0, new),
         BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0.18,
         BorderSizePixel = 0,
         LayoutOrder = order,
         Parent = arg,
     })
     AddCorner(12, card)
+    AddStroke(Palette.Edge, 1, 0.6, card)
     local frame = New("Frame", {
         Name = "Header",
         BackgroundTransparency = 1,
@@ -4027,35 +4034,27 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     local frame = New("Frame", {
         Name = "Row",
         BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(12, fromOffset),
         Size = UDim2.new(1, -24, 0, 32),
         Parent = arg,
     })
-    New("Frame", {
-        Name = "RowDivider",
-        BackgroundColor3 = Palette.Edge,
-        BackgroundTransparency = 0.45,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, 0, 1, 0),
-        Size = UDim2.new(1, 0, 0, 1),
-        Parent = frame,
-    })
+    AddCorner(8, frame)
     HSN.rowFrames = HSN.rowFrames or {
     }
     HSN.rowFrames[frame] = true
     frame.Active = true
     track(frame.MouseEnter:Connect(function()
         PlayTween(frame, TweenFast, {
-            BackgroundColor3 = Palette.Panel2,
-            BackgroundTransparency = 0.45,
+            BackgroundColor3 = Palette.Panel3,
+            BackgroundTransparency = 0.15,
         })
     end))
     track(frame.MouseLeave:Connect(function()
         PlayTween(frame, TweenFast, {
-            BackgroundTransparency = 1,
+            BackgroundColor3 = Palette.Panel2,
+            BackgroundTransparency = 0.35,
         })
     end))
     track(frame.InputBegan:Connect(function(input)
@@ -4074,8 +4073,8 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
         switch.Set(not switch.Get())
     end))
     NewLabel(text, {
-        Position = UDim2.fromOffset(2, newLabel and 2 or 0),
-        Size = UDim2.new(1, -reserve - 10, 0, newLabel and 14 or 32),
+        Position = UDim2.fromOffset(10, newLabel and 3 or 0),
+        Size = UDim2.new(1, -reserve - 20, 0, newLabel and 14 or 32),
         Font = Fonts.Bold,
         TextSize = newLabel and FontSizes.Body or FontSizes.Body,
         TextColor3 = Palette.Text,
@@ -4083,8 +4082,8 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     })
     if newLabel then
         NewLabel(newLabel, {
-            Position = UDim2.fromOffset(2, 17),
-            Size = UDim2.new(1, -reserve - 10, 0, 12),
+            Position = UDim2.fromOffset(10, 17),
+            Size = UDim2.new(1, -reserve - 20, 0, 12),
             TextSize = FontSizes.Badge,
             TextColor3 = Palette.Dim,
             TextTruncate = Enum.TextTruncate.AtEnd,
