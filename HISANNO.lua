@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.29",
+    Version = "2.14.30",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.30",
+            Text = "Found the real reason the picture never showed: the downloader only accepted PNG files, so the JPG background was thrown away and the menu looked empty. It now accepts PNG, JPG and WEBP, and the background is shipped as a PNG too.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.29",
@@ -857,9 +862,15 @@ local function httpGet(arg)
             local ok, err = pcall(function()
                 return game:HttpGet(baseUrl .. arg)
             end)
-            if ok and typeof(err) == "string" and string.sub(err, 2, 4) == "PNG" then
-                body = err
-                break
+            if ok and typeof(err) == "string" and #err > 512 then
+                local b1, b2 = string.byte(err, 1), string.byte(err, 2)
+                local isPng = b1 == 137 and b2 == 80
+                local isJpeg = b1 == 255 and b2 == 216
+                local isWebp = string.sub(err, 1, 4) == "RIFF"
+                if isPng or isJpeg or isWebp then
+                    body = err
+                    break
+                end
             end
         end
         done = true
@@ -3097,7 +3108,7 @@ New("UIGradient", {
     Parent = frame,
 })
 AddStroke(Palette.Edge, 1, 0.25, frame)
-local menuBgImage = resolveImage("menu_bg.jpg", nil)
+local menuBgImage = resolveImage("menu_bg.png", nil) or resolveImage("menu_bg.jpg", nil)
 if menuBgImage then
     NewImage(menuBgImage, {
         Name = "MenuBackground",
@@ -3110,7 +3121,7 @@ if menuBgImage then
         Name = "MenuShade",
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-        BackgroundTransparency = 0.62,
+        BackgroundTransparency = 0.7,
         BorderSizePixel = 0,
         Parent = frame,
     })
