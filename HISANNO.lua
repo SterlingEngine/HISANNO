@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.19",
+    Version = "2.14.20",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -95,6 +95,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.20",
+            Text = "The purple HISANNO loading pill is gone - the menu just appears. Sidebar items are plain text (no stray letters for Windows and Console). Menu Size is a simple - 80% + stepper. The Test trigger row is removed from Auto Sniper Codes, and section chevrons that floated next to switches are gone.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.19",
@@ -1038,24 +1043,6 @@ absoluteSize = New("ScreenGui", {
     Parent = HSN.playerGui,
 })
 stage("screen")
-pcall(function()
-    BOOT_PILL = New("TextLabel", {
-        Name = "HisannoBoot",
-        Text = "HISANNO loading...",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Small,
-        TextColor3 = Color3.fromRGB(255, 255, 255),
-        BackgroundColor3 = Palette.Accent,
-        BackgroundTransparency = 0.1,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 22),
-        Size = UDim2.fromOffset(190, 30),
-        ZIndex = 10000,
-        Parent = absoluteSize,
-    })
-    AddCorner(10, BOOT_PILL)
-end)
 local insert = {
 }
 local function track(arg)
@@ -3212,30 +3199,14 @@ for key, val in ipairs(tbl) do
         Scale = 1,
         Parent = btn,
     })
-    local result = resolveImage(Config.NavIcons[val], nil)
-    local icon
-    local noImage = not result
-    if result then
-        icon = NewImage(result, {
-            Size = UDim2.fromOffset(18, 18),
-            Position = UDim2.new(0, 14, 0.5, -9),
-            ImageColor3 = Palette.Text,
-            Parent = btn,
-        })
-    else
-        icon = NewLabel(string.sub(val, 1, 1), {
-            Size = UDim2.fromOffset(18, 18),
-            Position = UDim2.new(0, 14, 0.5, -9),
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Body,
-            TextColor3 = Palette.Accent2,
-            TextXAlignment = Enum.TextXAlignment.Center,
-            Parent = btn,
-        })
-    end
+    local icon = NewLabel("", {
+        Size = UDim2.fromOffset(0, 0),
+        Visible = false,
+        Parent = btn,
+    })
     local label = NewLabel(val, {
-        Position = UDim2.new(0, 40, 0, 0),
-        Size = UDim2.new(1, -54, 1, 0),
+        Position = UDim2.new(0, 16, 0, 0),
+        Size = UDim2.new(1, -30, 1, 0),
         Font = Fonts.Medium,
         TextSize = FontSizes.Body,
         Parent = btn,
@@ -3248,8 +3219,8 @@ for key, val in ipairs(tbl) do
         Label = label,
         Marker = marker,
         Badge = parent,
-        Fallback = noImage,
-        IconId = result,
+        Fallback = false,
+        IconId = nil,
     }
     track(btn.MouseEnter:Connect(function()
         if pageName ~= val then
@@ -4007,25 +3978,6 @@ local function addSection(arg, text, subtitle, order, new)
     })
     card.ClipsDescendants = true
     local fullHeight = new
-    local chev = New("TextButton", {
-        Name = "SectionToggle",
-        Text = "v",
-        Font = Fonts.Bold,
-        TextSize = FontSizes.H3,
-        TextColor3 = Palette.Dim,
-        BackgroundTransparency = 1,
-        AutoButtonColor = false,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -10, 0.5, 0),
-        Size = UDim2.fromOffset(22, 22),
-        Parent = frame,
-    })
-    local opened = true
-    track(chev.MouseButton1Click:Connect(function()
-        opened = not opened
-        card.Size = UDim2.new(1, -8, 0, opened and fullHeight or 38)
-        chev.Text = opened and "v" or ">"
-    end))
     NewLabel(subtitle or "", {
         Position = UDim2.fromOffset(14, 26),
         Size = UDim2.new(1, -50, 0, 13),
@@ -4271,7 +4223,7 @@ pages["Admin Abuse"] = function(arg)
         Parent = scroll,
     })
     -- ===== Auto Sniper Codes =====
-    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 272)
+    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 236)
     NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
@@ -4328,52 +4280,6 @@ pages["Admin Abuse"] = function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
     end)
-    local testRow = addRow(sniperCard, 214, "Test trigger", "Paste a message, press TEST - the result shows below", 118)
-    local testBox = New("TextBox", {
-        Text = "",
-        PlaceholderText = "USSE CODE: SNOW",
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Badge,
-        TextColor3 = Palette.Text,
-        BackgroundColor3 = Palette.Panel2,
-        BorderSizePixel = 0,
-        ClearTextOnFocus = false,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -132, 0.5, 0),
-        Size = UDim2.fromOffset(104, 20),
-        Parent = testRow,
-    })
-    AddCorner(6, testBox)
-    local testBtn = addBtn(testRow, "TEST", -12, 56)
-    local testInfo = nil
-    for _, obj in ipairs(testRow:GetChildren()) do
-        if obj:IsA("TextLabel") and obj.Text ~= "Test trigger" then
-            testInfo = obj
-        end
-    end
-    track(testBtn.MouseButton1Click:Connect(function()
-        local sample = tostring(testBox.Text or "")
-        local matchEnd = MatchTrigger(sample)
-        local text, color
-        if not matchEnd then
-            text = "No trigger found - HISANNO ignores this message"
-            color = Palette.Red
-        else
-            local answer = CleanAnswer(sample, matchEnd)
-            if answer == "" then
-                text = "Trigger found, but no answer behind it"
-                color = Color3.fromRGB(255, 200, 100)
-            else
-                text = "Answer HISANNO reads: " .. answer
-                color = Palette.Green
-            end
-        end
-        if testInfo then
-            testInfo.Text = text
-            testInfo.TextColor3 = color
-        end
-        logLine("Test: " .. text, color)
-    end))
     -- ===== Auto Fuse Machine =====
     local fuseCard, fuseHeader = addSection(scroll, "Auto Fuse Machine", "Fuses the lowest income pets from the chosen rarities", 2, 190)
     NewToggle(fuseHeader, newToggle(), function(arg)
@@ -5773,29 +5679,51 @@ pages["Settings"] = function(arg)
         SetBool("auto_load", arg)
         autoLoadQueue(arg)
     end)
-    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "Tap one - the window resizes right away", 1, 82)
+    local sizeCard, sizeHeader = addSection(scroll, "Menu Size", "Smaller or bigger - the window updates right away", 1, 78)
     local sizeValue = NewLabel("", {
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -14, 0, 50),
-        Size = UDim2.fromOffset(60, 20),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 50, 0, 49),
+        Size = UDim2.fromOffset(50, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.Body,
         TextColor3 = Palette.Accent2,
-        TextXAlignment = Enum.TextXAlignment.Right,
+        TextXAlignment = Enum.TextXAlignment.Left,
         Parent = sizeCard,
     })
-    local sizeButtons = {
-    }
+    local minus = New("TextButton", {
+        Name = "SizeMinus",
+        Text = "-",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.H3,
+        AutoButtonColor = false,
+        TextColor3 = Palette.Muted,
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(14, 36),
+        Size = UDim2.fromOffset(30, 26),
+        Parent = sizeCard,
+    })
+    AddCorner(8, minus)
+    local plus = New("TextButton", {
+        Name = "SizePlus",
+        Text = "+",
+        Font = Fonts.Bold,
+        TextSize = FontSizes.H3,
+        AutoButtonColor = false,
+        TextColor3 = Palette.Muted,
+        BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(104, 36),
+        Size = UDim2.fromOffset(30, 26),
+        Parent = sizeCard,
+    })
+    AddCorner(8, plus)
     local function paintSizes()
         local cur = tonumber(SettingsStore.menu_scale) or 1
         if sizeValue then
             sizeValue.Text = tostring(math.floor(cur * 100 + 0.5)) .. "%"
-        end
-        for _, item in ipairs(sizeButtons) do
-            local on = math.abs(item.Value - cur) < 0.03
-            item.Button.BackgroundColor3 = on and Palette.Accent or Palette.Panel
-            item.Button.BackgroundTransparency = on and 0 or 0.5
-            item.Button.TextColor3 = on and Palette.OnAccent or Palette.Muted
         end
     end
     local function setSize(value)
@@ -5805,51 +5733,14 @@ pages["Settings"] = function(arg)
         if typeof(relayout) == "function" then
             pcall(relayout)
         end
-        pcall(function()
-            scale.Scale = uiScale
-        end)
     end
-    local sizeOptions = {
-        {
-            "S",
-            0.8,
-        },
-        {
-            "M",
-            1,
-        },
-        {
-            "L",
-            1.2,
-        },
-        {
-            "XL",
-            1.4,
-        },
-    }
-    for index, item in ipairs(sizeOptions) do
-        local btn = New("TextButton", {
-            Name = "Size" .. item[1],
-            Text = item[1],
-            Font = Fonts.Bold,
-            TextSize = FontSizes.Body,
-            AutoButtonColor = false,
-            BackgroundColor3 = Palette.Panel,
-            BackgroundTransparency = 0.5,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(14 + (index - 1) * 50, 38),
-            Size = UDim2.fromOffset(44, 26),
-            Parent = sizeCard,
-        })
-        AddCorner(9, btn)
-        sizeButtons[#sizeButtons + 1] = {
-            Button = btn,
-            Value = item[2],
-        }
-        track(btn.MouseButton1Click:Connect(function()
-            setSize(item[2])
-        end))
-    end
+    track(minus.MouseButton1Click:Connect(function()
+        setSize((tonumber(SettingsStore.menu_scale) or 1) - 0.1)
+    end))
+    track(plus.MouseButton1Click:Connect(function()
+        setSize((tonumber(SettingsStore.menu_scale) or 1) + 0.1)
+    end))
+    paintSizes()
     paintSizes()
     local card = NewCard({
         Name = "Footer",
@@ -6672,7 +6563,7 @@ do
             TextColor3 = Palette.Dim,
             Parent = freeCamCard,
         })
-        local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Removes cutscenes and keeps your camera free (HISANNO intro stays).", 4, 62)
+        local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Removes cutscenes and keeps your camera free", 4, 62)
         NewToggle(cutsceneHeader, GetBool("anti_cutscene", false), function(acs)
             pages["r10_anti"](acs)
             SetBool("anti_cutscene", acs)
