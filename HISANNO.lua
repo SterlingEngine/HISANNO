@@ -1,139 +1,11 @@
 HSN = {}
 print("HISANNO | loading...")
-
-
--- 1. progress card first, before anything that can block
--- Our own progress card. It does not depend on the loader environment, so it always
--- shows how far the script actually got.
-pcall(function()
-    local plr = game:GetService("Players").LocalPlayer
-    local pg = plr and plr:FindFirstChild("PlayerGui")
-    if not pg then
-        return
-    end
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "HISANNO_BOOT"
-    sg.ResetOnSpawn = false
-    sg.IgnoreGuiInset = true
-    sg.DisplayOrder = 901
-    local box = Instance.new("Frame")
-    box.AnchorPoint = Vector2.new(0.5, 0)
-    box.Position = UDim2.new(0.5, 0, 0, 140)
-    box.Size = UDim2.fromOffset(250, 40)
-    box.BackgroundColor3 = Color3.fromRGB(18, 18, 23)
-    box.BorderSizePixel = 0
-    box.Parent = sg
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 12)
-    corner.Parent = box
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(138, 92, 246)
-    stroke.Transparency = 0.4
-    stroke.Parent = box
-    local label = Instance.new("TextLabel")
-    label.BackgroundTransparency = 1
-    label.Size = UDim2.new(1, -24, 1, 0)
-    label.Position = UDim2.fromOffset(12, 0)
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 13
-    label.TextColor3 = Color3.fromRGB(246, 246, 248)
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Text = "HISANNO boot"
-    label.Parent = box
-    sg.Parent = pg
-    HSN.bootCard = sg
-    HSN.bootCardText = label
-end)
-HSN.bootPaint = function(text)
-    pcall(function()
-        if HSN.bootCardText then
-            HSN.bootCardText.Text = tostring(text)
-        end
-    end)
-end
-
-local bootStart = os.clock()
-local bootMarks = {
-}
--- Our own progress card. It does not depend on the loader environment, so it always
--- shows how far the script actually got.
-local bootCard, bootCardText = nil, nil
-pcall(function()
-    local plr = game:GetService("Players").LocalPlayer
-    local pg = plr and plr:FindFirstChild("PlayerGui")
-    if not pg then
-        return
-    end
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "HISANNO_BOOT"
-    sg.ResetOnSpawn = false
-    sg.IgnoreGuiInset = true
-    sg.DisplayOrder = 901
-    local box = Instance.new("Frame")
-    box.AnchorPoint = Vector2.new(0.5, 0)
-    box.Position = UDim2.new(0.5, 0, 0, 140)
-    box.Size = UDim2.fromOffset(250, 40)
-    box.BackgroundColor3 = Color3.fromRGB(18, 18, 23)
-    box.BorderSizePixel = 0
-    box.Parent = sg
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 12)
-    corner.Parent = box
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(138, 92, 246)
-    stroke.Transparency = 0.4
-    stroke.Parent = box
-    local label = Instance.new("TextLabel")
-    label.BackgroundTransparency = 1
-    label.Size = UDim2.new(1, -24, 1, 0)
-    label.Position = UDim2.fromOffset(12, 0)
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 13
-    label.TextColor3 = Color3.fromRGB(246, 246, 248)
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Text = "HISANNO boot"
-    label.Parent = box
-    sg.Parent = pg
-    bootCard, bootCardText = sg, label
-end)
-local function bootPaint(text)
-    pcall(function()
-        if bootCardText then
-            bootCardText.Text = tostring(text)
-        end
-    end)
-end
-HSN.bootPaint = bootPaint
-local function stage(name)
-    if typeof(getgenv) == "function" then
-        pcall(function()
-            getgenv().HISANNO_BOOT = name
-        end)
-    end
-    if HSN then
-        HSN.bootTimes = bootMarks
-        bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
-    end
-    HSN.bootPaint(string.format("%s  %.1fs", name, os.clock() - bootStart))
-    pcall(function()
-        if typeof(getgenv) == "function" then
-            local paint = getgenv().HISANNO_LOADER_TEXT
-            if typeof(paint) == "function" then
-                paint(string.format("%s  %.1fs", name, os.clock() - bootStart))
-            end
-        end
-    end)
-end
-stage("start")
--- 2. drop a previous instance
 if typeof(getgenv) == "function" then
-    local ok, env = pcall(getgenv)
-    if ok and env and typeof(env.HISANNO_UNLOAD) == "function" then
-        pcall(env.HISANNO_UNLOAD)
+    local ok, err = pcall(getgenv)
+    if ok and err and typeof(err.HISANNO_UNLOAD) == "function" then
+        pcall(err.HISANNO_UNLOAD)
     end
 end
--- 3. services. CoreGui is NOT touched here: on phones GetService("CoreGui")
---    itself can block the client while CoreGui is still starting.
 HSN.Players = game:GetService("Players")
 HSN.TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -141,43 +13,42 @@ HSN.MarketplaceService = game:GetService("MarketplaceService")
 local Workspace = game:GetService("Workspace")
 HSN.RunService = game:GetService("RunService")
 HSN.ReplicatedStorage = game:GetService("ReplicatedStorage")
+HSN.StarterGui = game:GetService("StarterGui")
 local LocalPlayer = HSN.Players.LocalPlayer
-HSN.getStarterGui = function()
-    if HSN.starterGui then
-        return HSN.starterGui
-    end
-    pcall(function()
-        HSN.starterGui = game:GetService("StarterGui")
-    end)
-    return HSN.starterGui
-end
-HSN.getCoreGui = function()
-    if HSN.coreGui then
-        return HSN.coreGui
-    end
-    pcall(function()
-        HSN.coreGui = game:GetService("CoreGui")
-    end)
-    return HSN.coreGui
-end
-
--- Notifications are drawn by us: StarterGui:SetCore("SendNotification") blocks the
--- client while CoreGui is still booting, which is what made the screen lock up.
-local toastQueue = {
-}
-local toastShow = nil
+local CoreGui = nil
+pcall(function()
+    CoreGui = game:GetService("CoreGui")
+end)
 local function toast(message)
     local text = tostring(message or "")
-    if #text > 140 then
-        text = string.sub(text, 1, 140) .. "..."
+    if #text > 150 then
+        text = string.sub(text, 1, 150) .. "..."
     end
-    if toastShow then
-        pcall(toastShow, text)
-    else
-        toastQueue[#toastQueue + 1] = text
+    task.spawn(function()
+        for attempt = 1, 60 do
+            local ok = pcall(function()
+                HSN.StarterGui:SetCore("SendNotification", {
+                    Title = "HISANNO",
+                    Text = text,
+                    Duration = 8,
+                })
+            end)
+            if ok then
+                return
+            end
+            task.wait(0.5)
+        end
+    end)
+end
+local function stage(name)
+    if typeof(getgenv) == "function" then
+        pcall(function()
+            getgenv().HISANNO_BOOT = name
+        end)
     end
 end
-
+stage("start")
+toast("HISANNO - loading...")
 task.spawn(function()
     task.wait(20)
     local now = "?"
@@ -188,9 +59,8 @@ task.spawn(function()
         toast("Boot failed - the menu never appeared (stage: " .. now .. ")")
     end
 end)
-stage("config")
 local Config = {
-    Version = "2.14.45",
+    Version = "2.14.33",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -209,8 +79,10 @@ local Config = {
     ImageFiles = {
         Logo = "logo_v2.png",
         Banner = "banner.png",
+        BannerWinter = "banner_xmas.png",
         Avatar = "avatar_v3.png",
         Mark = "h_mark.png",
+        PremiumBg = "premium_bg.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
@@ -225,66 +97,6 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.45",
-            Text = "Startup stripped to the bone: the script no longer writes files, touches CoreGui/StarterGui, or reads pictures from disk while building - those were the last calls that could block a phone, and file writing was literally the first thing the script did. The window now becomes visible as soon as the shell exists ('shell' stage), so the menu shows up early instead of appearing only at the very end, and every stage between here and the end is stamped on the card (services / config / settings / gui / screen / shell / nav / footer / home / build / open).",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.44",
-            Text = "Started from what used to work fast. Removed the last two service touches at startup: gethui() (the loader used it to place the card, and it can hang while the client boots) and StarterGui/CoreGui are now fetched only when a feature needs them. The card lives in PlayerGui, nothing else is touched before the menu. Also added a black box: every stage is written to HISANNO/boot_log.txt and HISANNO/loader_log.txt on the device, so a frozen screen still tells us exactly where it stopped.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.43",
-            Text = "If it froze at 'starting menu...', the download was already fine - the script itself died on the first lines. Two culprits removed: game:GetService('CoreGui') was called before anything else (on phones that call alone can block the client while CoreGui starts), and it is now lazy - only touched when a feature really needs it. The script also draws its OWN progress card before it touches any service, so the card always shows the real stage even if the loader environment is isolated.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.42",
-            Text = "The freeze happens before the menu even starts - in the download of the script itself. A single 280 KB request locks the phone for long enough that Roblox says 'not responding'. The loader now pulls the file in 80 KB pieces, painting between them, so the client keeps breathing and the card shows real progress: 'download 45 KB', '160 KB / 3.1s'. It also draws the card first (PlayerGui instead of CoreGui) and only then starts the download.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.41",
-            Text = "Deep fix for the freeze. Before this build the menu downloaded up to 16 pictures from the internet while the screen was still starting - every download blocks the client, and on a phone that is exactly the 'Roblox is not responding' screen. Now the build makes ZERO network calls: it uses pictures already saved on the device, and the first run downloads them quietly afterwards, one by one, while the menu is already open (a slow one is skipped instead of locking anything). Downloads also go through a faster CDN first. The loading card now shows the current stage and seconds, so if it ever hangs the card tells you where.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.40",
-            Text = "Found the real freeze: the notifications. StarterGui:SetCore('SendNotification') locks the whole client while CoreGui is still starting, and the script fired one every launch - that is why the screen died exactly when the notification popped. Notifications are now drawn by HISANNO itself (in game, no CoreGui calls), and the loader shows a small loading card instead of a system notification.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.39",
-            Text = "Added a load timer: the toast now says how long the menu took, and the Console page keeps the per-stage numbers (start / gui / screen / open / ready / done). If anything still hangs, that line tells exactly where.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.38",
-            Text = "Load audit round two. The first screen now downloads only 5 pictures (banner, logo, avatar, mark, background) instead of 16 - nav icons and section banners load quietly a second after the menu is up and drop into place. The forwarder also stopped forcing a no-cache download of the whole script, so repeat launches are much faster.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.37",
-            Text = "The freeze is gone: there were two download systems fighting each other, both firing every file at once - that is what locked the screen. Now there is one queue that fetches a single file at a time, and the menu itself is built with small pauses so the game keeps drawing frames. All Christmas leftovers were deleted (snow, hats, garland, candy, winter palette and their pictures) - the assets folder is down to 672 KB.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.36",
-            Text = "The freeze on load came from the pictures: the banner alone was 2.7 MB and every file was downloaded in the middle of building the menu, which locks the game. All art was optimised (banner 2.7 MB -> 150 KB, whole folder 8.6 MB -> 1.5 MB), the background is a small JPG, the winter banner is only downloaded if you actually use the winter theme, and pictures are now warmed up in the background before the menu is built, so the screen no longer locks.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.35",
-            Text = "Much faster start: the menu opens right away and the other pages are built one per frame in the background (they still build instantly if you open one first). Image downloads give up after 0.9s instead of 2.5s and every file is only requested once. The old double anti-cutscene code was deleted, the Home news list shows the newest 6 instead of all 39, and the anti-cutscene sweep runs lighter so it does not eat frames.",
-        },
-        {
-            Date = "Dec 17, 2026",
-            Title = "Version 2.14.34",
-            Text = "Anti Cutscene now really starts on load - before it only armed itself after opening a page, which is why nothing happened. The language list opens above the menu instead of behind it, the HISANNO logo is bigger again, the Discord tag over your head shimmers white-to-purple, and the code triggers learned a lot of new phrasings: og use code, the og use code, og the use code, use this code and many more.",
-        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.33",
@@ -584,7 +396,6 @@ local function GetBool(arg, value)
     end
     return val == "true" or val == "1"
 end
-stage("settings")
 LoadSettings()
 local function SaveSettings()
     if typeof(writefile) ~= "function" then
@@ -641,8 +452,38 @@ HSN.Themes = {
             premiumShade = Color3.fromRGB(12, 8, 20),
         },
     },
+    winter = {
+        colors = {
+            BG = Color3.fromRGB(10, 12, 24),
+            Panel = Color3.fromRGB(19, 22, 40),
+            Panel2 = Color3.fromRGB(28, 33, 56),
+            Panel3 = Color3.fromRGB(40, 48, 78),
+            Accent = Color3.fromRGB(110, 160, 255),
+            Accent2 = Color3.fromRGB(212, 232, 255),
+            Text = Color3.fromRGB(244, 248, 255),
+            Muted = Color3.fromRGB(180, 196, 222),
+            Dim = Color3.fromRGB(138, 152, 180),
+            Green = Color3.fromRGB(84, 222, 136),
+            Red = Color3.fromRGB(238, 92, 92),
+            Edge = Color3.fromRGB(86, 112, 172),
+            OnAccent = Color3.fromRGB(10, 14, 30),
+        },
+        extras = {
+            gradBottom = Color3.fromRGB(200, 220, 244),
+            shineMid = Color3.fromRGB(176, 214, 255),
+            premiumShade = Color3.fromRGB(8, 10, 24),
+        },
+    },
 }
 local ThemeName = "dark"
+if false and SettingsStore.theme == "winter" and (GetBool("premium", false) or Config.Plan == "Premium" or (Config.Staff or {
+})[tostring(LocalPlayer and LocalPlayer.Name or ""):lower()] or (Config.Staff or {
+})[tostring(LocalPlayer and LocalPlayer.DisplayName or ""):lower()]) then
+    ThemeName = "winter"
+    for key, val in pairs(HSN.Themes.winter.colors) do
+        Palette[key] = val
+    end
+end
 local function FormatNumber(arg)
     if arg >= 1000000000000 then
         return string.format("%gT", arg / 1000000000000)
@@ -728,7 +569,6 @@ end
 local function IsAssetId(arg)
     return typeof(arg) == "string" and arg ~= "" and arg ~= "rbxassetid://0"
 end
-local buildCounter = 0
 local function New(className, props, children)
     local new = Instance.new(className)
     local val = nil
@@ -746,12 +586,6 @@ local function New(className, props, children)
     end
     if val then
         new.Parent = val
-    end
-    if HSN.allowBuildYield then
-        buildCounter = buildCounter + 1
-        if buildCounter % 20 == 0 then
-            task.wait()
-        end
     end
     return new
 end
@@ -1025,34 +859,41 @@ local function httpGet(arg)
         return nil
     end
     local str = "HISANNO/" .. arg
-    local hasDisk = false
+    local cached = nil
     pcall(function()
-        hasDisk = isfile(str)
-    end)
-    if hasDisk then
-        local ok, cached = pcall(getcustomasset, str)
-        if ok and typeof(cached) == "string" and cached ~= "" then
-            return cached
+        if isfile(str) then
+            cached = getcustomasset(str)
         end
+    end)
+    if typeof(cached) == "string" and cached ~= "" then
+        return cached
     end
-    if netFails >= 1 then
+    if netFails >= 2 then
         return nil
     end
-    local body = nil
-    for _, baseUrl in ipairs(Config.GithubRawBases) do
-        local ok, res = pcall(function()
-            return game:HttpGet(baseUrl .. arg)
-        end)
-        if ok and typeof(res) == "string" and #res > 512 then
-            local b1, b2 = string.byte(res, 1), string.byte(res, 2)
-            local isPng = b1 == 137 and b2 == 80
-            local isJpeg = b1 == 255 and b2 == 216
-            local isWebp = string.sub(res, 1, 4) == "RIFF"
-            if isPng or isJpeg or isWebp then
-                body = res
-                break
+    local body, done = nil, false
+    task.spawn(function()
+        for key, baseUrl in ipairs(Config.GithubRawBases) do
+            local ok, err = pcall(function()
+                return game:HttpGet(baseUrl .. arg)
+            end)
+            if ok and typeof(err) == "string" and #err > 512 then
+                local b1, b2 = string.byte(err, 1), string.byte(err, 2)
+                local isPng = b1 == 137 and b2 == 80
+                local isJpeg = b1 == 255 and b2 == 216
+                local isWebp = string.sub(err, 1, 4) == "RIFF"
+                if isPng or isJpeg or isWebp then
+                    body = err
+                    break
+                end
             end
         end
+        done = true
+    end)
+    local waited = 0
+    while not done and waited < 2.5 do
+        task.wait(0.1)
+        waited = waited + 0.1
     end
     if not body then
         netFails = netFails + 1
@@ -1070,42 +911,80 @@ local function httpGet(arg)
     if not saved then
         return nil
     end
-    local ok2, asset = pcall(getcustomasset, str)
-    if ok2 and typeof(asset) == "string" and asset ~= "" then
+    local asset = nil
+    pcall(function()
+        asset = getcustomasset(str)
+    end)
+    if typeof(asset) == "string" and asset ~= "" then
         return asset
     end
     return nil
 end
-local imageCache = {
-}
--- Build time never downloads: a slow HttpGet here locks the whole client, which is
--- exactly what made Roblox stop responding. Cached files are used, everything else
--- gets a "hsn://<file>" placeholder and is filled in later, one picture at a time.
 local function resolveImage(arg, isAssetId)
+    if Config.ImageSource == "github" and arg then
+        local result = httpGet(arg)
+        if result then
+            return result
+        end
+    end
     if IsAssetId(isAssetId) then
         return isAssetId
     end
-    if not arg then
-        return nil
-    end
-    HSN.imgWait = HSN.imgWait or {
-    }
-    if string.sub(arg, 1, 6) == "hsn://" then
-        arg = string.sub(arg, 7)
-    end
-    local hit = imageCache[arg]
-    if hit then
-        return hit
-    end
-    HSN.imgWait[arg] = true
-    return "hsn://" .. arg
+    return nil
 end
 tween = resolveImage
+do
+    local pl, pn = {
+    }, 0
+    local function add(val)
+        if typeof(val) == "string" and val ~= "" then
+            pl[#pl + 1] = val
+        end
+    end
+    for _, k in ipairs({
+        "Logo",
+        "Banner",
+        "BannerWinter",
+        "Avatar",
+        "Mark",
+        "PremiumBg",
+    }) do
+        add(Config.ImageFiles[k])
+    end
+    for _, val in ipairs({
+        "banner_admin.jpg",
+        "banner_server.jpg",
+        "banner_ai.jpg",
+        "banner_settings.jpg",
+        "banner_frost.jpg",
+    }) do
+        add(val)
+    end
+    if Config.NavIcons then
+        for _, val in pairs(Config.NavIcons) do
+            add(val)
+        end
+    end
+    for _, val in ipairs(pl) do
+        task.spawn(function()
+            pcall(httpGet, val)
+            pn = pn + 1
+        end)
+    end
+    local result = os.clock()
+    while pn < #pl and os.clock() - result < 3 do
+        task.wait(0.05)
+    end
+end
 local bannerWinter = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
     Banner = resolveImage(Config.ImageFiles.Banner, Config.BannerImage),
+    BannerWinter = resolveImage(Config.ImageFiles.BannerWinter, nil),
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
+    PremiumBg = resolveImage(Config.ImageFiles.PremiumBg, nil),
+}
+local xmasDecos = {
 }
 HSN.sectionBanners = {
 }
@@ -1119,26 +998,29 @@ HSN.secBnNorm = {
     ["Premium"] = "banner.png",
 }
 HSN.secBnWin = {
+    ["Admin Abuse"] = "banner_xmas_admin.jpg",
+    ["Server"] = "banner_xmas_server.jpg",
+    ["Settings"] = "banner_xmas_settings.jpg",
+    ["Misc"] = "banner_xmas_misc.jpg",
+    ["Premium"] = "banner_xmas.png",
 }
 HSN.secBnName = {
 }
 local function secBnPick(secBnNm, secBnTh)
-    local secBnF = HSN.secBnNorm[secBnNm]
+    local secBnF = (secBnTh == "winter") and HSN.secBnWin[secBnNm] or HSN.secBnNorm[secBnNm]
     if not secBnF then
         return nil
     end
     return resolveImage(secBnF, nil) or bannerWinter.Banner or secBnF
 end
 local function waitForChild()
-    local plr = HSN.Players.LocalPlayer or LocalPlayer
-    if not plr then
-        return nil
+    if typeof(gethui) == "function" then
+        local ok, err = pcall(gethui)
+        if ok and typeof(err) == "Instance" then
+            return err
+        end
     end
-    local gui = plr:FindFirstChild("PlayerGui")
-    if gui then
-        return gui
-    end
-    return plr:WaitForChild("PlayerGui", 5)
+    return LocalPlayer:WaitForChild("PlayerGui")
 end
 local str = "HISANNO/layout.txt"
 local format, pillY = 0.5, 0
@@ -1201,7 +1083,7 @@ local function x()
     return Vector2.new(1280, 720)
 end
 local function waitCamera()
-    for i = 1, 8 do
+    for i = 1, 30 do
         local currentcamera = Workspace.CurrentCamera
         if currentcamera and currentcamera.ViewportSize.X > 100 and currentcamera.ViewportSize.Y > 100 then
             return 
@@ -1218,95 +1100,7 @@ local function y()
     local result = x()
     return Vector2.new(result.X, result.Y - 36)
 end
--- pictures are loaded after the menu is on screen (see fillImages below)
-local function fillImages()
-    local changed = 0
-    pcall(function()
-        for _, obj in ipairs(absoluteSize:GetDescendants()) do
-            local okType, isImg = pcall(function()
-                return obj:IsA("ImageLabel") or obj:IsA("ImageButton")
-            end)
-            if okType and isImg then
-                local img = obj.Image
-                if typeof(img) == "string" and string.sub(img, 1, 6) == "hsn://" then
-                    local file = string.sub(img, 7)
-                    local src = resolveImage(file, nil)
-                    if typeof(src) == "string" and string.sub(src, 1, 6) ~= "hsn://" then
-                        obj.Image = src
-                        changed = changed + 1
-                    end
-                end
-            end
-        end
-    end)
-    return changed
-end
-HSN.fillImages = fillImages
-HSN.imgTried = {
-}
-HSN.fetchPending = function()
-    if HSN.fetching then
-        return
-    end
-    HSN.fetching = true
-    task.spawn(function()
-        local guard = 0
-        while guard < 60 do
-            guard = guard + 1
-            local batch = {
-            }
-            for file in pairs(HSN.imgWait or {
-            }) do
-                if not HSN.imgTried[file] then
-                    batch[#batch + 1] = file
-                end
-            end
-            if #batch == 0 then
-                break
-            end
-            table.sort(batch)
-            local stop = false
-            for _, file in ipairs(batch) do
-                HSN.imgTried[file] = true
-                local onDisk = false
-                pcall(function()
-                    if typeof(getcustomasset) == "function" and typeof(isfile) == "function" and isfile("HISANNO/" .. file) then
-                        local src = getcustomasset("HISANNO/" .. file)
-                        if typeof(src) == "string" and src ~= "" then
-                            imageCache[file] = src
-                            onDisk = true
-                        end
-                    end
-                end)
-                if onDisk then
-                    pcall(fillImages)
-                else
-                    if netFails >= 1 then
-                        stop = true
-                        break
-                    end
-                    local began = os.clock()
-                    pcall(httpGet, file)
-                    local spent = os.clock() - began
-                    pcall(fillImages)
-                    task.wait(0.25)
-                    if spent > 2.5 then
-                        stop = true
-                        break
-                    end
-                end
-            end
-            if stop then
-                break
-            end
-        end
-        pcall(fillImages)
-        HSN.fetching = false
-    end)
-end
-stage("services")
 stage("gui")
-HSN.allowBuildYield = true
 HSN.playerGui = waitForChild()
 HSN.existingUi = HSN.playerGui:FindFirstChild("HISANNO_UI")
 if HSN.existingUi then
@@ -1322,73 +1116,6 @@ absoluteSize = New("ScreenGui", {
     Parent = HSN.playerGui,
 })
 stage("screen")
-local toastStack = New("Frame", {
-    Name = "Toasts",
-    AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 12),
-    Size = UDim2.fromOffset(320, 0),
-    BackgroundTransparency = 1,
-    Parent = absoluteSize,
-    ZIndex = 320,
-})
-New("UIListLayout", {
-    Padding = UDim.new(0, 6),
-    HorizontalAlignment = Enum.HorizontalAlignment.Center,
-    SortOrder = Enum.SortOrder.LayoutOrder,
-    Parent = toastStack,
-})
-local toastOrder = 0
-toastShow = function(text)
-    toastOrder = toastOrder + 1
-    local order = toastOrder
-    local frame = New("Frame", {
-        Name = "Toast",
-        BackgroundColor3 = Palette.Panel2,
-        BackgroundTransparency = 0.04,
-        BorderSizePixel = 0,
-        Size = UDim2.fromOffset(320, 34),
-        LayoutOrder = order,
-        Parent = toastStack,
-        ZIndex = 321,
-    })
-    AddCorner(9, frame)
-    AddStroke(Palette.Accent, 1, 0.55, frame)
-    NewLabel(text, {
-        Name = "Text",
-        Position = UDim2.fromOffset(12, 0),
-        Size = UDim2.new(1, -24, 1, 0),
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Small,
-        TextColor3 = Palette.Text,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        Parent = frame,
-        ZIndex = 322,
-    })
-    task.delay(3.2, function()
-        pcall(function()
-            frame:Destroy()
-        end)
-    end)
-    local live = 0
-    for _, child in ipairs(toastStack:GetChildren()) do
-        if child:IsA("Frame") then
-            live = live + 1
-        end
-    end
-    if live > 3 then
-        for _, child in ipairs(toastStack:GetChildren()) do
-            if child:IsA("Frame") and child.LayoutOrder <= order - 3 then
-                child:Destroy()
-            end
-        end
-    end
-end
-for _, queued in ipairs(toastQueue) do
-    pcall(toastShow, queued)
-end
-toastQueue = {
-}
 local insert = {
 }
 local function track(arg)
@@ -1595,6 +1322,7 @@ do
         }
         for key, val in ipairs({
             "dark",
+            "winter",
         }) do
             local colors = HSN.Themes[val]
             for key, val in pairs(colors.colors) do
@@ -1706,7 +1434,7 @@ do
         end
     end
     setTheme = function(arg)
-        if not HSN.Themes[arg] then
+        if not HSN.Themes[arg] or arg == "winter" then
             arg = "dark"
         end
         ThemeName = arg
@@ -1720,15 +1448,27 @@ do
         end
         if image then
             local banner = bannerWinter.Banner
+            if arg == "winter" and bannerWinter.BannerWinter then
+                banner = bannerWinter.BannerWinter
+            end
             if banner then
                 pcall(function()
                     image.Image = banner
                 end)
             end
         end
+        local bannerImg = bannerWinter.Banner
+        if arg == "winter" and bannerWinter.BannerWinter then
+            bannerImg = bannerWinter.BannerWinter
+        end
         for key, val in ipairs(HSN.sectionBanners) do
             pcall(function()
                 val.Image = secBnPick(HSN.secBnName[val], arg) or HSN.sectionBannerBase[val] or val.Image
+            end)
+        end
+        for key, val in ipairs(xmasDecos) do
+            pcall(function()
+                val.Visible = arg == "winter"
             end)
         end
         for key, val in ipairs(HSN.swList) do
@@ -1903,68 +1643,6 @@ do
             "secret code is:",
             "bonus code:",
             "bonus code is:",
-            "og use code",
-            "og use code:",
-            "og use code :",
-            "og use code -",
-            "og usecode",
-            "og usecode:",
-            "og usecode -",
-            "og use the code",
-            "og use the code:",
-            "the og use code",
-            "the og use code:",
-            "the og use code -",
-            "the og usecode",
-            "the og usecode:",
-            "og the use code",
-            "og the use code:",
-            "og the usecode",
-            "og the usecode:",
-            "og use codes",
-            "og use codes:",
-            "og code",
-            "og code:",
-            "og code -",
-            "the og code",
-            "the og code:",
-            "use code for og",
-            "use code for og:",
-            "use this code",
-            "use this code:",
-            "use the code below",
-            "use the code below:",
-            "use that code",
-            "use that code:",
-            "use code now",
-            "use code now:",
-            "use code here",
-            "use code here:",
-            "go use code",
-            "go use code:",
-            "go use the code",
-            "go use the code:",
-            "just use code",
-            "just use code:",
-            "just use the code",
-            "just use the code:",
-            "quick use code",
-            "quick use code:",
-            "dont forget to use code",
-            "dont forget to use code:",
-            "don't forget to use code",
-            "don't forget to use code:",
-            "dont forget the code",
-            "don't forget the code",
-            "use the og code",
-            "use the og code:",
-            "use og code",
-            "use og code:",
-            "the code to use",
-            "the code to use is",
-            "the code to use is:",
-            "code to use",
-            "code to use is:",
         },
     }
 
@@ -2008,8 +1686,7 @@ do
         for _, phrase in ipairs(seenCodes.triggers) do
             local base = string.lower(phrase)
             add(base)
-            local allowVariants = #base <= 28
-            for index = 1, allowVariants and #base or 0 do
+            for index = 1, #base do
                 local ch = string.sub(base, index, index)
                 if ch ~= " " then
                     local head = string.sub(base, 1, index - 1)
@@ -2033,9 +1710,7 @@ do
                 end
             end
             add(table.concat(doubled))
-            if #base <= 20 then
-                add(table.concat(tripled))
-            end
+            add(table.concat(tripled))
         end
         return triggerReady
     end
@@ -2107,59 +1782,7 @@ do
         end
         return string.sub(lowered, index, index)
     end
-    local prefixWords = {
-        og = true,
-        the = true,
-        a = true,
-        new = true,
-        next = true,
-        last = true,
-        final = true,
-        current = true,
-        today = true,
-        todays = true,
-        secret = true,
-        bonus = true,
-        promo = true,
-        free = true,
-        this = true,
-        that = true,
-        your = true,
-        our = true,
-    }
-    local strongTails = {
-        code = true,
-        codes = true,
-        riddle = true,
-        riddles = true,
-        math = true,
-        answer = true,
-        password = true,
-        passcode = true,
-        word = true,
-        keyword = true,
-        codeword = true,
-        anagram = true,
-    }
-    local function wordBefore(lowered, matchStart)
-        local back = matchStart - 1
-        while back >= 1 and string.match(letterAt(lowered, back), "%s") do
-            back = back - 1
-        end
-        if not string.match(letterAt(lowered, back), "[%a%d]") then
-            return nil
-        end
-        local stop = back
-        while stop >= 1 and string.match(letterAt(lowered, stop), "[%a%d']") do
-            stop = stop - 1
-        end
-        return string.sub(lowered, stop + 1, back)
-    end
-    local function phraseAllowsWord(phrase)
-        local tail = string.match(phrase, "([%a]+)%s*[:%-]?%s*$")
-        return tail ~= nil and strongTails[tail] == true
-    end
-    local function triggerAccept(lowered, matchStart, matchEnd, allowWord)
+    local function triggerAccept(lowered, matchStart, matchEnd)
         if matchEnd < matchStart then
             return false
         end
@@ -2168,27 +1791,7 @@ do
             back = back - 1
         end
         if string.match(letterAt(lowered, back), "[%a%d]") then
-            local previous = wordBefore(lowered, matchStart)
-            if not (previous and prefixWords[previous]) then
-                return false
-            end
-        end
-        if allowWord then
-            local wordStart = matchEnd + 1
-            while wordStart <= #lowered and string.match(letterAt(lowered, wordStart), "%s") do
-                wordStart = wordStart + 1
-            end
-            local wordEnd = wordStart
-            while wordEnd <= #lowered and string.match(letterAt(lowered, wordEnd), "[%a%d]") do
-                wordEnd = wordEnd + 1
-            end
-            local word = string.sub(lowered, wordStart, wordEnd - 1)
-            if #word >= 3 and #word <= 24 then
-                local after = letterAt(lowered, wordEnd)
-                if after == "" or string.match(after, "[%s:;=%-%.,!%?]") then
-                    return true
-                end
-            end
+            return false
         end
         if string.match(letterAt(lowered, matchEnd), "[:;=%-%.,!%?]") then
             return true
@@ -2204,10 +1807,9 @@ do
         local lowered = string.lower(tostring(text or ""))
         local best = nil
         for _, phrase in ipairs(buildReadyPhrases()) do
-            local allowWord = phraseAllowsWord(phrase)
             local first, matchEnd = string.find(lowered, phrase, 1, true)
             while first do
-                if triggerAccept(lowered, first, matchEnd, allowWord) then
+                if triggerAccept(lowered, first, matchEnd) then
                     if not best or matchEnd > best then
                         best = matchEnd
                     end
@@ -2649,9 +2251,8 @@ do
         if ok and err then
             tbl[#tbl + 1] = err
         end
-        local cg = HSN.getCoreGui()
-        if cg then
-            tbl[#tbl + 1] = cg
+        if CoreGui then
+            tbl[#tbl + 1] = CoreGui
         end
         tbl[#tbl + 1] = Workspace
         pcall(function()
@@ -2711,10 +2312,9 @@ do
         if not hookFn then
             return 
         end
-        local starterGui = HSN.getStarterGui()
-        local setcore = starterGui and starterGui.SetCore
+        local setcore = HSN.StarterGui.SetCore
         pcall(function()
-            hookFn(starterGui.SetCore, function(arg, ...)
+            hookFn(HSN.StarterGui.SetCore, function(arg, ...)
                 local tbl = table.pack(...)
                 pcall(function()
                     local val = tbl
@@ -3536,7 +3136,7 @@ New("UIGradient", {
     Parent = frame,
 })
 
-local menuBgImage = resolveImage("menu_bg.jpg", nil)
+local menuBgImage = resolveImage("menu_bg.png", nil) or resolveImage("menu_bg.jpg", nil)
 if menuBgImage then
     NewImage(menuBgImage, {
         Name = "MenuBackground",
@@ -3558,10 +3158,6 @@ local scale = New("UIScale", {
     Scale = 1,
     Parent = frame,
 })
-stage("shell")
-pcall(function()
-    frame.Visible = true
-end)
 local uiScale = 1
 local arg = New("Frame", {
     Name = "Sidebar",
@@ -3575,13 +3171,13 @@ AddCorner(17, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
-    Position = UDim2.fromOffset(10, 10),
-    Size = UDim2.fromOffset(70, 70),
+    Position = UDim2.fromOffset(12, 10),
+    Size = UDim2.fromOffset(56, 56),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     Parent = arg,
 })
-AddCorner(19, visible)
+AddCorner(15, visible)
 AddStroke(Palette.Edge, 1, 0.5, visible)
 if bannerWinter.Logo then
     NewImage(bannerWinter.Logo, {
@@ -3601,10 +3197,10 @@ else
 end
 local brand = NewLabel("HISANNO", {
     Name = "Brand",
-    Position = UDim2.fromOffset(90, 16),
-    Size = UDim2.new(1, -100, 0, 26),
+    Position = UDim2.fromOffset(78, 13),
+    Size = UDim2.new(1, -90, 0, 26),
     Font = Fonts.Bold,
-    TextSize = FontSizes.H3 + 7,
+    TextSize = FontSizes.H3 + 8,
     TextColor3 = Palette.Text,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3612,8 +3208,8 @@ local brand = NewLabel("HISANNO", {
 })
 local label = NewLabel(string.upper(fn()), {
     Name = "PlaceName",
-    Position = UDim2.fromOffset(90, 43),
-    Size = UDim2.new(1, -100, 0, 18),
+    Position = UDim2.fromOffset(78, 41),
+    Size = UDim2.new(1, -90, 0, 18),
     Font = Fonts.Medium,
     TextSize = FontSizes.Body,
     TextColor3 = Palette.Muted,
@@ -3712,27 +3308,43 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     AddCorner(2, marker)
+    local img = New("ImageLabel", {
+        Name = "XmasNavHat",
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -2, 0, -3),
+        Size = UDim2.fromOffset(26, 26),
+        Image = resolveImage("santa_hat.png", nil),
+        Rotation = -12,
+        Visible = ThemeName == "winter",
+        ZIndex = 6,
+        Parent = btn,
+    })
+    table.insert(xmasDecos, img)
     local stroke = AddStroke(Palette.Accent, 1.5, 1, btn)
     local scale = New("UIScale", {
         Scale = 1,
         Parent = btn,
     })
     local result = resolveImage(Config.NavIcons[val], nil)
-    local labelX = 40
-    local icon = NewImage(result or "", {
-        Name = "Icon",
-        Size = UDim2.fromOffset(17, 17),
-        Position = UDim2.new(0, 14, 0.5, -8),
-        ImageColor3 = Color3.fromRGB(214, 216, 226),
-        ImageTransparency = 0,
-        Parent = btn,
-    })
-    HSN.navIconSlots = HSN.navIconSlots or {
-    }
-    HSN.navIconSlots[#HSN.navIconSlots + 1] = {
-        Label = icon,
-        File = Config.NavIcons[val],
-    }
+    local icon
+    local labelX = 14
+    if result then
+        icon = NewImage(result, {
+            Size = UDim2.fromOffset(17, 17),
+            Position = UDim2.new(0, 14, 0.5, -8),
+            ImageColor3 = Color3.fromRGB(214, 216, 226),
+            ImageTransparency = 0,
+            Parent = btn,
+        })
+        labelX = 40
+    else
+        icon = NewLabel("", {
+            Size = UDim2.fromOffset(0, 0),
+            Visible = false,
+            Parent = btn,
+        })
+    end
     local label = NewLabel(val, {
         Position = UDim2.new(0, labelX, 0, 0),
         Size = UDim2.new(1, -labelX - 10, 1, 0),
@@ -3782,7 +3394,40 @@ for key, val in ipairs(tbl) do
         gotoPage(val)
     end))
 end
-stage("nav")
+HSN.garland = New("ImageLabel", {
+    Name = "XmasNavGarland",
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 10, 1, -84),
+    Size = UDim2.new(1, -20, 0, 16),
+    ScaleType = Enum.ScaleType.Fit,
+    Image = resolveImage("garland.png", nil),
+    Visible = ThemeName == "winter",
+    ZIndex = 5,
+    Parent = arg,
+})
+table.insert(xmasDecos, HSN.garland)
+HSN.snowOne = New("ImageLabel", {
+    Name = "XmasWinSnow1",
+    BackgroundTransparency = 1,
+    Position = UDim2.new(1, -30, 0, 8),
+    Size = UDim2.fromOffset(22, 22),
+    Image = resolveImage("snowflake.png", nil),
+    Visible = ThemeName == "winter",
+    ZIndex = 25,
+    Parent = frame,
+})
+table.insert(xmasDecos, HSN.snowOne)
+HSN.snowTwo = New("ImageLabel", {
+    Name = "XmasWinSnow2",
+    BackgroundTransparency = 1,
+    Position = UDim2.new(1, -26, 1, -26),
+    Size = UDim2.fromOffset(20, 20),
+    Image = resolveImage("snowflake.png", nil),
+    Visible = ThemeName == "winter",
+    ZIndex = 25,
+    Parent = frame,
+})
+table.insert(xmasDecos, HSN.snowTwo)
 local card = NewCard({
     Name = "Footer",
     Position = UDim2.new(0, 12, 1, -64),
@@ -3943,7 +3588,6 @@ New("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder,
     Parent = topRight,
 })
-stage("footer")
 HSN.searchBox = New("TextBox", {
     Name = "Search",
     Text = "",
@@ -4037,7 +3681,6 @@ local langRows = {
 }
 HSN.langMenu = New("Frame", {
     Name = "LangMenu",
-    ZIndex = 120,
     Size = UDim2.fromOffset(178, #langs * 28 + 10),
     BackgroundColor3 = Palette.Panel2,
     BackgroundTransparency = 0.02,
@@ -4055,7 +3698,6 @@ for index, item in ipairs(langs) do
         BackgroundColor3 = Palette.Panel3,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ZIndex = 121,
         Position = UDim2.fromOffset(5, 5 + (index - 1) * 28),
         Size = UDim2.new(1, -10, 0, 26),
         Parent = HSN.langMenu,
@@ -4067,7 +3709,6 @@ for index, item in ipairs(langs) do
         TextSize = FontSizes.Small,
         TextColor3 = Palette.Muted,
         TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 122,
         Parent = row,
     })
     langRows[index] = {
@@ -4222,6 +3863,30 @@ hero.hero = NewCard({
     ClipsDescendants = true,
     Parent = canvasSize,
 }, 14)
+HSN.xh = ThemeName == "winter"
+HSN.santaHat = New("ImageLabel", {
+    Name = "XmasHat",
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -8, 0, -6),
+    Size = UDim2.fromOffset(72, 72),
+    Image = resolveImage("santa_hat.png", nil),
+    Visible = HSN.xh,
+    ZIndex = 6,
+    Parent = hero.hero,
+})
+HSN.snowOverlay = New("ImageLabel", {
+    Name = "XmasSnow",
+    BackgroundTransparency = 1,
+    Size = UDim2.fromScale(1, 1),
+    Image = resolveImage("snow.png", nil),
+    ImageTransparency = 0.35,
+    Visible = HSN.xh,
+    ZIndex = 1,
+    Parent = hero.hero,
+})
+table.insert(xmasDecos, HSN.santaHat)
+table.insert(xmasDecos, HSN.snowOverlay)
 local banner = bannerWinter.Banner
 local rotation = nil
 for key, val in ipairs(hero.hero:GetChildren()) do
@@ -4300,9 +3965,6 @@ New("UIListLayout", {
     Parent = HSN.pageList,
 })
 for key, val in ipairs(Config.News) do
-    if key > 6 then
-        break
-    end
     local card = NewCard({
         Size = UDim2.new(1, -6, 0, 54),
         BackgroundColor3 = Palette.Panel2,
@@ -4511,7 +4173,6 @@ for key, val in ipairs(Config.Features) do
         Text = label,
     }
 end
-stage("home")
 local heroDiscBtn = New("TextButton", {
     Name = "HeroDiscord",
     Text = "",
@@ -5708,6 +5369,305 @@ end
             logLine(label .. ": teleport failed", Color3.fromRGB(255, 80, 80))
         end
     end
+    local r10CutConns = {
+    }
+    local function r10Safe(name)
+        local obj = name
+        while obj do
+            local nm = tostring(obj.Name or ""):lower()
+            if nm:find("hisanno", 1, true) then
+                return true
+            end
+            obj = obj.Parent
+        end
+        return false
+    end
+    local r10CutPat = {
+        "cutscene",
+        "cut scene",
+        "cinematic",
+        "camera cut",
+        "introscene",
+        "intro cut",
+        "letterbox",
+        "black bar",
+        "blackbar",
+        "vignette",
+        "curtain",
+    }
+    local function r10KillIn(root)
+        if not root then
+            return 
+        end
+        local all = {
+        }
+        local ok = pcall(function()
+            all[#all + 1] = root
+            for _, val in ipairs(root:GetDescendants()) do
+                all[#all + 1] = val
+            end
+        end)
+        if not ok then
+            return 
+        end
+        local victims = {
+        }
+        for _, val in ipairs(all) do
+            local nm = tostring(val.Name or ""):lower()
+            local hit = false
+            for _, val in ipairs(r10CutPat) do
+                if nm:find(val, 1, true) then
+                    hit = true
+                    break
+                end
+            end
+            if hit and not r10Safe(val) then
+                victims[#victims + 1] = val
+            end
+        end
+        for _, val in ipairs(victims) do
+            pcall(function()
+                val:Destroy()
+            end)
+        end
+    end
+    local function r10Watch(root)
+        if not root then
+            return 
+        end
+        pcall(function()
+            r10CutConns[#r10CutConns + 1] = root.ChildAdded:Connect(function(val)
+                r10KillIn(val)
+            end)
+            r10CutConns[#r10CutConns + 1] = root.DescendantAdded:Connect(function(val)
+                r10KillIn(val)
+            end)
+        end)
+    end
+    local function r10CutName(obj)
+        local name = tostring(obj.Name or ""):lower()
+        for _, pat in ipairs(r10CutPat) do
+            if name:find(pat, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local r10SkipWords = {
+        "skip",
+        "continue",
+        "tap to",
+        "click to",
+        "press to",
+    }
+    local r10HideWords = {
+        "letterbox",
+        "black bar",
+        "bar top",
+        "bar bottom",
+        "cinematic",
+        "cutscene",
+        "vignette",
+        "curtain",
+        "overlay",
+        "fade",
+    }
+    local r10Fired = setmetatable({
+    }, {
+        __mode = "k",
+    })
+    local r10NextSweep = 0
+    local r10LastControls = 0
+    local function r10Has(obj, list)
+        local nm = string.lower(tostring(obj.Name or ""))
+        for _, word in ipairs(list) do
+            if string.find(nm, word, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local function r10PlayerGui()
+        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not pg then
+            pg = LocalPlayer:FindFirstChild("PlayerGui")
+        end
+        return pg
+    end
+    local function r10Sweep()
+        local pg = r10PlayerGui()
+        if not pg then
+            return
+        end
+        local vx, vy = 1280, 720
+        pcall(function()
+            local cam = Workspace.CurrentCamera
+            if cam and cam.ViewportSize.X > 0 then
+                vx = cam.ViewportSize.X
+                vy = cam.ViewportSize.Y
+            end
+        end)
+        local now = os.clock()
+        for _, gui in ipairs(pg:GetChildren()) do
+            if gui:IsA("ScreenGui") and not r10Safe(gui) then
+                local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
+                local objects = {
+                }
+                pcall(function()
+                    local all = gui:GetDescendants()
+                    for index = 1, math.min(#all, 500) do
+                        objects[index] = all[index]
+                    end
+                end)
+                for _, obj in ipairs(objects) do
+                    if obj:IsA("TextButton") then
+                        local label = string.lower(tostring(obj.Text or "")) .. "|" .. string.lower(tostring(obj.Name or ""))
+                        local hit = false
+                        for _, word in ipairs(r10SkipWords) do
+                            if string.find(label, word, 1, true) then
+                                hit = true
+                                break
+                            end
+                        end
+                        if hit and now - (r10Fired[obj] or 0) > 0.5 then
+                            r10Fired[obj] = now
+                            pcall(function()
+                                if typeof(firesignal) == "function" then
+                                    firesignal(obj.MouseButton1Down)
+                                    firesignal(obj.MouseButton1Up)
+                                    firesignal(obj.MouseButton1Click)
+                                elseif typeof(getconnections) == "function" then
+                                    for _, conn in ipairs(getconnections(obj.MouseButton1Click)) do
+                                        pcall(function()
+                                            conn.Fire()
+                                        end)
+                                    end
+                                end
+                            end)
+                        end
+                    elseif obj:IsA("GuiObject") and (cutName or r10Has(obj, r10HideWords)) then
+                        pcall(function()
+                            local ax = obj.AbsoluteSize.X
+                            local ay = obj.AbsoluteSize.Y
+                            if (ax >= vx * 0.7 or ay >= vy * 0.7) and obj.Visible ~= false then
+                                obj.Visible = false
+                            end
+                        end)
+                    end
+                end
+                if cutName then
+                    pcall(function()
+                        gui.Enabled = false
+                    end)
+                end
+            end
+        end
+    end
+    local function r10Restore()
+        local cam = Workspace.CurrentCamera
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if cam then
+            local ctype = cam.CameraType
+            if ctype == Enum.CameraType.Scriptable or ctype == Enum.CameraType.Fixed then
+                cam.CameraType = Enum.CameraType.Custom
+            end
+            if hum and cam.CameraSubject ~= hum then
+                cam.CameraSubject = hum
+            end
+        end
+        if char and hum then
+            if hum.WalkSpeed <= 0.1 then
+                hum.WalkSpeed = 16
+            end
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root and root.Anchored then
+                root.Anchored = false
+            end
+        end
+    end
+    local function r10Controls()
+        local now = os.clock()
+        if now - r10LastControls < 1 then
+            return
+        end
+        r10LastControls = now
+        pcall(function()
+            local pm = LocalPlayer.PlayerScripts:FindFirstChild("PlayerModule")
+            if pm then
+                local controls = require(pm):GetControls()
+                if controls and not controls:GetActive() then
+                    controls:Enable()
+                end
+            end
+        end)
+    end
+    local r10CamConn = nil
+    local function r10CamGuard(on)
+        if not on then
+            if r10CamConn then
+                pcall(function()
+                    r10CamConn:Disconnect()
+                end)
+                r10CamConn = nil
+            end
+            return
+        end
+        if r10CamConn then
+            return
+        end
+        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function(dt)
+            pcall(function()
+                if not GetBool("free_cam", false) then
+                    r10Restore()
+                end
+                r10Controls()
+            end)
+            r10NextSweep = r10NextSweep - (dt or 0.016)
+            if r10NextSweep <= 0 then
+                r10NextSweep = 0.2
+                pcall(r10Sweep)
+                pcall(r10KillCutGuis)
+            end
+        end))
+    end
+    local function r10AntiCut(on)
+        HSN.antiCutRunning = on and true or false
+        if on then
+            r10CamGuard(true)
+            if #r10CutConns == 0 then
+                local pg = waitForChild()
+                r10KillIn(pg)
+                r10Watch(pg)
+                pcall(function()
+                    r10KillIn(CoreGui)
+                    r10Watch(CoreGui)
+                end)
+                pcall(function()
+                    local rf = game:GetService("ReplicatedFirst")
+                    r10KillIn(rf)
+                    r10Watch(rf)
+                end)
+                pcall(function()
+                    r10KillIn(Workspace)
+                    r10Watch(Workspace)
+                end)
+            end
+            pcall(r10Restore)
+            pcall(r10Sweep)
+            logLine("Anti Cutscene: ON", Color3.fromRGB(100, 255, 150))
+        else
+            r10CamGuard(false)
+            for _, val in ipairs(r10CutConns) do
+                pcall(function()
+                    val:Disconnect()
+                end)
+            end
+            r10CutConns = {
+            }
+            logLine("Anti Cutscene: OFF", Color3.fromRGB(255, 200, 100))
+        end
+    end
     local function qbParsePos(key, defX, defY)
         local raw = SettingsStore[key]
         if type(raw) == "string" then
@@ -6145,7 +6105,7 @@ end
                 end,
                 find = r10Find,
                 antiCutOn = function()
-                    return HSN.antiCut ~= nil and HSN.antiCut.on == true
+                    return #r10CutConns > 0
                 end,
                 cutNames = function()
                     local out = {
@@ -6163,6 +6123,7 @@ end
             }
         end
     end)
+    pages["r10_anti"] = r10AntiCut
 end)()
 ;
 pages["Settings"] = function(arg)
@@ -6859,6 +6820,18 @@ do
         fcBtn("D", 105, 55, "D")
         fcBtn("E", 5, 110, "E")
         fcBtn("Q", 105, 110, "Q")
+        local img = New("ImageLabel", {
+            Name = "PadHat",
+            BackgroundTransparency = 1,
+            AnchorPoint = Vector2.new(0.5, 0),
+            Position = UDim2.new(0.5, 0, 0, -30),
+            Size = UDim2.fromOffset(34, 34),
+            Image = resolveImage("santa_hat.png", nil),
+            ZIndex = 32,
+            Visible = ThemeName == "winter",
+            Parent = freeCamPad,
+        })
+        table.insert(xmasDecos, img)
         return freeCamPad
     end
     local function findFirstChildOfClass(arg)
@@ -7142,14 +7115,14 @@ do
         local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Skips cutscenes, kills black bars, keeps your camera free", 4, 62)
         local cutSceneOn = GetBool("anti_cutscene", true)
         NewToggle(cutsceneHeader, cutSceneOn, function(acs)
-            HSN.AntiCut(acs)
+            pages["r10_anti"](acs)
             SetBool("anti_cutscene", acs)
         end)
         if cutSceneOn then
             task.spawn(function()
                 task.wait(0.4)
                 pcall(function()
-                    HSN.AntiCut(true)
+                    pages["r10_anti"](true)
                 end)
             end)
         end
@@ -7190,7 +7163,7 @@ do
         end)
         pcall(function()
             if GetBool("anti_cutscene", true) then
-                HSN.AntiCut(true)
+                pages["r10_anti"](true)
             end
         end)
     end)
@@ -7501,98 +7474,91 @@ local function normalizeScrolls(page)
         end
     end
 end
-local builtPages = {
-    Home = true,
-}
-local function buildPage(val)
-    if builtPages[val] then
-        return HSN.home[val]
-    end
-    builtPages[val] = true
-    local builtOk, builtErr = pcall(function()
-        local result = addPage(val)
-        local page = pages[val]
-        if page then
-            page(result)
-            layoutSections(result)
-            normalizeScrolls(result)
-        end
-    end)
-    if not builtOk then
-        PAGE_ERRORS[#PAGE_ERRORS + 1] = tostring(val) .. ": " .. tostring(builtErr)
-        if HSN.home[val] then
-            pcall(function()
-                NewLabel("Section error: " .. tostring(builtErr), {
-                    Position = UDim2.fromOffset(14, 14),
-                    Size = UDim2.new(1, -28, 0, 40),
-                    TextSize = FontSizes.Caption,
-                    TextColor3 = Palette.Red,
-                    TextWrapped = true,
-                    Parent = HSN.home[val],
-                })
-            end)
-        end
-    end
-    local page = HSN.home[val]
-    if page then
-        local oldPage = nil
-        pcall(function()
-            for _, val in ipairs(page:GetDescendants()) do
-                if val.ClassName == "ScrollingFrame" then
-                    oldPage = val
-                    break
-                end
+for key, val in ipairs(tbl) do
+    if val ~= "Home" then
+        local builtOk, builtErr = pcall(function()
+            local result = addPage(val)
+            local page = pages[val]
+            if page then
+                page(result)
+                layoutSections(result)
+                normalizeScrolls(result)
             end
         end)
-        if not oldPage then
+        if not builtOk then
+            PAGE_ERRORS[#PAGE_ERRORS + 1] = tostring(val) .. ": " .. tostring(builtErr)
+            if HSN.home[val] then
+                pcall(function()
+                    NewLabel("Section error: " .. tostring(builtErr), {
+                        Position = UDim2.fromOffset(14, 14),
+                        Size = UDim2.new(1, -28, 0, 40),
+                        TextSize = FontSizes.Caption,
+                        TextColor3 = Palette.Red,
+                        TextWrapped = true,
+                        Parent = HSN.home[val],
+                    })
+                end)
+            end
+        end
+    end
+end
+for key, val in ipairs(tbl) do
+    if val ~= "Home" and val ~= "Console" then
+        local page = HSN.home[val]
+        if page then
+            local oldPage = nil
             pcall(function()
                 for _, val in ipairs(page:GetDescendants()) do
-                    if val:FindFirstChildOfClass("UIListLayout") then
+                    if val.ClassName == "ScrollingFrame" then
                         oldPage = val
                         break
                     end
                 end
             end)
-        end
-        if oldPage then
-            local bannerBase = secBnPick(val, ThemeName) or bannerWinter.Banner or ""
-            local bBase = bannerBase
-            local img = New("ImageLabel", {
-                Name = "SectionBanner",
-                BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 0, 0),
-                LayoutOrder = -100,
-                Visible = false,
-                ScaleType = Enum.ScaleType.Crop,
-                Image = bBase or "",
-                Parent = oldPage,
-            })
-            table.insert(HSN.sectionBanners, img)
-            HSN.secBnName[img] = val
-            HSN.sectionBannerBase[img] = bannerBase
-            if val == "Premium" then
+            if not oldPage then
+                pcall(function()
+                    for _, val in ipairs(page:GetDescendants()) do
+                        if val:FindFirstChildOfClass("UIListLayout") then
+                            oldPage = val
+                            break
+                        end
+                    end
+                end)
+            end
+            if oldPage then
+                local bannerBase = secBnPick(val, ThemeName) or bannerWinter.Banner or ""
+                local bBase = bannerBase
+                local img = New("ImageLabel", {
+                    Name = "SectionBanner",
+                    BackgroundTransparency = 1,
+                    Size = UDim2.new(1, 0, 0, 0),
+                    LayoutOrder = -100,
+                    Visible = false,
+                    ScaleType = Enum.ScaleType.Crop,
+                    Image = bBase or "",
+                    Parent = oldPage,
+                })
+                table.insert(HSN.sectionBanners, img)
+                HSN.secBnName[img] = val
+                HSN.sectionBannerBase[img] = bannerBase
+                if val == "Premium" then
+                    local insert = New("ImageLabel", {
+                        Name = "XmasCane",
+                        BackgroundTransparency = 1,
+                        AnchorPoint = Vector2.new(1, 0),
+                        Position = UDim2.new(1, -8, 0, -6),
+                        Size = UDim2.fromOffset(44, 62),
+                        Image = resolveImage("candy.png", nil),
+                        Visible = ThemeName == "winter",
+                        ZIndex = 4,
+                        Parent = img,
+                    })
+                    table.insert(xmasDecos, insert)
+                end
             end
         end
     end
-    pcall(function()
-        if HSN.fetchPending then
-            HSN.fetchPending()
-        end
-    end)
-    return HSN.home[val]
 end
-HSN.buildPage = buildPage
-HSN.builtPages = builtPages
-task.spawn(function()
-    task.wait(0.2)
-    for _, val in ipairs(tbl) do
-        if val ~= "Home" then
-            pcall(buildPage, val)
-            task.wait()
-        end
-    end
-    HSN.pagesReady = true
-end)
 local pillBtn = New("TextButton", {
     Name = "Pill",
     Text = "",
@@ -7638,26 +7604,9 @@ HSN.textSize = NewLabel("HISANNO", {
 HSN.discordLabel = NewLabel(Config.Discord, {
     Font = Fonts.Medium,
     TextSize = FontSizes.Caption,
-    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextColor3 = Palette.Accent2,
     Parent = pillBtn,
 })
-local discordSheen = New("UIGradient", {
-    Name = "DiscordSheen",
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.35, Color3.fromRGB(150, 110, 255)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(240, 232, 255)),
-        ColorSequenceKeypoint.new(0.65, Color3.fromRGB(150, 110, 255)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-    }),
-    Parent = HSN.discordLabel,
-})
-track(HSN.RunService.Heartbeat:Connect(function()
-    local shift = math.sin(os.clock() * 1.6) * 0.45
-    pcall(function()
-        discordSheen.Offset = Vector2.new(shift, 0)
-    end)
-end))
 local iconBtn = New("TextButton", {
     Name = "CollapsedIcon",
     Text = "",
@@ -7818,8 +7767,8 @@ relayout = function()
         if HSN.searchBox then
             HSN.searchBox.Visible = true
         end
-        scroll.Position = UDim2.fromOffset(10, 94)
-        scroll.Size = UDim2.new(1, -18, 1, -94 - 74)
+        scroll.Position = UDim2.fromOffset(10, 84)
+        scroll.Size = UDim2.new(1, -18, 1, -84 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -7929,16 +7878,11 @@ end
 setMode = function(arg)
     mode = arg
     if arg == "open" then
-        local firstShow = not frame.Visible
         frame.Visible = true
-        if firstShow then
-            scale.Scale = uiScale * 0.92
-            PlayTween(scale, HSN.TweenSlow, {
-                Scale = uiScale,
-            })
-        else
-            scale.Scale = uiScale
-        end
+        scale.Scale = uiScale * 0.92
+        PlayTween(scale, HSN.TweenSlow, {
+            Scale = uiScale,
+        })
         pillBtn.Visible = false
         iconBtn.Visible = false
         task.defer(function()
@@ -7980,9 +7924,6 @@ end
 gotoPage = function(arg)
     if arg == pageName and HSN.home[arg] and HSN.home[arg].Visible then
         return 
-    end
-    if HSN.buildPage and arg ~= "Home" then
-        pcall(HSN.buildPage, arg)
     end
     local val = HSN.home[pageName]
     if val then
@@ -8111,17 +8052,7 @@ end
 track(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewport))
 waitCamera()
 bindViewport()
-HSN.allowBuildYield = false
 setMode("open")
-pcall(function()
-    if typeof(getgenv) == "function" then
-        local card = getgenv().HISANNO_LOADER
-        if card then
-            card:Destroy()
-            getgenv().HISANNO_LOADER = nil
-        end
-    end
-end)
 stage("open")
 reapplyTheme()
 pcall(function()
@@ -8140,295 +8071,16 @@ if typeof(getgenv) == "function" then
         end
     end
 end
-HSN.antiCut = {
-    on = false,
-    conns = {
-    },
-    fired = setmetatable({
-    }, {
-        __mode = "k",
-    }),
-    sweep = 0,
-    ctrl = 0,
-}
-function HSN.AntiCut(on)
-    local st = HSN.antiCut
-    if not on then
-        st.on = false
-        for index = #st.conns, 1, -1 do
-            pcall(function()
-                st.conns[index]:Disconnect()
-            end)
-            st.conns[index] = nil
-        end
-        return
-    end
-    st.on = true
-    if #st.conns > 0 then
-        return
-    end
-    local cutNames = {
-        "cutscene",
-        "cut scene",
-        "cinematic",
-        "intro cut",
-        "introscene",
-        "letterbox",
-        "blackbar",
-        "black bar",
-        "curtain",
-        "vignette",
-    }
-    local skipWords = {
-        "skip",
-        "continue",
-        "tap to",
-        "click to",
-        "press to",
-    }
-    local function lower(value)
-        return string.lower(tostring(value or ""))
-    end
-    local function nameHit(obj, list)
-        local nm = lower(obj.Name)
-        for _, word in ipairs(list) do
-            if string.find(nm, word, 1, true) then
-                return true
-            end
-        end
-        return false
-    end
-    local function isOurs(obj)
-        local walk = obj
-        while walk do
-            if string.find(lower(walk.Name), "hisanno", 1, true) then
-                return true
-            end
-            walk = walk.Parent
-        end
-        return false
-    end
-    local function guiFolder()
-        local gui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-        if not gui then
-            gui = LocalPlayer:FindFirstChild("PlayerGui")
-        end
-        return gui
-    end
-    local function clickButton(btn)
-        local now = os.clock()
-        if now - (st.fired[btn] or 0) < 0.4 then
-            return
-        end
-        st.fired[btn] = now
-        pcall(function()
-            if typeof(firesignal) == "function" then
-                firesignal(btn.MouseButton1Down)
-                firesignal(btn.MouseButton1Up)
-                firesignal(btn.MouseButton1Click)
-            elseif typeof(getconnections) == "function" then
-                for _, conn in ipairs(getconnections(btn.MouseButton1Click)) do
-                    pcall(function()
-                        conn.Fire()
-                    end)
-                end
-            end
-        end)
-    end
-    local function sweep()
-        local folder = guiFolder()
-        if not folder then
-            return
-        end
-        local vx, vy = 1280, 720
-        pcall(function()
-            local cam = Workspace.CurrentCamera
-            if cam and cam.ViewportSize.X > 0 then
-                vx = cam.ViewportSize.X
-                vy = cam.ViewportSize.Y
-            end
-        end)
-        local guis = folder:GetChildren()
-        for _, gui in ipairs(guis) do
-            if gui:IsA("ScreenGui") and not isOurs(gui) then
-                local cutty = nameHit(gui, cutNames)
-                local objects = {
-                }
-                pcall(function()
-                    local all = gui:GetDescendants()
-                    for index = 1, math.min(#all, 250) do
-                        objects[index] = all[index]
-                    end
-                end)
-                for _, obj in ipairs(objects) do
-                    if obj:IsA("TextButton") then
-                        local label = lower(obj.Text) .. "|" .. lower(obj.Name)
-                        for _, word in ipairs(skipWords) do
-                            if string.find(label, word, 1, true) then
-                                clickButton(obj)
-                                break
-                            end
-                        end
-                    elseif obj:IsA("GuiObject") and (cutty or nameHit(obj, cutNames)) then
-                        pcall(function()
-                            if obj.AbsoluteSize.X >= vx * 0.7 or obj.AbsoluteSize.Y >= vy * 0.7 then
-                                obj.Visible = false
-                            end
-                        end)
-                    end
-                end
-                if cutty then
-                    pcall(function()
-                        gui.Enabled = false
-                    end)
-                end
-            end
-        end
-    end
-    local function purge(root)
-        if not root then
-            return
-        end
-        local victims = {
-        }
-        pcall(function()
-            if nameHit(root, cutNames) and not isOurs(root) then
-                victims[#victims + 1] = root
-            end
-            for _, obj in ipairs(root:GetDescendants()) do
-                if not isOurs(obj) and nameHit(obj, cutNames) then
-                    victims[#victims + 1] = obj
-                end
-            end
-        end)
-        for _, obj in ipairs(victims) do
-            pcall(function()
-                obj:Destroy()
-            end)
-        end
-    end
-    local function restore()
-        local cam = Workspace.CurrentCamera
-        local char = LocalPlayer.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if cam then
-            local ctype = cam.CameraType
-            if ctype == Enum.CameraType.Scriptable or ctype == Enum.CameraType.Fixed then
-                cam.CameraType = Enum.CameraType.Custom
-            end
-            if hum and cam.CameraSubject ~= hum then
-                cam.CameraSubject = hum
-            end
-            local head = char and char:FindFirstChild("Head")
-            if head and ctype ~= Enum.CameraType.Scriptable then
-                local away = (cam.CFrame.Position - head.Position).Magnitude
-                if away > 120 then
-                    cam.CFrame = CFrame.lookAt(head.Position + Vector3.new(0, 4, 14), head.Position)
-                end
-            end
-        end
-        if char and hum then
-            if hum.WalkSpeed <= 0.1 then
-                hum.WalkSpeed = 16
-            end
-            local root = char:FindFirstChild("HumanoidRootPart")
-            if root and root.Anchored then
-                root.Anchored = false
-            end
-        end
-    end
-    local function restoreControls()
-        local now = os.clock()
-        if now - st.ctrl < 1 then
-            return
-        end
-        st.ctrl = now
-        pcall(function()
-            local module = LocalPlayer.PlayerScripts:FindFirstChild("PlayerModule")
-            if module then
-                local controls = require(module):GetControls()
-                if controls and not controls:GetActive() then
-                    controls:Enable()
-                end
-            end
-        end)
-    end
-    pcall(function()
-        purge(guiFolder())
-    end)
-    task.delay(3, function()
-        pcall(function()
-            purge(Workspace)
-        end)
-    end)
-    pcall(function()
-        local folder = guiFolder()
-        if folder then
-            st.conns[#st.conns + 1] = track(folder.ChildAdded:Connect(function(child)
-                pcall(function()
-                    if child:IsA("ScreenGui") and nameHit(child, cutNames) and not isOurs(child) then
-                        child.Enabled = false
-                        child:Destroy()
-                    elseif nameHit(child, cutNames) then
-                        child:Destroy()
-                    end
-                end)
-            end))
-        end
-        st.conns[#st.conns + 1] = track(Workspace.DescendantAdded:Connect(function(child)
-            pcall(function()
-                if not isOurs(child) and nameHit(child, cutNames) then
-                    child:Destroy()
-                end
-            end)
-        end))
-    end)
-    st.conns[#st.conns + 1] = track(HSN.RunService.RenderStepped:Connect(function(dt)
-        pcall(function()
-            if not GetBool("free_cam", false) then
-                restore()
-            end
-            restoreControls()
-        end)
-        st.sweep = st.sweep - (dt or 0.016)
-        if st.sweep <= 0 then
-            st.sweep = 0.45
-            pcall(sweep)
-        end
-    end))
-    pcall(restore)
-    pcall(sweep)
-end
-task.spawn(function()
-    task.wait(1)
-    pcall(function()
-        if GetBool("anti_cutscene", true) then
-            HSN.AntiCut(true)
-        end
-    end)
-end)
--- Pictures are fetched only now, when the menu is already drawn and usable.
-task.spawn(function()
-    task.wait(2.5)
-    pcall(HSN.fetchPending)
-end)
 stage("ready")
-pcall(function()
-    if HSN.bootCard then
-        HSN.bootCard:Destroy()
-        HSN.bootCard = nil
-    end
-end)
 pcall(function()
     if BOOT_PILL then
         BOOT_PILL:Destroy()
         BOOT_PILL = nil
     end
 end)
-stage("done")
 if #PAGE_ERRORS > 0 then
     toast("Loaded with " .. tostring(#PAGE_ERRORS) .. " section error(s): " .. PAGE_ERRORS[1])
 else
-    toast("Loaded in " .. string.format("%.1fs", os.clock() - bootStart) .. " - HISANNO v" .. Config.Version)
+    toast("Successfully loaded - HISANNO v" .. Config.Version)
 end
 print("HISANNO v" .. Config.Version .. " | loaded OK")
