@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.36",
+    Version = "2.14.37",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -79,7 +79,6 @@ local Config = {
     ImageFiles = {
         Logo = "logo_v2.png",
         Banner = "banner.png",
-        BannerWinter = "banner_xmas.png",
         Avatar = "avatar_v3.png",
         Mark = "h_mark.png",
         PremiumBg = "premium_bg.png",
@@ -97,6 +96,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.37",
+            Text = "The freeze is gone: there were two download systems fighting each other, both firing every file at once - that is what locked the screen. Now there is one queue that fetches a single file at a time, and the menu itself is built with small pauses so the game keeps drawing frames. All Christmas leftovers were deleted (snow, hats, garland, candy, winter palette and their pictures) - the assets folder is down to 672 KB.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.36",
@@ -467,38 +471,8 @@ HSN.Themes = {
             premiumShade = Color3.fromRGB(12, 8, 20),
         },
     },
-    winter = {
-        colors = {
-            BG = Color3.fromRGB(10, 12, 24),
-            Panel = Color3.fromRGB(19, 22, 40),
-            Panel2 = Color3.fromRGB(28, 33, 56),
-            Panel3 = Color3.fromRGB(40, 48, 78),
-            Accent = Color3.fromRGB(110, 160, 255),
-            Accent2 = Color3.fromRGB(212, 232, 255),
-            Text = Color3.fromRGB(244, 248, 255),
-            Muted = Color3.fromRGB(180, 196, 222),
-            Dim = Color3.fromRGB(138, 152, 180),
-            Green = Color3.fromRGB(84, 222, 136),
-            Red = Color3.fromRGB(238, 92, 92),
-            Edge = Color3.fromRGB(86, 112, 172),
-            OnAccent = Color3.fromRGB(10, 14, 30),
-        },
-        extras = {
-            gradBottom = Color3.fromRGB(200, 220, 244),
-            shineMid = Color3.fromRGB(176, 214, 255),
-            premiumShade = Color3.fromRGB(8, 10, 24),
-        },
-    },
 }
 local ThemeName = "dark"
-if false and SettingsStore.theme == "winter" and (GetBool("premium", false) or Config.Plan == "Premium" or (Config.Staff or {
-})[tostring(LocalPlayer and LocalPlayer.Name or ""):lower()] or (Config.Staff or {
-})[tostring(LocalPlayer and LocalPlayer.DisplayName or ""):lower()]) then
-    ThemeName = "winter"
-    for key, val in pairs(HSN.Themes.winter.colors) do
-        Palette[key] = val
-    end
-end
 local function FormatNumber(arg)
     if arg >= 1000000000000 then
         return string.format("%gT", arg / 1000000000000)
@@ -584,6 +558,7 @@ end
 local function IsAssetId(arg)
     return typeof(arg) == "string" and arg ~= "" and arg ~= "rbxassetid://0"
 end
+local buildCounter = 0
 local function New(className, props, children)
     local new = Instance.new(className)
     local val = nil
@@ -601,6 +576,12 @@ local function New(className, props, children)
     end
     if val then
         new.Parent = val
+    end
+    if HSN.allowBuildYield then
+        buildCounter = buildCounter + 1
+        if buildCounter % 45 == 0 then
+            task.wait()
+        end
     end
     return new
 end
@@ -957,58 +938,11 @@ local function resolveImage(arg, isAssetId)
     return resolved
 end
 tween = resolveImage
-do
-    local pl, pn = {
-    }, 0
-    local function add(val)
-        if typeof(val) == "string" and val ~= "" then
-            pl[#pl + 1] = val
-        end
-    end
-    for _, k in ipairs({
-        "Logo",
-        "Banner",
-        "BannerWinter",
-        "Avatar",
-        "Mark",
-        "PremiumBg",
-    }) do
-        add(Config.ImageFiles[k])
-    end
-    for _, val in ipairs({
-        "banner_admin.jpg",
-        "banner_server.jpg",
-        "banner_ai.jpg",
-        "banner_settings.jpg",
-        "banner_frost.jpg",
-    }) do
-        add(val)
-    end
-    if Config.NavIcons then
-        for _, val in pairs(Config.NavIcons) do
-            add(val)
-        end
-    end
-    for _, val in ipairs(pl) do
-        task.spawn(function()
-            pcall(httpGet, val)
-            pn = pn + 1
-        end)
-    end
-    local result = os.clock()
-    while pn < #pl and os.clock() - result < 3 do
-        task.wait(0.05)
-    end
-end
 local bannerWinter = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
     Banner = resolveImage(Config.ImageFiles.Banner, Config.BannerImage),
-    BannerWinter = (SettingsStore.theme == "winter") and resolveImage(Config.ImageFiles.BannerWinter, nil) or nil,
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
-    PremiumBg = resolveImage(Config.ImageFiles.PremiumBg, nil),
-}
-local xmasDecos = {
 }
 HSN.sectionBanners = {
 }
@@ -1022,16 +956,11 @@ HSN.secBnNorm = {
     ["Premium"] = "banner.png",
 }
 HSN.secBnWin = {
-    ["Admin Abuse"] = "banner_xmas_admin.jpg",
-    ["Server"] = "banner_xmas_server.jpg",
-    ["Settings"] = "banner_xmas_settings.jpg",
-    ["Misc"] = "banner_xmas_misc.jpg",
-    ["Premium"] = "banner_xmas.png",
 }
 HSN.secBnName = {
 }
 local function secBnPick(secBnNm, secBnTh)
-    local secBnF = (secBnTh == "winter") and HSN.secBnWin[secBnNm] or HSN.secBnNorm[secBnNm]
+    local secBnF = HSN.secBnNorm[secBnNm]
     if not secBnF then
         return nil
     end
@@ -1141,6 +1070,11 @@ local preloadFiles = {
     "icon_clock.png",
     "icon_globe.png",
     "icon_discord.png",
+    "banner_admin.jpg",
+    "banner_server.jpg",
+    "banner_ai.jpg",
+    "banner_settings.jpg",
+    "banner_frost.jpg",
 }
 task.spawn(function()
     local done = {
@@ -1155,11 +1089,12 @@ task.spawn(function()
     HSN.preloadDone = true
 end)
 local preloadTicks = 0
-while not HSN.preloadDone and preloadTicks < 80 do
+while not HSN.preloadDone and preloadTicks < 40 do
     task.wait(0.05)
     preloadTicks = preloadTicks + 1
 end
 stage("gui")
+HSN.allowBuildYield = true
 HSN.playerGui = waitForChild()
 HSN.existingUi = HSN.playerGui:FindFirstChild("HISANNO_UI")
 if HSN.existingUi then
@@ -1381,7 +1316,6 @@ do
         }
         for key, val in ipairs({
             "dark",
-            "winter",
         }) do
             local colors = HSN.Themes[val]
             for key, val in pairs(colors.colors) do
@@ -1493,7 +1427,7 @@ do
         end
     end
     setTheme = function(arg)
-        if not HSN.Themes[arg] or arg == "winter" then
+        if not HSN.Themes[arg] then
             arg = "dark"
         end
         ThemeName = arg
@@ -1507,29 +1441,15 @@ do
         end
         if image then
             local banner = bannerWinter.Banner
-            if arg == "winter" then
-                bannerWinter.BannerWinter = bannerWinter.BannerWinter or resolveImage(Config.ImageFiles.BannerWinter, nil)
-                banner = bannerWinter.BannerWinter or banner
-            end
             if banner then
                 pcall(function()
                     image.Image = banner
                 end)
             end
         end
-        local bannerImg = bannerWinter.Banner
-        if arg == "winter" then
-            bannerWinter.BannerWinter = bannerWinter.BannerWinter or resolveImage(Config.ImageFiles.BannerWinter, nil)
-            bannerImg = bannerWinter.BannerWinter or bannerImg
-        end
         for key, val in ipairs(HSN.sectionBanners) do
             pcall(function()
                 val.Image = secBnPick(HSN.secBnName[val], arg) or HSN.sectionBannerBase[val] or val.Image
-            end)
-        end
-        for key, val in ipairs(xmasDecos) do
-            pcall(function()
-                val.Visible = arg == "winter"
             end)
         end
         for key, val in ipairs(HSN.swList) do
@@ -3507,19 +3427,6 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     AddCorner(2, marker)
-    local img = New("ImageLabel", {
-        Name = "XmasNavHat",
-        BackgroundTransparency = 1,
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -2, 0, -3),
-        Size = UDim2.fromOffset(26, 26),
-        Image = resolveImage("santa_hat.png", nil),
-        Rotation = -12,
-        Visible = ThemeName == "winter",
-        ZIndex = 6,
-        Parent = btn,
-    })
-    table.insert(xmasDecos, img)
     local stroke = AddStroke(Palette.Accent, 1.5, 1, btn)
     local scale = New("UIScale", {
         Scale = 1,
@@ -3593,40 +3500,6 @@ for key, val in ipairs(tbl) do
         gotoPage(val)
     end))
 end
-HSN.garland = New("ImageLabel", {
-    Name = "XmasNavGarland",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(0, 10, 1, -84),
-    Size = UDim2.new(1, -20, 0, 16),
-    ScaleType = Enum.ScaleType.Fit,
-    Image = resolveImage("garland.png", nil),
-    Visible = ThemeName == "winter",
-    ZIndex = 5,
-    Parent = arg,
-})
-table.insert(xmasDecos, HSN.garland)
-HSN.snowOne = New("ImageLabel", {
-    Name = "XmasWinSnow1",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(1, -30, 0, 8),
-    Size = UDim2.fromOffset(22, 22),
-    Image = resolveImage("snowflake.png", nil),
-    Visible = ThemeName == "winter",
-    ZIndex = 25,
-    Parent = frame,
-})
-table.insert(xmasDecos, HSN.snowOne)
-HSN.snowTwo = New("ImageLabel", {
-    Name = "XmasWinSnow2",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(1, -26, 1, -26),
-    Size = UDim2.fromOffset(20, 20),
-    Image = resolveImage("snowflake.png", nil),
-    Visible = ThemeName == "winter",
-    ZIndex = 25,
-    Parent = frame,
-})
-table.insert(xmasDecos, HSN.snowTwo)
 local card = NewCard({
     Name = "Footer",
     Position = UDim2.new(0, 12, 1, -64),
@@ -4065,30 +3938,6 @@ hero.hero = NewCard({
     ClipsDescendants = true,
     Parent = canvasSize,
 }, 14)
-HSN.xh = ThemeName == "winter"
-HSN.santaHat = New("ImageLabel", {
-    Name = "XmasHat",
-    BackgroundTransparency = 1,
-    AnchorPoint = Vector2.new(1, 0),
-    Position = UDim2.new(1, -8, 0, -6),
-    Size = UDim2.fromOffset(72, 72),
-    Image = resolveImage("santa_hat.png", nil),
-    Visible = HSN.xh,
-    ZIndex = 6,
-    Parent = hero.hero,
-})
-HSN.snowOverlay = New("ImageLabel", {
-    Name = "XmasSnow",
-    BackgroundTransparency = 1,
-    Size = UDim2.fromScale(1, 1),
-    Image = resolveImage("snow.png", nil),
-    ImageTransparency = 0.35,
-    Visible = HSN.xh,
-    ZIndex = 1,
-    Parent = hero.hero,
-})
-table.insert(xmasDecos, HSN.santaHat)
-table.insert(xmasDecos, HSN.snowOverlay)
 local banner = bannerWinter.Banner
 local rotation = nil
 for key, val in ipairs(hero.hero:GetChildren()) do
@@ -6725,18 +6574,6 @@ do
         fcBtn("D", 105, 55, "D")
         fcBtn("E", 5, 110, "E")
         fcBtn("Q", 105, 110, "Q")
-        local img = New("ImageLabel", {
-            Name = "PadHat",
-            BackgroundTransparency = 1,
-            AnchorPoint = Vector2.new(0.5, 0),
-            Position = UDim2.new(0.5, 0, 0, -30),
-            Size = UDim2.fromOffset(34, 34),
-            Image = resolveImage("santa_hat.png", nil),
-            ZIndex = 32,
-            Visible = ThemeName == "winter",
-            Parent = freeCamPad,
-        })
-        table.insert(xmasDecos, img)
         return freeCamPad
     end
     local function findFirstChildOfClass(arg)
@@ -7449,18 +7286,6 @@ local function buildPage(val)
             HSN.secBnName[img] = val
             HSN.sectionBannerBase[img] = bannerBase
             if val == "Premium" then
-                local insert = New("ImageLabel", {
-                    Name = "XmasCane",
-                    BackgroundTransparency = 1,
-                    AnchorPoint = Vector2.new(1, 0),
-                    Position = UDim2.new(1, -8, 0, -6),
-                    Size = UDim2.fromOffset(44, 62),
-                    Image = resolveImage("candy.png", nil),
-                    Visible = ThemeName == "winter",
-                    ZIndex = 4,
-                    Parent = img,
-                })
-                table.insert(xmasDecos, insert)
             end
         end
     end
@@ -7991,6 +7816,7 @@ end
 track(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewport))
 waitCamera()
 bindViewport()
+HSN.allowBuildYield = false
 setMode("open")
 stage("open")
 reapplyTheme()
