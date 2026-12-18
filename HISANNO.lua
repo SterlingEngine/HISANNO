@@ -40,11 +40,18 @@ local function toast(message)
         end
     end)
 end
+local bootStart = os.clock()
+local bootMarks = {
+}
 local function stage(name)
     if typeof(getgenv) == "function" then
         pcall(function()
             getgenv().HISANNO_BOOT = name
         end)
+    end
+    if HSN then
+        HSN.bootTimes = bootMarks
+        bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
     end
 end
 stage("start")
@@ -60,7 +67,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.38",
+    Version = "2.14.39",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -96,6 +103,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.39",
+            Text = "Added a load timer: the toast now says how long the menu took, and the Console page keeps the per-stage numbers (start / gui / screen / open / ready / done). If anything still hangs, that line tells exactly where.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.38",
@@ -8140,9 +8152,10 @@ pcall(function()
         BOOT_PILL = nil
     end
 end)
+stage("done")
 if #PAGE_ERRORS > 0 then
     toast("Loaded with " .. tostring(#PAGE_ERRORS) .. " section error(s): " .. PAGE_ERRORS[1])
 else
-    toast("Successfully loaded - HISANNO v" .. Config.Version)
+    toast("Loaded in " .. string.format("%.1fs", os.clock() - bootStart) .. " - HISANNO v" .. Config.Version)
 end
 print("HISANNO v" .. Config.Version .. " | loaded OK")
