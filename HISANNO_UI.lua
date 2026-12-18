@@ -61,7 +61,7 @@ local lastErr = "no source reached"
 for index = 1, #SOURCES do
     local url = SOURCES[index]
     local got, body = pcall(function()
-        return game:HttpGet(url, true)
+        return game:HttpGet(url)
     end)
     if got and type(body) == "string" and #body > 60000 and string.find(body, "HISANNO", 1, true) then
         local chunk, cerr = compile(body)

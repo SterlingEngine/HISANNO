@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.37",
+    Version = "2.14.38",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -96,6 +96,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.38",
+            Text = "Load audit round two. The first screen now downloads only 5 pictures (banner, logo, avatar, mark, background) instead of 16 - nav icons and section banners load quietly a second after the menu is up and drop into place. The forwarder also stopped forcing a no-cache download of the whole script, so repeat launches are much faster.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.37",
@@ -1059,22 +1064,10 @@ local preloadFiles = {
     Config.ImageFiles.Avatar,
     Config.ImageFiles.Mark,
     "menu_bg.jpg",
-    "icon_home.png",
-    "icon_shield.png",
-    "icon_layers.png",
-    "icon_windows.png",
-    "icon_server.png",
-    "icon_console.png",
-    "icon_gear.png",
     "icon_search.png",
     "icon_clock.png",
     "icon_globe.png",
     "icon_discord.png",
-    "banner_admin.jpg",
-    "banner_server.jpg",
-    "banner_ai.jpg",
-    "banner_settings.jpg",
-    "banner_frost.jpg",
 }
 task.spawn(function()
     local done = {
@@ -3433,24 +3426,21 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     local result = resolveImage(Config.NavIcons[val], nil)
-    local icon
-    local labelX = 14
-    if result then
-        icon = NewImage(result, {
-            Size = UDim2.fromOffset(17, 17),
-            Position = UDim2.new(0, 14, 0.5, -8),
-            ImageColor3 = Color3.fromRGB(214, 216, 226),
-            ImageTransparency = 0,
-            Parent = btn,
-        })
-        labelX = 40
-    else
-        icon = NewLabel("", {
-            Size = UDim2.fromOffset(0, 0),
-            Visible = false,
-            Parent = btn,
-        })
-    end
+    local labelX = 40
+    local icon = NewImage(result or "", {
+        Name = "Icon",
+        Size = UDim2.fromOffset(17, 17),
+        Position = UDim2.new(0, 14, 0.5, -8),
+        ImageColor3 = Color3.fromRGB(214, 216, 226),
+        ImageTransparency = 0,
+        Parent = btn,
+    })
+    HSN.navIconSlots = HSN.navIconSlots or {
+    }
+    HSN.navIconSlots[#HSN.navIconSlots + 1] = {
+        Label = icon,
+        File = Config.NavIcons[val],
+    }
     local label = NewLabel(val, {
         Position = UDim2.new(0, labelX, 0, 0),
         Size = UDim2.new(1, -labelX - 10, 1, 0),
@@ -8100,6 +8090,46 @@ task.spawn(function()
     pcall(function()
         if GetBool("anti_cutscene", true) then
             HSN.AntiCut(true)
+        end
+    end)
+end)
+task.spawn(function()
+    task.wait(1)
+    local late = {
+        "icon_home.png",
+        "icon_shield.png",
+        "icon_layers.png",
+        "icon_windows.png",
+        "icon_server.png",
+        "icon_console.png",
+        "icon_gear.png",
+        "banner_admin.jpg",
+        "banner_server.jpg",
+        "banner_ai.jpg",
+        "banner_settings.jpg",
+        "banner_frost.jpg",
+    }
+    for _, file in ipairs(late) do
+        pcall(httpGet, file)
+        task.wait(0.12)
+    end
+    pcall(function()
+        for _, slot in ipairs(HSN.navIconSlots or {
+        }) do
+            local src = resolveImage(slot.File, nil)
+            if src then
+                slot.Label.Image = src
+            end
+        end
+    end)
+    pcall(function()
+        for _, bannerImg in ipairs(HSN.sectionBanners) do
+            local name = HSN.secBnName[bannerImg]
+            local src = name and secBnPick(name, ThemeName)
+            if src then
+                bannerImg.Image = src
+                HSN.sectionBannerBase[bannerImg] = src
+            end
         end
     end)
 end)
