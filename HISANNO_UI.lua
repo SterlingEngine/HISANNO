@@ -2,9 +2,9 @@
 -- Keeps the old entry point .../HISANNO_UI.lua working and always launches the
 -- current build from HISANNO.lua (pinned commit first, then mirrors).
 
-local COMMIT = "0eb1302de72ccb8add81013b1f85473b8bea39b1"
+local COMMIT = "e4b28ff8138fc0254f2de16b751539964c756a50"
 local BRANCH = "arena/d3cb358e-hisanno"
-local TAG = "?v=21443"
+local TAG = "?v=21444"
 
 -- raw.githubusercontent.com stays first: it is the host that has always worked
 -- for the user. Every extra mirror is only a fallback.
