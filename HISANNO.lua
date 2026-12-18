@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.28",
+    Version = "2.14.29",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.29",
+            Text = "The menu went properly black: a real black-to-dark gradient on the window and much darker panels, cards and sidebar. The chibi picture is fully visible again behind the menu - only a light dark layer sits on top so the text stays readable.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.28",
@@ -407,10 +412,10 @@ end
 HSN.Themes = {
     dark = {
         colors = {
-            BG = Color3.fromRGB(23, 23, 26),
-            Panel = Color3.fromRGB(28, 28, 32),
-            Panel2 = Color3.fromRGB(37, 37, 42),
-            Panel3 = Color3.fromRGB(48, 48, 55),
+            BG = Color3.fromRGB(6, 6, 8),
+            Panel = Color3.fromRGB(13, 13, 16),
+            Panel2 = Color3.fromRGB(21, 21, 26),
+            Panel3 = Color3.fromRGB(32, 32, 39),
             Accent = Color3.fromRGB(138, 92, 246),
             Accent2 = Color3.fromRGB(236, 232, 248),
             Text = Color3.fromRGB(246, 246, 248),
@@ -418,7 +423,7 @@ HSN.Themes = {
             Dim = Color3.fromRGB(124, 126, 136),
             Green = Color3.fromRGB(84, 222, 136),
             Red = Color3.fromRGB(236, 84, 84),
-            Edge = Color3.fromRGB(47, 47, 54),
+            Edge = Color3.fromRGB(38, 38, 45),
             OnAccent = Color3.fromRGB(14, 12, 20),
         },
         extras = {
@@ -3074,14 +3079,23 @@ local frame = New("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
     Size = UDim2.fromOffset(LayoutWide.W, LayoutWide.H),
-    BackgroundColor3 = Palette.BG,
-    BackgroundTransparency = 0.12,
+    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
     BorderSizePixel = 0,
     ClipsDescendants = true,
     Visible = false,
     Parent = absoluteSize,
 })
 AddCorner(16, frame)
+New("UIGradient", {
+    Name = "MenuGradient",
+    Rotation = 90,
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 10, 13)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 38)),
+    }),
+    Parent = frame,
+})
 AddStroke(Palette.Edge, 1, 0.25, frame)
 local menuBgImage = resolveImage("menu_bg.jpg", nil)
 if menuBgImage then
@@ -3089,14 +3103,14 @@ if menuBgImage then
         Name = "MenuBackground",
         Size = UDim2.fromScale(1, 1),
         ScaleType = Enum.ScaleType.Crop,
-        ImageTransparency = 0.3,
+        ImageTransparency = 0,
         Parent = frame,
     })
     New("Frame", {
         Name = "MenuShade",
         Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Palette.BG,
-        BackgroundTransparency = 0.38,
+        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+        BackgroundTransparency = 0.62,
         BorderSizePixel = 0,
         Parent = frame,
     })
@@ -3109,7 +3123,7 @@ local uiScale = 1
 local arg = New("Frame", {
     Name = "Sidebar",
     BackgroundColor3 = Palette.Panel,
-    BackgroundTransparency = 0.08,
+    BackgroundTransparency = 0.28,
     BorderSizePixel = 0,
     Parent = frame,
 })
