@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.22",
+    Version = "2.14.23",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.23",
+            Text = "Pages that opened blank now lay themselves out again: every page gets an exact scroll height instead of trusting the automatic one, the scroll offset is reset when a page is shown, and the page is redrawn when the window opens.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.22",
@@ -6860,6 +6865,38 @@ pages["Server"] = function(srvFrame)
 end
 PAGE_ERRORS = {
 }
+local function normalizeScrolls(page)
+    for _, node in ipairs(page:GetDescendants()) do
+        if node.ClassName == "ScrollingFrame" then
+            local layout = node:FindFirstChildOfClass("UIListLayout")
+            local total, counted = 0, 0
+            local fits = true
+            for _, child in ipairs(node:GetChildren()) do
+                if child:IsA("GuiObject") then
+                    local sizeY = child.Size.Y
+                    if sizeY.Scale > 0 or sizeY.Offset <= 0 then
+                        fits = false
+                        break
+                    end
+                    total = total + sizeY.Offset
+                    counted = counted + 1
+                end
+            end
+            if fits and layout and counted > 0 then
+                total = total + layout.Padding.Offset * (counted - 1) + 2
+                pcall(function()
+                    node.AutomaticCanvasSize = Enum.AutomaticSize.None
+                    node.CanvasSize = UDim2.fromOffset(0, total)
+                    node.CanvasPosition = Vector2.new(0, 0)
+                end)
+            else
+                pcall(function()
+                    node.CanvasPosition = Vector2.new(0, 0)
+                end)
+            end
+        end
+    end
+end
 for key, val in ipairs(tbl) do
     if val ~= "Home" then
         local builtOk, builtErr = pcall(function()
@@ -6867,6 +6904,7 @@ for key, val in ipairs(tbl) do
             local page = pages[val]
             if page then
                 page(result)
+                normalizeScrolls(result)
             end
         end)
         if not builtOk then
@@ -7263,6 +7301,22 @@ setMode = function(arg)
         })
         pillBtn.Visible = false
         iconBtn.Visible = false
+        task.defer(function()
+            local page = HSN.home[pageName]
+            if not page then
+                return
+            end
+            pcall(function()
+                for _, node in ipairs(page:GetDescendants()) do
+                    if node.ClassName == "ScrollingFrame" then
+                        node.CanvasPosition = Vector2.new(0, 0)
+                    end
+                end
+                page.Visible = false
+                task.wait()
+                page.Visible = true
+            end)
+        end)
     elseif arg == "pill" then
         shrinkMenu()
         iconBtn.Visible = false
@@ -7298,6 +7352,13 @@ gotoPage = function(arg)
     end
     local visible = HSN.home[arg]
     if visible then
+        pcall(function()
+            for _, node in ipairs(visible:GetDescendants()) do
+                if node.ClassName == "ScrollingFrame" then
+                    node.CanvasPosition = Vector2.new(0, 0)
+                end
+            end
+        end)
         visible.Visible = true
         visible.Position = UDim2.fromOffset(14, 0)
         PlayTween(visible, HSN.TweenSlow, {
