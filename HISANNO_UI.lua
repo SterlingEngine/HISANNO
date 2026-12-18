@@ -32,6 +32,28 @@ local function log(text)
     end)
 end
 
+-- File log: survives any freeze, readable in the executor file manager.
+local LOADLOG = "HISANNO/loader_log.txt"
+local function fileLog(text, reset)
+    pcall(function()
+        if typeof(writefile) ~= "function" then
+            return
+        end
+        if typeof(isfolder) == "function" and typeof(makefolder) == "function" and not isfolder("HISANNO") then
+            makefolder("HISANNO")
+        end
+        local prefix = ""
+        if not reset and typeof(readfile) == "function" and typeof(isfile) == "function" then
+            local ok, data = pcall(readfile, LOADLOG)
+            if ok and type(data) == "string" and #data < 4000 then
+                prefix = data
+            end
+        end
+        writefile(LOADLOG, prefix .. tostring(text) .. "\n")
+    end)
+end
+fileLog("loader start", true)
+
 -- Loading card. It must be painted BEFORE any blocking network call, otherwise
 -- the phone freezes with an unreadable card (that was the whole problem).
 local cardLabel = nil
@@ -50,17 +72,12 @@ end
 
 local function makeCard()
     pcall(function()
-        -- PlayerGui first: touching CoreGui too early is a known source of client
-        -- hangs on phones, and the card must never be the reason for a freeze.
-        local parent = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
-        if typeof and typeof(gethui) == "function" then
-            local ok, alt = pcall(gethui)
-            if ok and alt then
-                parent = alt
-            end
-        end
+        -- PlayerGui only. No gethui(), no CoreGui: both can block the client while
+        -- it is still starting, and this card must never be the reason for a freeze.
+        local plr = game:GetService("Players").LocalPlayer
+        local parent = plr and plr:FindFirstChild("PlayerGui")
         if not parent then
-            parent = game:GetService("CoreGui")
+            return
         end
         local sg = Instance.new("ScreenGui")
         sg.Name = "HISANNO_LOADER"
@@ -117,6 +134,7 @@ local function makeCard()
 end
 
 makeCard()
+fileLog("card created")
 -- let the client actually draw the card before we block the thread
 WAIT(0.3)
 
@@ -196,20 +214,25 @@ end
 local lastErr = "no source reached"
 for index = 1, #SOURCES do
     paint(string.format("loading %d/%d", index, #SOURCES))
+    fileLog(string.format("download %d/%d", index, #SOURCES))
     WAIT(0.2)
     local began = wall()
     local body = fetch(SOURCES[index])
     local spent = wall() - began
     if type(body) == "string" and #body > 60000 and string.find(body, "HISANNO", 1, true) then
+        fileLog(string.format("got %d bytes in %.1fs", #body, spent))
         paint(string.format("%d KB / %.1fs", math.floor(#body / 1024), spent))
         WAIT(0.2)
         paint("compiling...")
+        fileLog("compiling")
         WAIT(0.2)
         local chunk, cerr = compile(body)
         if chunk then
             paint("running script...")
+            fileLog("running chunk")
             WAIT(0.2)
             local ran = pcall(chunk)
+            fileLog("chunk returned " .. tostring(ran))
             if not ran then
                 paint("script error")
                 pcall(function()

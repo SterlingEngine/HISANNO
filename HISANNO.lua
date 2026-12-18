@@ -1,5 +1,20 @@
+-- Black box recorder: every stage is written to HISANNO/boot_log.txt on the device,
+-- so even a totally frozen screen tells us where it stopped.
+BOOTLOG = function(text)
+    pcall(function()
+        if typeof(writefile) ~= "function" then
+            return
+        end
+        if typeof(isfolder) == "function" and typeof(makefolder) == "function" and not isfolder("HISANNO") then
+            makefolder("HISANNO")
+        end
+        writefile("HISANNO/boot_log.txt", tostring(text))
+    end)
+end
+BOOTLOG("chunk started")
 HSN = {}
 print("HISANNO | loading...")
+BOOTLOG("header reached")
 
 -- 1. progress card first, before anything that can block
 -- Our own progress card. It does not depend on the loader environment, so it always
@@ -113,6 +128,7 @@ local function stage(name)
         HSN.bootTimes = bootMarks
         bootMarks[#bootMarks + 1] = string.format("%s %.2fs", name, os.clock() - bootStart)
     end
+    BOOTLOG(string.format("%s  %.2fs", name, os.clock() - bootStart))
     HSN.bootPaint(string.format("%s  %.1fs", name, os.clock() - bootStart))
     pcall(function()
         if typeof(getgenv) == "function" then
@@ -140,8 +156,16 @@ HSN.MarketplaceService = game:GetService("MarketplaceService")
 local Workspace = game:GetService("Workspace")
 HSN.RunService = game:GetService("RunService")
 HSN.ReplicatedStorage = game:GetService("ReplicatedStorage")
-HSN.StarterGui = game:GetService("StarterGui")
 local LocalPlayer = HSN.Players.LocalPlayer
+HSN.getStarterGui = function()
+    if HSN.starterGui then
+        return HSN.starterGui
+    end
+    pcall(function()
+        HSN.starterGui = game:GetService("StarterGui")
+    end)
+    return HSN.starterGui
+end
 HSN.getCoreGui = function()
     if HSN.coreGui then
         return HSN.coreGui
@@ -180,7 +204,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.43",
+    Version = "2.14.44",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -215,6 +239,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.44",
+            Text = "Started from what used to work fast. Removed the last two service touches at startup: gethui() (the loader used it to place the card, and it can hang while the client boots) and StarterGui/CoreGui are now fetched only when a feature needs them. The card lives in PlayerGui, nothing else is touched before the menu. Also added a black box: every stage is written to HISANNO/boot_log.txt and HISANNO/loader_log.txt on the device, so a frozen screen still tells us exactly where it stopped.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.43",
@@ -1121,13 +1150,15 @@ local function secBnPick(secBnNm, secBnTh)
     return resolveImage(secBnF, nil) or bannerWinter.Banner or secBnF
 end
 local function waitForChild()
-    if typeof(gethui) == "function" then
-        local ok, err = pcall(gethui)
-        if ok and typeof(err) == "Instance" then
-            return err
-        end
+    local plr = HSN.Players.LocalPlayer or LocalPlayer
+    if not plr then
+        return nil
     end
-    return LocalPlayer:WaitForChild("PlayerGui")
+    local gui = plr:FindFirstChild("PlayerGui")
+    if gui then
+        return gui
+    end
+    return plr:WaitForChild("PlayerGui", 5)
 end
 local str = "HISANNO/layout.txt"
 local format, pillY = 0.5, 0
@@ -2685,9 +2716,10 @@ do
         if not hookFn then
             return 
         end
-        local setcore = HSN.StarterGui.SetCore
+        local starterGui = HSN.getStarterGui()
+        local setcore = starterGui and starterGui.SetCore
         pcall(function()
-            hookFn(HSN.StarterGui.SetCore, function(arg, ...)
+            hookFn(starterGui.SetCore, function(arg, ...)
                 local tbl = table.pack(...)
                 pcall(function()
                     local val = tbl
