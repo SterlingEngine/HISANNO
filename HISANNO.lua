@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.25",
+    Version = "2.14.26",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.26",
+            Text = "Fixed the scrambled page layout: rows keep their own space and controls such as Menu Size, Rarities and Method sit where they belong. The window now has a background picture behind the menu with a dark tint so text stays readable.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.25",
@@ -3068,6 +3073,24 @@ local frame = New("Frame", {
 })
 AddCorner(16, frame)
 AddStroke(Palette.Edge, 1, 0.25, frame)
+local menuBgImage = resolveImage("menu_bg.jpg", nil)
+if menuBgImage then
+    NewImage(menuBgImage, {
+        Name = "MenuBackground",
+        Size = UDim2.fromScale(1, 1),
+        ScaleType = Enum.ScaleType.Crop,
+        ImageTransparency = 0.3,
+        Parent = frame,
+    })
+    New("Frame", {
+        Name = "MenuShade",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Palette.BG,
+        BackgroundTransparency = 0.38,
+        BorderSizePixel = 0,
+        Parent = frame,
+    })
+end
 local scale = New("UIScale", {
     Scale = 1,
     Parent = frame,
@@ -3076,6 +3099,7 @@ local uiScale = 1
 local arg = New("Frame", {
     Name = "Sidebar",
     BackgroundColor3 = Palette.Panel,
+    BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
     Parent = frame,
 })
@@ -4099,7 +4123,7 @@ local function addSection(arg, text, subtitle, order, new)
         Name = text,
         Size = UDim2.new(1, -8, 0, new),
         BackgroundColor3 = Palette.Panel,
-        BackgroundTransparency = 0.18,
+        BackgroundTransparency = 0.25,
         BorderSizePixel = 0,
         LayoutOrder = order,
         Parent = arg,
@@ -4113,21 +4137,6 @@ local function addSection(arg, text, subtitle, order, new)
         Size = UDim2.new(1, 0, 0, 42),
         Parent = card,
     })
-    local rowsBox = New("Frame", {
-        Name = "Rows",
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(10, 42),
-        Size = UDim2.new(1, -20, 0, 0),
-        Parent = card,
-    })
-    New("UIListLayout", {
-        Padding = UDim.new(0, 8),
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Parent = rowsBox,
-    })
-    HSN.rowsBox = HSN.rowsBox or {
-    }
-    HSN.rowsBox[card] = rowsBox
     NewLabel(text, {
         Position = UDim2.fromOffset(14, 7),
         Size = UDim2.new(1, -34, 0, 20),
@@ -4158,15 +4167,14 @@ local function addSection(arg, text, subtitle, order, new)
     return card, frame
 end
 local function addRow(arg, fromOffset, text, newLabel, reserve)
-    local box = HSN.rowsBox and HSN.rowsBox[arg] or arg
     local frame = New("Frame", {
         Name = "Row",
         BackgroundColor3 = Palette.Panel2,
         BackgroundTransparency = 0.25,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, 0, 0, 46),
-        LayoutOrder = #box:GetChildren() + 1,
-        Parent = box,
+        Position = UDim2.fromOffset(12, fromOffset),
+        Size = UDim2.new(1, -24, 0, 46),
+        Parent = arg,
     })
     AddCorner(10, frame)
     HSN.rowFrames = HSN.rowFrames or {
@@ -4175,6 +4183,9 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
     HSN.rowTitle = HSN.rowTitle or {
     }
     HSN.rowTitle[frame] = string.lower(tostring(text or ""))
+    HSN.rowOffset = HSN.rowOffset or {
+    }
+    HSN.rowOffset[frame] = tonumber(fromOffset) or 0
     frame.Active = true
     track(frame.MouseEnter:Connect(function()
         PlayTween(frame, TweenFast, {
@@ -5841,9 +5852,8 @@ pages["Settings"] = function(arg)
     safe(function()
         local sizeCard, sizeHeader = addSection(list, "Menu Size", "Smaller or bigger - the window updates right away", 1, 78)
         local sizeValue = NewLabel("", {
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 50, 0, 49),
-            Size = UDim2.fromOffset(50, 20),
+            Position = UDim2.fromOffset(50, 36),
+            Size = UDim2.fromOffset(50, 26),
             Font = Fonts.Bold,
             TextSize = FontSizes.Body,
             TextColor3 = Palette.Accent2,
@@ -5900,8 +5910,8 @@ pages["Settings"] = function(arg)
         paintSize()
     end)
     safe(function()
-        local overhead = addSection(list, "Overhead Tag", "Discord channel on top, your nickname below", 2, 62)
-        NewToggle(overhead, GetBool("overhead", true), function(val)
+        local overhead, overheadHeader = addSection(list, "Overhead Tag", "Discord channel on top, your nickname below", 2, 62)
+        NewToggle(overheadHeader, GetBool("overhead", true), function(val)
             SetBool("overhead", val)
             if typeof(reapplyTheme) == "function" then
                 pcall(reapplyTheme)
@@ -5909,8 +5919,8 @@ pages["Settings"] = function(arg)
         end)
     end)
     safe(function()
-        local autoLoad = addSection(list, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
-        NewToggle(autoLoad, GetBool("auto_load", false), function(val)
+        local autoLoad, autoLoadHeader = addSection(list, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
+        NewToggle(autoLoadHeader, GetBool("auto_load", false), function(val)
             SetBool("auto_load", val)
             pcall(function()
                 autoLoadQueue(val)
@@ -6996,69 +7006,62 @@ end
 local function layoutSections(root)
     pcall(function()
         for _, card in ipairs(root:GetDescendants()) do
-            if card:IsA("Frame") then
-                local header = card:FindFirstChild("Header")
-                local box = card:FindFirstChild("Rows")
-                if header and box then
-                    local rows = 0
-                    for _, child in ipairs(box:GetChildren()) do
-                        if child:IsA("GuiObject") and child.Visible then
-                            rows = rows + 1
-                        end
-                    end
-                    local rowsH = 0
-                    if rows > 0 then
-                        rowsH = rows * 46 + (rows - 1) * 8
-                    end
-                    box.Size = UDim2.new(1, -20, 0, rowsH)
-                    local cursor = 42 + rowsH
-                    for _, child in ipairs(card:GetChildren()) do
-                        if child ~= header and child ~= box and child:IsA("GuiObject") and child.Visible then
-                            cursor = cursor + 10
-                            child.Position = UDim2.fromOffset(14, cursor)
-                            local h = child.Size.Y.Offset
+            if card:IsA("Frame") and card:FindFirstChild("Header") then
+                local items = {
+                }
+                for _, child in ipairs(card:GetChildren()) do
+                    if child:IsA("GuiObject") and child.Name ~= "Header" and child.Visible ~= false then
+                        local row = HSN.rowOffset and HSN.rowOffset[child]
+                        local h = 16
+                        if row then
+                            h = 46
+                        else
+                            h = child.Size.Y.Offset
                             if h <= 0 then
                                 h = 16
                             end
-                            cursor = cursor + h
                         end
+                        items[#items + 1] = {
+                            Frame = child,
+                            Y = row or child.Position.Y.Offset,
+                            H = h,
+                            Row = row ~= nil,
+                            I = #items + 1,
+                        }
                     end
-                    card.Size = UDim2.new(1, -8, 0, cursor + 12)
                 end
+                table.sort(items, function(a, b)
+                    if a.Y == b.Y then
+                        return a.I < b.I
+                    end
+                    return a.Y < b.Y
+                end)
+                local cursor = 42
+                local index = 1
+                while index <= #items do
+                    local baseY = items[index].Y
+                    local groupH = 0
+                    local last = index
+                    while last <= #items and math.abs(items[last].Y - baseY) <= 6 do
+                        local item = items[last]
+                        if item.Row then
+                            item.Frame.Position = UDim2.fromOffset(12, cursor)
+                        else
+                            local x = item.Frame.Position.X
+                            item.Frame.Position = UDim2.new(x.Scale, x.Offset, 0, cursor)
+                        end
+                        if item.H > groupH then
+                            groupH = item.H
+                        end
+                        last = last + 1
+                    end
+                    cursor = cursor + groupH + 8
+                    index = last
+                end
+                card.Size = UDim2.new(1, -8, 0, cursor + 4)
             end
         end
     end)
-end
-HSN.applySearch = function(query)
-    local page = HSN.home[pageName]
-    if not page then
-        return
-    end
-    local q = string.lower(tostring(query or ""))
-    for frame, title in pairs(HSN.rowTitle or {}) do
-        if frame.Parent and frame:IsDescendantOf(page) then
-            local match = q == "" or string.find(title, q, 1, true) ~= nil
-            frame.Visible = match
-        end
-    end
-    layoutSections(page)
-    for _, node in ipairs(page:GetDescendants()) do
-        if node.ClassName == "ScrollingFrame" then
-            local total, counted = 0, 0
-            for _, child in ipairs(node:GetChildren()) do
-                if child:IsA("GuiObject") and child.Visible and child.Size.Y.Offset > 0 then
-                    total = total + child.Size.Y.Offset
-                    counted = counted + 1
-                end
-            end
-            if counted > 0 then
-                pcall(function()
-                    node.CanvasSize = UDim2.fromOffset(0, total + 8 * (counted - 1))
-                    node.CanvasPosition = Vector2.new(0, 0)
-                end)
-            end
-        end
-    end
 end
 PAGE_ERRORS = {
 }
