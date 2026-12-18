@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.31",
+    Version = "2.14.32",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.32",
+            Text = "Anti Cutscene rebuilt and on by default. Every frame it pulls the camera back to your character, unfreezes you and re-enables controls. Five times a second it clicks Skip / Continue / Tap to on any button in the game, hides full-screen black bars and letterboxing, and deletes cutscene overlays by name.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.31",
@@ -5159,6 +5164,11 @@ end
         "camera cut",
         "introscene",
         "intro cut",
+        "letterbox",
+        "black bar",
+        "blackbar",
+        "vignette",
+        "curtain",
     }
     local function r10KillIn(root)
         if not root then
@@ -5218,71 +5228,157 @@ end
         end
         return false
     end
-    local function r10SkipPass()
+    local r10SkipWords = {
+        "skip",
+        "continue",
+        "tap to",
+        "click to",
+        "press to",
+    }
+    local r10HideWords = {
+        "letterbox",
+        "black bar",
+        "bar top",
+        "bar bottom",
+        "cinematic",
+        "cutscene",
+        "vignette",
+        "curtain",
+        "overlay",
+        "fade",
+    }
+    local r10Fired = setmetatable({
+    }, {
+        __mode = "k",
+    })
+    local r10NextSweep = 0
+    local r10LastControls = 0
+    local function r10Has(obj, list)
+        local nm = string.lower(tostring(obj.Name or ""))
+        for _, word in ipairs(list) do
+            if string.find(nm, word, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local function r10PlayerGui()
         local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not pg then
+            pg = LocalPlayer:FindFirstChild("PlayerGui")
+        end
+        return pg
+    end
+    local function r10Sweep()
+        local pg = r10PlayerGui()
         if not pg then
             return
         end
-        local guis = {
-        }
+        local vx, vy = 1280, 720
         pcall(function()
-            for _, gui in ipairs(pg:GetChildren()) do
-                if gui:IsA("ScreenGui") and not r10Safe(gui) then
-                    guis[#guis + 1] = gui
-                end
+            local cam = Workspace.CurrentCamera
+            if cam and cam.ViewportSize.X > 0 then
+                vx = cam.ViewportSize.X
+                vy = cam.ViewportSize.Y
             end
         end)
-        for _, gui in ipairs(guis) do
-            local cutLike = r10CutName(gui)
-            local items = {
-            }
-            pcall(function()
-                for _, obj in ipairs(gui:GetDescendants()) do
-                    if obj:IsA("GuiObject") then
-                        items[#items + 1] = obj
+        local now = os.clock()
+        for _, gui in ipairs(pg:GetChildren()) do
+            if gui:IsA("ScreenGui") and not r10Safe(gui) then
+                local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
+                local objects = {
+                }
+                pcall(function()
+                    local all = gui:GetDescendants()
+                    for index = 1, math.min(#all, 500) do
+                        objects[index] = all[index]
                     end
-                end
-            end)
-            for _, obj in ipairs(items) do
-                if obj:IsA("TextButton") then
-                    local text = tostring(obj.Text or ""):lower()
-                    local nm = tostring(obj.Name or ""):lower()
-                    local skipish = text:find("skip", 1, true) or nm:find("skip", 1, true) or text:find("continue", 1, true) or text:find("tap to", 1, true)
-                    if skipish and (cutLike or nm:find("skip", 1, true)) and typeof(firesignal) == "function" then
+                end)
+                for _, obj in ipairs(objects) do
+                    if obj:IsA("TextButton") then
+                        local label = string.lower(tostring(obj.Text or "")) .. "|" .. string.lower(tostring(obj.Name or ""))
+                        local hit = false
+                        for _, word in ipairs(r10SkipWords) do
+                            if string.find(label, word, 1, true) then
+                                hit = true
+                                break
+                            end
+                        end
+                        if hit and now - (r10Fired[obj] or 0) > 0.5 then
+                            r10Fired[obj] = now
+                            pcall(function()
+                                if typeof(firesignal) == "function" then
+                                    firesignal(obj.MouseButton1Down)
+                                    firesignal(obj.MouseButton1Up)
+                                    firesignal(obj.MouseButton1Click)
+                                elseif typeof(getconnections) == "function" then
+                                    for _, conn in ipairs(getconnections(obj.MouseButton1Click)) do
+                                        pcall(function()
+                                            conn.Fire()
+                                        end)
+                                    end
+                                end
+                            end)
+                        end
+                    elseif obj:IsA("GuiObject") and (cutName or r10Has(obj, r10HideWords)) then
                         pcall(function()
-                            firesignal(obj.MouseButton1Click)
+                            local ax = obj.AbsoluteSize.X
+                            local ay = obj.AbsoluteSize.Y
+                            if (ax >= vx * 0.7 or ay >= vy * 0.7) and obj.Visible ~= false then
+                                obj.Visible = false
+                            end
                         end)
                     end
-                elseif obj:IsA("Frame") and cutLike then
+                end
+                if cutName then
                     pcall(function()
-                        if obj.AbsoluteSize.X >= 900 and obj.AbsoluteSize.Y >= 500 then
-                            obj.Visible = false
-                        end
+                        gui.Enabled = false
                     end)
                 end
             end
         end
     end
-    local r10CamGen = 0
-    local r10CamConn = nil
-    local function r10KillCutGuis()
-        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-        if not pg then
-            return
+    local function r10Restore()
+        local cam = Workspace.CurrentCamera
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if cam then
+            local ctype = cam.CameraType
+            if ctype == Enum.CameraType.Scriptable or ctype == Enum.CameraType.Fixed then
+                cam.CameraType = Enum.CameraType.Custom
+            end
+            if hum and cam.CameraSubject ~= hum then
+                cam.CameraSubject = hum
+            end
         end
-        for _, gui in ipairs(pg:GetChildren()) do
-            if gui:IsA("ScreenGui") and not r10Safe(gui) and r10CutName(gui) then
-                pcall(function()
-                    gui.Enabled = false
-                end)
-                pcall(function()
-                    gui:Destroy()
-                end)
+        if char and hum then
+            if hum.WalkSpeed <= 0.1 then
+                hum.WalkSpeed = 16
+            end
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root and root.Anchored then
+                root.Anchored = false
             end
         end
     end
+    local function r10Controls()
+        local now = os.clock()
+        if now - r10LastControls < 1 then
+            return
+        end
+        r10LastControls = now
+        pcall(function()
+            local pm = LocalPlayer.PlayerScripts:FindFirstChild("PlayerModule")
+            if pm then
+                local controls = require(pm):GetControls()
+                if controls and not controls:GetActive() then
+                    controls:Enable()
+                end
+            end
+        end)
+    end
+    local r10CamConn = nil
     local function r10CamGuard(on)
-        r10CamGen = r10CamGen + 1
         if not on then
             if r10CamConn then
                 pcall(function()
@@ -5295,77 +5391,45 @@ end
         if r10CamConn then
             return
         end
-        local frames = 0
-        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function()
-            frames = frames + 1
+        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function(dt)
             pcall(function()
-                local cam = Workspace.CurrentCamera
-                if not cam then
-                    return
-                end
-                local char = LocalPlayer.Character
-                local hum = char and char:FindFirstChildOfClass("Humanoid")
                 if not GetBool("free_cam", false) then
-                    if cam.CameraType == Enum.CameraType.Scriptable then
-                        cam.CameraType = Enum.CameraType.Custom
-                    end
-                    if hum and cam.CameraSubject ~= hum then
-                        cam.CameraSubject = hum
-                    end
+                    r10Restore()
                 end
+                r10Controls()
             end)
-            if frames % 15 == 0 then
-                pcall(r10SkipPass)
+            r10NextSweep = r10NextSweep - (dt or 0.016)
+            if r10NextSweep <= 0 then
+                r10NextSweep = 0.2
+                pcall(r10Sweep)
                 pcall(r10KillCutGuis)
-                pcall(function()
-                    local cam = Workspace.CurrentCamera
-                    local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-                    local cut = cam and cam.CameraType == Enum.CameraType.Scriptable
-                    if not cut and pg then
-                        for _, gui in ipairs(pg:GetChildren()) do
-                            if gui:IsA("ScreenGui") and gui.Enabled ~= false and not r10Safe(gui) and r10CutName(gui) then
-                                cut = true
-                                break
-                            end
-                        end
-                    end
-                    if cut then
-                        local char = LocalPlayer.Character
-                        local root = char and char:FindFirstChild("HumanoidRootPart")
-                        local hum = char and char:FindFirstChildOfClass("Humanoid")
-                        if root and root.Anchored then
-                            root.Anchored = false
-                        end
-                        if hum and hum.Health > 0 and hum.WalkSpeed < 12 then
-                            hum.WalkSpeed = 16
-                        end
-                    end
-                end)
             end
         end))
     end
     local function r10AntiCut(on)
+        HSN.antiCutRunning = on and true or false
         if on then
             r10CamGuard(true)
-            if #r10CutConns > 0 then
-                return 
+            if #r10CutConns == 0 then
+                local pg = waitForChild()
+                r10KillIn(pg)
+                r10Watch(pg)
+                pcall(function()
+                    r10KillIn(CoreGui)
+                    r10Watch(CoreGui)
+                end)
+                pcall(function()
+                    local rf = game:GetService("ReplicatedFirst")
+                    r10KillIn(rf)
+                    r10Watch(rf)
+                end)
+                pcall(function()
+                    r10KillIn(Workspace)
+                    r10Watch(Workspace)
+                end)
             end
-            local pg = waitForChild()
-            r10KillIn(pg)
-            r10Watch(pg)
-            pcall(function()
-                r10KillIn(CoreGui)
-                r10Watch(CoreGui)
-            end)
-            pcall(function()
-                local rf = game:GetService("ReplicatedFirst")
-                r10KillIn(rf)
-                r10Watch(rf)
-            end)
-            pcall(function()
-                r10KillIn(Workspace)
-                r10Watch(Workspace)
-            end)
+            pcall(r10Restore)
+            pcall(r10Sweep)
             logLine("Anti Cutscene: ON", Color3.fromRGB(100, 255, 150))
         else
             r10CamGuard(false)
@@ -6823,11 +6887,20 @@ do
             TextColor3 = Palette.Dim,
             Parent = freeCamCard,
         })
-        local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Removes cutscenes and keeps your camera free", 4, 62)
-        NewToggle(cutsceneHeader, GetBool("anti_cutscene", false), function(acs)
+        local acs, cutsceneHeader = addSection(scroll, "Anti Cutscene", "Skips cutscenes, kills black bars, keeps your camera free", 4, 62)
+        local cutSceneOn = GetBool("anti_cutscene", true)
+        NewToggle(cutsceneHeader, cutSceneOn, function(acs)
             pages["r10_anti"](acs)
             SetBool("anti_cutscene", acs)
         end)
+        if cutSceneOn then
+            task.spawn(function()
+                task.wait(0.4)
+                pcall(function()
+                    pages["r10_anti"](true)
+                end)
+            end)
+        end
     end
     -- saved settings are applied once on boot (not only when Misc is opened)
     task.spawn(function()
@@ -6864,7 +6937,7 @@ do
             end
         end)
         pcall(function()
-            if GetBool("anti_cutscene", false) then
+            if GetBool("anti_cutscene", true) then
                 pages["r10_anti"](true)
             end
         end)
