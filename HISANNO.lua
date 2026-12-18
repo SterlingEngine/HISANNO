@@ -60,7 +60,7 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.32",
+    Version = "2.14.33",
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -97,6 +97,11 @@ local Config = {
         ["Settings"] = "icon_gear.png",
     },
     News = {
+        {
+            Date = "Dec 17, 2026",
+            Title = "Version 2.14.33",
+            Text = "Bigger brand block and place name, bigger MAIN / TOOLS captions, rounder window. The time pill has a clock icon, the player pill glows green and pulses, EN got a globe and opens a language list (English, Indonesian, Chinese, Russian, Kazakh, Vietnamese - names only, translation comes later). Bigger Search text, bigger Features rows, Discord in the footer and a Discord button on Home that copies it. Fixed: scrolling a page no longer flips random switches.",
+        },
         {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.32",
@@ -3106,7 +3111,7 @@ local frame = New("Frame", {
     Visible = false,
     Parent = absoluteSize,
 })
-AddCorner(16, frame)
+AddCorner(22, frame)
 local frameStroke = AddStroke(Palette.Accent, 1, 0.72, frame)
 if frameStroke then
     frameStroke.Thickness = 1
@@ -3144,7 +3149,7 @@ if menuBgImage then
         Name = "MenuShade",
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-        BackgroundTransparency = 0.8,
+        BackgroundTransparency = 0.72,
         BorderSizePixel = 0,
         Parent = frame,
     })
@@ -3162,17 +3167,17 @@ local arg = New("Frame", {
     Parent = frame,
 })
 AddGradient(arg)
-AddCorner(14, arg)
+AddCorner(17, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
-    Position = UDim2.fromOffset(12, 12),
-    Size = UDim2.fromOffset(44, 44),
+    Position = UDim2.fromOffset(12, 10),
+    Size = UDim2.fromOffset(56, 56),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     Parent = arg,
 })
-AddCorner(12, visible)
+AddCorner(15, visible)
 AddStroke(Palette.Edge, 1, 0.5, visible)
 if bannerWinter.Logo then
     NewImage(bannerWinter.Logo, {
@@ -3185,17 +3190,17 @@ else
     NewLabel("H", {
         Size = UDim2.fromScale(1, 1),
         Font = Fonts.Black,
-        TextSize = FontSizes.H1,
+        TextSize = FontSizes.Mega,
         TextXAlignment = Enum.TextXAlignment.Center,
         Parent = visible,
     })
 end
 local brand = NewLabel("HISANNO", {
     Name = "Brand",
-    Position = UDim2.fromOffset(66, 16),
-    Size = UDim2.new(1, -78, 0, 20),
+    Position = UDim2.fromOffset(78, 13),
+    Size = UDim2.new(1, -90, 0, 26),
     Font = Fonts.Bold,
-    TextSize = FontSizes.H3 + 2,
+    TextSize = FontSizes.H3 + 8,
     TextColor3 = Palette.Text,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3203,10 +3208,10 @@ local brand = NewLabel("HISANNO", {
 })
 local label = NewLabel(string.upper(fn()), {
     Name = "PlaceName",
-    Position = UDim2.fromOffset(66, 36),
-    Size = UDim2.new(1, -78, 0, 16),
+    Position = UDim2.fromOffset(78, 41),
+    Size = UDim2.new(1, -90, 0, 18),
     Font = Fonts.Medium,
-    TextSize = FontSizes.Caption,
+    TextSize = FontSizes.Body,
     TextColor3 = Palette.Muted,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3263,9 +3268,9 @@ local function navCaption(caption, order)
     NewLabel(string.upper(caption), {
         Name = "Caption",
         Position = UDim2.new(0, 16, 0, 0),
-        Size = UDim2.new(1, -20, 0, 14),
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Badge,
+        Size = UDim2.new(1, -20, 0, 17),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Caption,
         TextColor3 = Palette.Dim,
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = order,
@@ -3463,20 +3468,30 @@ NewLabel(LocalPlayer and (LocalPlayer.DisplayName or LocalPlayer.Name) or "Playe
     TextTruncate = Enum.TextTruncate.AtEnd,
     Parent = card,
 })
-local tag = NewLabel("v" .. Config.Version, {
-    Name = "Tag",
+local tag = NewLabel(Config.Discord, {
+    Name = "Discord",
     Position = UDim2.fromOffset(54, 27),
-    Size = UDim2.fromOffset(62, 16),
-    Font = Fonts.Bold,
+    Size = UDim2.new(1, -62, 0, 16),
+    Font = Fonts.Medium,
     TextSize = FontSizes.Badge,
-    TextColor3 = Color3.fromRGB(24, 20, 8),
-    BackgroundColor3 = Color3.fromRGB(240, 200, 90),
-    BackgroundTransparency = 0.05,
-    TextXAlignment = Enum.TextXAlignment.Center,
+    TextColor3 = Palette.Accent2,
+    BackgroundTransparency = 1,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
     BorderSizePixel = 0,
     Parent = card,
 })
-AddCorner(6, tag)
+local footDiscIcon = resolveImage("icon_discord.png", nil)
+if footDiscIcon then
+    NewImage(footDiscIcon, {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(1, -26, 0, 30),
+        Size = UDim2.fromOffset(12, 12),
+        ImageColor3 = Palette.Accent,
+        Parent = card,
+    })
+end
 local mouseEnter = New("Frame", {
     Name = "TopBar",
     BackgroundColor3 = Palette.Panel,
@@ -3484,7 +3499,7 @@ local mouseEnter = New("Frame", {
     Parent = frame,
 })
 AddGradient(mouseEnter)
-AddCorner(14, mouseEnter)
+AddCorner(16, mouseEnter)
 AddStroke(Palette.Edge, 1, 0.5, mouseEnter)
 local text = NewLabel("Home", {
     Name = "Title",
@@ -3509,7 +3524,7 @@ local topPills = New("Frame", {
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.new(0, 12, 0.5, -14),
-    Size = UDim2.fromOffset(180, 28),
+    Size = UDim2.fromOffset(244, 28),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
@@ -3520,7 +3535,7 @@ New("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder,
     Parent = topPills,
 })
-local function addPill(text, width, accent, order)
+local function addPill(text, width, accent, order, iconName)
     local box = New("Frame", {
         Name = "Pill_" .. text,
         Size = UDim2.fromOffset(width, 28),
@@ -3530,17 +3545,32 @@ local function addPill(text, width, accent, order)
         LayoutOrder = order,
         Parent = topPills,
     })
-    AddCorner(9, box)
-    AddStroke(Palette.Edge, 1, accent and 1 or 0.55, box)
+    AddCorner(10, box)
+    local stroke = AddStroke(Palette.Edge, 1, accent and 1 or 0.55, box)
+    local iconImg = nil
+    if iconName then
+        local src = resolveImage(iconName, nil)
+        if src then
+            iconImg = NewImage(src, {
+                BackgroundTransparency = 1,
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, 9, 0.5, 0),
+                Size = UDim2.fromOffset(13, 13),
+                ImageColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
+                Parent = box,
+            })
+        end
+    end
     local lbl = NewLabel(text, {
-        Size = UDim2.fromScale(1, 1),
+        Position = iconImg and UDim2.new(0, 23, 0, 0) or UDim2.fromOffset(0, 0),
+        Size = iconImg and UDim2.new(1, -27, 1, 0) or UDim2.fromScale(1, 1),
         Font = Fonts.Medium,
         TextSize = FontSizes.Caption,
         TextColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
         TextXAlignment = Enum.TextXAlignment.Center,
         Parent = box,
     })
-    return lbl
+    return lbl, box, stroke, iconImg
 end
 local topRight = New("Frame", {
     Name = "TopRight",
@@ -3563,7 +3593,7 @@ HSN.searchBox = New("TextBox", {
     Text = "",
     PlaceholderText = "Search",
     Font = Fonts.Medium,
-    TextSize = FontSizes.Caption,
+    TextSize = FontSizes.Body,
     TextColor3 = Palette.Text,
     PlaceholderColor3 = Palette.Dim,
     BackgroundColor3 = Palette.Panel2,
@@ -3580,8 +3610,8 @@ local searchIcon = resolveImage("icon_search.png", nil)
 if searchIcon then
     NewImage(searchIcon, {
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(9, 8),
-        Size = UDim2.fromOffset(12, 12),
+        Position = UDim2.fromOffset(10, 7),
+        Size = UDim2.fromOffset(14, 14),
         ImageColor3 = Palette.Dim,
         Parent = HSN.searchBox,
     })
@@ -3592,9 +3622,135 @@ track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
         pcall(HSN.applySearch, HSN.searchQuery)
     end
 end))
-local clockPill = addPill("0:00", 66, false, 1)
-local onlinePill = addPill("0 on", 56, false, 2)
-local langLbl = addPill("EN", 42, true, 3)
+local clockPill = addPill("0:00", 84, false, 1, "icon_clock.png")
+local onlinePill, onlineBox, onlineStroke = addPill("0 on", 74, false, 2)
+local langLbl, langBox, langStroke, langIcon = addPill("EN", 66, true, 3, "icon_globe.png")
+local onlineDot = New("Frame", {
+    Name = "Dot",
+    AnchorPoint = Vector2.new(0, 0.5),
+    Position = UDim2.new(0, 11, 0.5, 0),
+    Size = UDim2.fromOffset(8, 8),
+    BackgroundColor3 = Palette.Green,
+    BorderSizePixel = 0,
+    Parent = onlineBox,
+})
+AddCorner(999, onlineDot)
+onlinePill.Position = UDim2.new(0, 8, 0, 0)
+onlinePill.Size = UDim2.new(1, -12, 1, 0)
+onlinePill.TextColor3 = Palette.Green
+onlineStroke.Color = Palette.Green
+track(HSN.RunService.Heartbeat:Connect(function()
+    local pulse = (math.sin(os.clock() * 3.2) + 1) * 0.5
+    pcall(function()
+        onlineDot.BackgroundTransparency = 0.05 + pulse * 0.55
+        onlineDot.Size = UDim2.fromOffset(7 + pulse * 3, 7 + pulse * 3)
+    end)
+    pcall(function()
+        onlineStroke.Transparency = 0.55 + pulse * 0.35
+        onlineStroke.Color = Palette.Green
+    end)
+end))
+local langs = {
+    {
+        code = "EN",
+        name = "English",
+    },
+    {
+        code = "ID",
+        name = "Indonesian",
+    },
+    {
+        code = "ZH",
+        name = "Chinese",
+    },
+    {
+        code = "RU",
+        name = "Russian",
+    },
+    {
+        code = "KZ",
+        name = "Kazakh",
+    },
+    {
+        code = "VN",
+        name = "Vietnamese",
+    },
+}
+local langPicked = SettingsStore.lang or "EN"
+local langRows = {
+}
+HSN.langMenu = New("Frame", {
+    Name = "LangMenu",
+    Size = UDim2.fromOffset(178, #langs * 28 + 10),
+    BackgroundColor3 = Palette.Panel2,
+    BackgroundTransparency = 0.02,
+    BorderSizePixel = 0,
+    Visible = false,
+    Parent = frame,
+})
+AddCorner(12, HSN.langMenu)
+AddStroke(Palette.Edge, 1, 0.3, HSN.langMenu)
+for index, item in ipairs(langs) do
+    local row = New("TextButton", {
+        Name = "Lang_" .. item.code,
+        Text = "",
+        AutoButtonColor = false,
+        BackgroundColor3 = Palette.Panel3,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(5, 5 + (index - 1) * 28),
+        Size = UDim2.new(1, -10, 0, 26),
+        Parent = HSN.langMenu,
+    })
+    AddCorner(8, row)
+    local text = NewLabel(item.code .. "   " .. item.name, {
+        Position = UDim2.fromOffset(10, 0),
+        Size = UDim2.new(1, -14, 1, 0),
+        TextSize = FontSizes.Small,
+        TextColor3 = Palette.Muted,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = row,
+    })
+    langRows[index] = {
+        Button = row,
+        Text = text,
+        Code = item.code,
+    }
+    track(row.MouseButton1Click:Connect(function()
+        langPicked = item.code
+        SetSetting("lang", item.code)
+        langLbl.Text = item.code
+        for _, other in ipairs(langRows) do
+            other.Text.TextColor3 = other.Code == langPicked and Palette.Accent2 or Palette.Muted
+            other.Button.BackgroundTransparency = other.Code == langPicked and 0.65 or 1
+        end
+        HSN.langMenu.Visible = false
+        toast("Language: " .. item.name .. " (translations coming soon)")
+    end))
+end
+for _, item in ipairs(langRows) do
+    item.Text.TextColor3 = item.Code == langPicked and Palette.Accent2 or Palette.Muted
+    item.Button.BackgroundTransparency = item.Code == langPicked and 0.65 or 1
+end
+langLbl.Text = langPicked
+track(langBox.InputBegan:Connect(function(input)
+    local kind = input.UserInputType
+    if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+        return
+    end
+    if HSN.langMenu.Visible then
+        HSN.langMenu.Visible = false
+        return
+    end
+    pcall(function()
+        local scaleNow = uiScale or 1
+        local originX = (langBox.AbsolutePosition.X - frame.AbsolutePosition.X) / scaleNow
+        local originY = (langBox.AbsolutePosition.Y - frame.AbsolutePosition.Y) / scaleNow
+        HSN.langMenu.Position = UDim2.fromOffset(math.floor(originX - 52), math.floor(originY + 34))
+    end)
+    HSN.langMenu.Visible = true
+end))
+
 local fpsFrames, fpsMark = 0, os.clock()
 local clockStart, clockShown = os.clock(), -1
 track(HSN.RunService.Heartbeat:Connect(function()
@@ -3994,21 +4150,21 @@ for key, val in ipairs(Config.Features) do
     local flag = bannerWinter.Mark ~= nil
     if flag then
         parent = NewImage(bannerWinter.Mark, {
-            Size = UDim2.fromOffset(16, 16),
+            Size = UDim2.fromOffset(21, 21),
             Parent = hero.features,
         })
     else
         parent = New("Frame", {
-            Size = UDim2.fromOffset(8, 8),
+            Size = UDim2.fromOffset(12, 12),
             BackgroundColor3 = Palette.Accent,
             BorderSizePixel = 0,
             Parent = hero.features,
         })
-        AddCorner(4, parent)
+        AddCorner(6, parent)
     end
     local label = NewLabel(val, {
-        Size = UDim2.new(0.5, -50, 0, 20),
-        TextSize = FontSizes.Body,
+        Size = UDim2.new(0.5, -56, 0, 22),
+        TextSize = FontSizes.H3,
         Parent = hero.features,
     })
     hero.feats[key] = {
@@ -4017,6 +4173,57 @@ for key, val in ipairs(Config.Features) do
         Text = label,
     }
 end
+local heroDiscBtn = New("TextButton", {
+    Name = "HeroDiscord",
+    Text = "",
+    AutoButtonColor = false,
+    BackgroundColor3 = Palette.Panel2,
+    BackgroundTransparency = 0.1,
+    BorderSizePixel = 0,
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -12, 0, 12),
+    Size = UDim2.fromOffset(34, 34),
+    Parent = hero.hero,
+})
+AddCorner(11, heroDiscBtn)
+AddStroke(Palette.Accent, 1, 0.55, heroDiscBtn)
+local heroDiscIcon = resolveImage("icon_discord.png", nil)
+if heroDiscIcon then
+    NewImage(heroDiscIcon, {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(18, 18),
+        ImageColor3 = Palette.Accent2,
+        Parent = heroDiscBtn,
+    })
+else
+    NewLabel("D", {
+        Size = UDim2.fromScale(1, 1),
+        Font = Fonts.Black,
+        TextSize = FontSizes.H3,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = heroDiscBtn,
+    })
+end
+track(heroDiscBtn.MouseEnter:Connect(function()
+    PlayTween(heroDiscBtn, TweenFast, {
+        BackgroundColor3 = Palette.Panel3,
+    })
+end))
+track(heroDiscBtn.MouseLeave:Connect(function()
+    PlayTween(heroDiscBtn, TweenFast, {
+        BackgroundColor3 = Palette.Panel2,
+    })
+end))
+track(heroDiscBtn.MouseButton1Click:Connect(function()
+    pcall(function()
+        if typeof(setclipboard) == "function" then
+            setclipboard(Config.Discord)
+        end
+    end)
+    toast("Discord copied: " .. Config.Discord)
+end))
 local pages = {
 }
 local function addPage(arg)
@@ -4232,9 +4439,27 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
             BackgroundTransparency = 0.35,
         })
     end))
+    local pressedAt = nil
     track(frame.InputBegan:Connect(function(input)
         local kind = input.UserInputType
         if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+            return
+        end
+        pressedAt = input.Position
+    end))
+    track(frame.InputEnded:Connect(function(input)
+        local kind = input.UserInputType
+        if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
+            return
+        end
+        local startPos = pressedAt
+        pressedAt = nil
+        if not startPos or not input.Position then
+            return
+        end
+        local dx = input.Position.X - startPos.X
+        local dy = input.Position.Y - startPos.Y
+        if dx * dx + dy * dy > 100 then
             return
         end
         local switch = HSN.rowSwitch and HSN.rowSwitch[frame]
@@ -4242,7 +4467,7 @@ local function addRow(arg, fromOffset, text, newLabel, reserve)
             return
         end
         local btn = switch.Button
-        if btn and input.Position and input.Position.X >= btn.AbsolutePosition.X - 6 then
+        if btn and input.Position.X >= btn.AbsolutePosition.X - 6 then
             return
         end
         switch.Set(not switch.Get())
@@ -7542,8 +7767,8 @@ relayout = function()
         if HSN.searchBox then
             HSN.searchBox.Visible = true
         end
-        scroll.Position = UDim2.fromOffset(10, 72)
-        scroll.Size = UDim2.new(1, -18, 1, -72 - 74)
+        scroll.Position = UDim2.fromOffset(10, 84)
+        scroll.Size = UDim2.new(1, -18, 1, -84 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -7588,21 +7813,21 @@ relayout = function()
             end
         end
     end
-    local size = flag and 140 or 84
+    local size = flag and 170 or 110
     for key, val in ipairs(hero.feats) do
         local num, rowIdx = 0, key - 1
         if not flag then
             num = ((key - 1) % 2 == 0) and 0 or 0.5
             rowIdx = math.floor((key - 1) / 2)
         end
-        local position = 36 + rowIdx * 24
+        local position = 36 + rowIdx * 30
         if val.IsImage then
-            val.Mark.Position = UDim2.new(num, 14, 0, position + 2)
+            val.Mark.Position = UDim2.new(num, 14, 0, position + 1)
         else
             val.Mark.Position = UDim2.new(num, 18, 0, position + 6)
         end
-        val.Text.Position = UDim2.new(num, 38, 0, position)
-        val.Text.Size = flag and UDim2.new(1, -52, 0, 20) or UDim2.new(0.5, -50, 0, 20)
+        val.Text.Position = UDim2.new(num, 44, 0, position)
+        val.Text.Size = flag and UDim2.new(1, -60, 0, 22) or UDim2.new(0.5, -56, 0, 22)
     end
     hero.features.Size = UDim2.new(1, 0, 0, size)
     layoutChildren()
