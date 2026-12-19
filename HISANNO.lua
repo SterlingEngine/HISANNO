@@ -1774,24 +1774,6 @@ do
     end
     function sendChat(arg)
         local val = arg
-        if typeof(val) ~= "string" or val == "" then
-            return
-        end
-        local raw = string.lower(val)
-        for _, bad in ipairs({
-            "http",
-            "www",
-            "youtube",
-            "youtu",
-            "_yt",
-            "discord",
-            "twitch",
-        }) do
-            if string.find(raw, bad, 1, true) then
-                logLine("Skipped junk: \"" .. val .. "\"", Color3.fromRGB(255, 170, 90))
-                return
-            end
-        end
         val = string.upper(val)
         if seenCodes.seenCodes[val] then
             return 
@@ -1855,91 +1837,9 @@ do
             end)
         end)
     end
-    -- Junk filter: only accept things that actually look like a redeem code.
-    -- Keeps "13600_yt", channel handles, links and plain chat words out.
-    local junkCodeWords = {
-        ["yt"] = true,
-        ["youtube"] = true,
-        ["youtu"] = true,
-        ["ttv"] = true,
-        ["twitch"] = true,
-        ["tiktok"] = true,
-        ["discord"] = true,
-        ["instagram"] = true,
-        ["insta"] = true,
-        ["http"] = true,
-        ["https"] = true,
-        ["www"] = true,
-        ["subscribe"] = true,
-        ["follow"] = true,
-        ["shorts"] = true,
-        ["channel"] = true,
-        ["stream"] = true,
-        ["link"] = true,
-        ["bio"] = true,
-        ["thanks"] = true,
-        ["thank"] = true,
-        ["hello"] = true,
-        ["hi"] = true,
-        ["the"] = true,
-        ["and"] = true,
-        ["you"] = true,
-        ["your"] = true,
-        ["this"] = true,
-        ["that"] = true,
-        ["with"] = true,
-        ["for"] = true,
-        ["are"] = true,
-        ["was"] = true,
-        ["are"] = true,
-        ["new"] = true,
-        ["old"] = true,
-        ["code"] = true,
-        ["codes"] = true,
-        ["free"] = true,
-        ["activate"] = true,
-        ["redeem"] = true,
-    }
-    local function validCodeToken(word)
-        local str = tostring(word or "")
-        if #str < 3 or #str > 24 then
-            return false
-        end
-        if not string.match(str, "^[%w]+$") then
-            return false
-        end
-        if not string.match(str, "%a") then
-            return false
-        end
-        local low = string.lower(str)
-        if junkCodeWords[low] then
-            return false
-        end
-        for _, bad in ipairs({
-            "_yt",
-            "yt_",
-            "youtube",
-            "youtu",
-            "http",
-            "www",
-            "ttv",
-            "twitch",
-            "tiktok",
-            "discord",
-            "subscribe",
-            "instagram",
-        }) do
-            if string.find(low, bad, 1, true) then
-                return false
-            end
-        end
-        return true
-    end
-    HSN.validCodeToken = validCodeToken
-
     local function pushWords(arg, limit)
         for key in string.gmatch(arg, "%S+") do
-            if validCodeToken(key) then
+            if #key >= 1 and string.match(key, "^[%w_%-]+$") then
                 table.insert(seenCodes.pending, key)
                 logLine("Step: " .. key .. " (" .. #seenCodes.pending .. "/" .. limit .. ")", Color3.fromRGB(200, 220, 255))
                 findFirstChild(table.concat(seenCodes.pending, " "))
