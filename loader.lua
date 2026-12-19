@@ -2,7 +2,7 @@
 -- Единственная сборка: HISANNO.lua (readable, v2.14.32) из репозитория SterlingEngine/HISANNO.
 -- Особенности: пин по SHA + зеркала, таймаут на каждый источник, видимые тосты (консоль у многих пустая).
 
-local COMMIT = "3d0488029a8515d330336923174953c412237113"
+local COMMIT = "5e3185aa10cf2dff9af7176723dd48f03b8a103f"
 local BRANCH = "arena/d3cb358e-hisanno"
 
 local sources = {
