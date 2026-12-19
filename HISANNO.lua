@@ -1904,7 +1904,7 @@ do
             return 
         end
         local lowerText = string.lower(tostring(lower))
-        local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "global", 1, true)
+        local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "sim", 1, true) or string.find(lowerText, "global", 1, true)
         if not flag then
             return 
         end
@@ -2036,30 +2036,15 @@ do
             logMessage(text, defaultSrc)
             return 
         end
-        -- Only the game's own SYSTEM text can be a code announcement. Billboards,
-        -- ad signs and random labels are ignored even if they contain "code".
-        local sysSource = false
-        for _, word in ipairs({
-            "system",
-            "jumpscare",
-            "devfreez",
-            "ridle",
-        }) do
-            if string.find(find, word, 1, true) or string.find(billboardName, word, 1, true) then
-                sysSource = true
+        if MatchTrigger(str) then
+            local flag = false
+            local prefix = string.match(result, "([%w_]+):%s")
+            if prefix and HSN.Players:FindFirstChild(prefix) then
+                flag = true
             end
-        end
-        local sysPrefix = string.match(result, "^%s*[%[]*([%w_]+)[%]%s]*:")
-        if sysPrefix then
-            local lowPrefix = string.lower(sysPrefix)
-            if lowPrefix == "system" or lowPrefix == "jumpscare" or lowPrefix == "devfreez" or lowPrefix == "server" or lowPrefix == "admin" then
-                sysSource = true
-            else
-                sysSource = false
+            if not flag then
+                logMessage(text, "GLOBAL")
             end
-        end
-        if sysSource and MatchTrigger(str) then
-            logMessage(text, "SYSTEM")
             return
         end
     end
@@ -2144,16 +2129,11 @@ do
                             return 
                         end
                         local str = "SYSTEM"
-                        local fromPlayer = false
                         pcall(function()
                             if arg.TextSource and arg.TextSource.Name then
                                 str = tostring(arg.TextSource.Name)
-                                fromPlayer = true
                             end
                         end)
-                        if fromPlayer then
-                            return
-                        end
                         logMessage(flag, str)
                     end)
                 end)
