@@ -1837,37 +1837,9 @@ do
             end)
         end)
     end
-    -- A real redeem code is one shouty token: letters and digits, no spaces, no
-    -- underscores. Ordinary chat words (dina, thanks, hello) are never codes, so the
-    -- check is positive - the token has to look like a code, not just be "some word".
-    local function looksLikeCode(word)
-        local str = tostring(word or "")
-        str = string.gsub(str, "^[^%w]+", "")
-        str = string.gsub(str, "[^%w]+$", "")
-        if #str < 3 or #str > 20 then
-            return false
-        end
-        if not string.match(str, "^[%a%d]+$") then
-            return false
-        end
-        if not string.match(str, "%a") then
-            return false
-        end
-        if string.match(str, "%d") then
-            return true
-        end
-        if string.match(str, "%l") then
-            return false
-        end
-        return true
-    end
-    HSN.looksLikeCode = looksLikeCode
-
     local function pushWords(arg, limit)
         for key in string.gmatch(arg, "%S+") do
-            if looksLikeCode(key) then
-                key = string.gsub(key, "^[^%w]+", "")
-                key = string.gsub(key, "[^%w]+$", "")
+            if #key >= 1 and string.match(key, "^[%w_%-]+$") then
                 table.insert(seenCodes.pending, key)
                 logLine("Step: " .. key .. " (" .. #seenCodes.pending .. "/" .. limit .. ")", Color3.fromRGB(200, 220, 255))
                 findFirstChild(table.concat(seenCodes.pending, " "))
