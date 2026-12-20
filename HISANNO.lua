@@ -678,7 +678,7 @@ local function UpdateLayout()
 	local Viewport = Camera.ViewportSize
 	local Width = Viewport.X
 	local Height = Viewport.Y
-	CompactLayout = Width < 1080 or Height < 660
+	CompactLayout = Width < 640 or Width < Height * 1.45
 
 	local DesktopFit = math.min((Width * 0.885) / 1480, (Height * 0.852) / 802, 1.25)
 	DesktopScale.Scale = math.max(0.2, DesktopFit)
