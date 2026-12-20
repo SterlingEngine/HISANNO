@@ -1,5 +1,4 @@
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
@@ -10,14 +9,73 @@ local Camera = workspace.CurrentCamera
 local Config = {
 	Name = "HISANNO",
 	PlaceFallback = "SAB RNG",
-	Discord = "discord.gg/qDYTj6ykD",
 	DiscordUrl = "https://discord.gg/qDYTj6ykD",
 	AssetBaseUrl = "https://raw.githubusercontent.com/SterlingEngine/HISANNO/main/assets/",
-	BannerImage = "",
-	ServerImage = "",
-	LogoImage = "",
-	DiscordImage = "",
+	CacheFolder = "HISANNO",
 }
+
+local Palette = {
+	Background = Color3.fromRGB(10, 10, 13),
+	Card = Color3.fromRGB(17, 17, 21),
+	Inner = Color3.fromRGB(22, 22, 27),
+	Stroke = Color3.fromRGB(48, 48, 56),
+	Text = Color3.fromRGB(245, 245, 248),
+	Muted = Color3.fromRGB(157, 157, 167),
+	Selected = Color3.fromRGB(38, 38, 45),
+}
+
+local function Create(ClassName, Properties, Parent)
+	local Object = Instance.new(ClassName)
+	for Key, Value in pairs(Properties) do
+		Object[Key] = Value
+	end
+	Object.Parent = Parent
+	return Object
+end
+
+local function Corner(Parent, Radius)
+	return Create("UICorner", { CornerRadius = UDim.new(0, Radius) }, Parent)
+end
+
+local function Outline(Parent, Transparency)
+	return Create("UIStroke", {
+		Color = Palette.Stroke,
+		Thickness = 1,
+		Transparency = Transparency or 0.25,
+	}, Parent)
+end
+
+local function Text(Parent, Value, Properties)
+	local Defaults = {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Font = Enum.Font.Gotham,
+		Text = Value,
+		TextColor3 = Palette.Text,
+		TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+	}
+	for Key, Value2 in pairs(Properties or {}) do
+		Defaults[Key] = Value2
+	end
+	return Create("TextLabel", Defaults, Parent)
+end
+
+local function Button(Parent, Properties)
+	local Defaults = {
+		BackgroundColor3 = Palette.Card,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Font = Enum.Font.Gotham,
+		Text = "",
+		TextColor3 = Palette.Text,
+	}
+	for Key, Value in pairs(Properties or {}) do
+		Defaults[Key] = Value
+	end
+	return Create("TextButton", Defaults, Parent)
+end
 
 local function Download(Url)
 	local HttpRequest = request or http_request
@@ -32,6 +90,8 @@ local function Download(Url)
 			if Status and Status >= 200 and Status < 300 and type(Body) == "string" and #Body > 0 then
 				return Body
 			end
+		elseif Success and type(Response) == "string" and #Response > 0 then
+			return Response
 		end
 	end
 	local Success, Body = pcall(function()
@@ -43,1162 +103,648 @@ local function Download(Url)
 	return nil
 end
 
-local function LoadAsset(FileName)
+local function LoadImage(FileName)
+	local Path = Config.CacheFolder .. "/assets/" .. FileName
+	if type(makefolder) == "function" then
+		pcall(makefolder, Config.CacheFolder)
+		pcall(makefolder, Config.CacheFolder .. "/assets")
+	end
+	local Body = Download(Config.AssetBaseUrl .. FileName)
+	if Body and type(writefile) == "function" then
+		pcall(writefile, Path, Body)
+	end
 	local Loader = getcustomasset or getsynasset
 	if type(Loader) ~= "function" then
 		return ""
 	end
-
-	local CachePath = "HISANNO/" .. FileName
-	if type(makefolder) == "function" then
-		pcall(makefolder, "HISANNO")
-		pcall(makefolder, "HISANNO/assets")
-	end
-
-	local Body = Download(Config.AssetBaseUrl .. FileName)
-	if Body and type(writefile) == "function" then
-		pcall(writefile, CachePath, Body)
-	end
-
-	for _, Path in ipairs({ CachePath, FileName }) do
-		local Success, Asset = pcall(Loader, Path)
-		if Success and type(Asset) == "string" and Asset ~= "" then
-			return Asset
+	for _, Candidate in ipairs({ Path, "assets/" .. FileName }) do
+		local Success, Image = pcall(Loader, Candidate)
+		if Success and type(Image) == "string" and Image ~= "" then
+			return Image
 		end
 	end
 	return ""
 end
 
-Config.BannerImage = LoadAsset("assets/banner.png")
-Config.ServerImage = LoadAsset("assets/server.png")
-Config.LogoImage = LoadAsset("assets/logo.png")
-Config.DiscordImage = LoadAsset("assets/discord.png")
-
-local Colors = {
-	Main = Color3.fromRGB(11, 11, 14),
-	Sidebar = Color3.fromRGB(8, 8, 10),
-	Card = Color3.fromRGB(17, 17, 21),
-	CardInner = Color3.fromRGB(22, 22, 27),
-	Button = Color3.fromRGB(20, 20, 25),
-	Selected = Color3.fromRGB(34, 34, 41),
-	Stroke = Color3.fromRGB(42, 42, 50),
-	StrokeSoft = Color3.fromRGB(32, 32, 38),
-	Text = Color3.fromRGB(245, 245, 248),
-	Gray = Color3.fromRGB(155, 155, 165),
-	Silver = Color3.fromRGB(200, 200, 210),
+local Images = {
+	Menu = LoadImage("menu.png"),
+	Pill = LoadImage("pill.png"),
+	Logo = LoadImage("logo.png"),
+	Brand = LoadImage("brand.png"),
+	Banner = LoadImage("banner.png"),
+	Server = LoadImage("server.png"),
+	Discord = LoadImage("discord.png"),
 }
+
+local ScreenGui = Create("ScreenGui", {
+	Name = "HISANNO",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 999,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, PlayerGui)
 
 local StartTime = tick()
 local PlaceName = Config.PlaceFallback
+local CurrentPage = "Home"
+local CurrentState = "open"
+local CompactLayout = false
+local MobileTabs = {}
+local MobileValues = {}
 
-local function Create(ClassName, Props, Parent)
-	local Obj = Instance.new(ClassName)
-	for Key, Value in pairs(Props) do
-		if Key ~= "Parent" then
-			Obj[Key] = Value
-		end
-	end
-	Obj.Parent = Parent
-	return Obj
-end
-
-local function Corner(Parent, Radius)
-	return Create("UICorner", { CornerRadius = UDim.new(0, Radius) }, Parent)
-end
-
-local function Stroke(Parent, Color, Thickness, Transparency)
-	return Create("UIStroke", {
-		Color = Color or Colors.Stroke,
-		Thickness = Thickness or 1,
-		Transparency = Transparency or 0.25,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, Parent)
-end
-
-local function Gradient(Parent, Color1, Color2, Rotation)
-	return Create("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color1),
-			ColorSequenceKeypoint.new(1, Color2),
-		}),
-		Rotation = Rotation or 90,
-	}, Parent)
-end
-
-local function Label(Parent, Props)
-	local Default = {
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Font = Enum.Font.Gotham,
-		TextColor3 = Colors.Text,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Center,
-	}
-	for Key, Value in pairs(Props) do
-		Default[Key] = Value
-	end
-	return Create("TextLabel", Default, Parent)
-end
-
-local function Button(Parent, Props)
-	local Default = {
-		BackgroundColor3 = Colors.Button,
-		BorderSizePixel = 0,
-		Font = Enum.Font.Gotham,
-		TextColor3 = Colors.Text,
-		AutoButtonColor = false,
-	}
-	for Key, Value in pairs(Props) do
-		Default[Key] = Value
-	end
-	return Create("TextButton", Default, Parent)
-end
-
-local function IconLabel(Parent, Text, Size, Pos, TextSize)
-	return Label(Parent, {
-		Text = Text,
-		Size = Size,
-		Position = Pos or UDim2.new(0, 0, 0, 0),
-		Font = Enum.Font.GothamBold,
-		TextSize = TextSize or 20,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextYAlignment = Enum.TextYAlignment.Center,
-	})
-end
-
-local function MakeDraggable(Frame, Handle)
-	Handle = Handle or Frame
-	local Dragging = false
-	local DragStart
-	local StartPos
-	Handle.InputBegan:Connect(function(Input)
-		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-			Dragging = true
-			DragStart = Input.Position
-			StartPos = Frame.Position
-			Input.Changed:Connect(function()
-				if Input.UserInputState == Enum.UserInputState.End then
-					Dragging = false
-				end
-			end)
-		end
-	end)
-	UserInputService.InputChanged:Connect(function(Input)
-		if Dragging and (Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch) then
-			local Delta = Input.Position - DragStart
-			Frame.Position = UDim2.new(StartPos.X.Scale, StartPos.X.Offset + Delta.X, StartPos.Y.Scale, StartPos.Y.Offset + Delta.Y)
-		end
-	end)
-end
-
-local function CopyDiscord()
-	if setclipboard then
-		pcall(function()
-			setclipboard(Config.DiscordUrl)
-		end)
+local function OpenDiscord()
+	if type(setclipboard) == "function" then
+		pcall(setclipboard, Config.DiscordUrl)
 	end
 	pcall(function()
 		GuiService:OpenBrowserWindow(Config.DiscordUrl)
 	end)
 end
 
-local ScreenGui = Create("ScreenGui", {
-	Name = Config.Name,
-	ResetOnSpawn = false,
-	IgnoreGuiInset = true,
-	DisplayOrder = 10,
-}, PlayerGui)
+local Desktop = Create("Frame", {
+	Name = "DesktopMenu",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 5, 0.5, 17),
+	Size = UDim2.new(0, 1480, 0, 802),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Visible = false,
+}, ScreenGui)
+local DesktopScale = Create("UIScale", { Scale = 1 }, Desktop)
+local DesktopImage = Create("ImageLabel", {
+	Name = "ReferenceMenu",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Image = Images.Menu,
+	ScaleType = Enum.ScaleType.Fit,
+	ZIndex = 1,
+}, Desktop)
 
-local Main = Create("CanvasGroup", {
-	Name = "Main",
+local function DesktopHit(Name, Position, Size)
+	return Button(Desktop, {
+		Name = Name,
+		Position = Position,
+		Size = Size,
+		BackgroundTransparency = 1,
+		TextTransparency = 1,
+		ZIndex = 20,
+	})
+end
+
+local PageOverlay = Create("Frame", {
+	Name = "PageOverlay",
+	Position = UDim2.new(0, 375, 0, 82),
+	Size = UDim2.new(1, -397, 1, -158),
+	BackgroundColor3 = Palette.Background,
+	BackgroundTransparency = 0.025,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 10,
+}, Desktop)
+Corner(PageOverlay, 18)
+Outline(PageOverlay, 0.25)
+local DesktopPageTitle = Text(PageOverlay, "", {
+	Position = UDim2.new(0, 34, 0, 26),
+	Size = UDim2.new(1, -68, 0, 34),
+	Font = Enum.Font.GothamBold,
+	TextSize = 22,
+	ZIndex = 11,
+})
+Text(PageOverlay, "HISANNO", {
+	Position = UDim2.new(0, 34, 0, 68),
+	Size = UDim2.new(1, -68, 0, 22),
+	TextColor3 = Palette.Muted,
+	TextSize = 13,
+	ZIndex = 11,
+})
+
+local DesktopTabs = {
+	{ "Home", 20, 220, 330, 60 },
+	{ "Admin Abuse", 20, 282, 330, 57 },
+	{ "Misc", 20, 340, 330, 58 },
+	{ "Windows", 20, 442, 330, 55 },
+	{ "Server", 20, 498, 330, 55 },
+	{ "Console", 20, 554, 330, 57 },
+	{ "Settings", 20, 626, 330, 61 },
+}
+
+for _, Item in ipairs(DesktopTabs) do
+	local Name = Item[1]
+	local Tab = DesktopHit("Tab_" .. Name, UDim2.new(0, Item[2], 0, Item[3]), UDim2.new(0, Item[4], 0, Item[5]))
+	Tab.Activated:Connect(function()
+		CurrentPage = Name
+		PageOverlay.Visible = Name ~= "Home"
+		DesktopPageTitle.Text = Name
+	end)
+end
+
+local DesktopSearchCover = Create("Frame", {
+	Name = "SearchFocusBackground",
+	Position = UDim2.new(0, 888, 0, 14),
+	Size = UDim2.new(0, 334, 0, 58),
+	BackgroundColor3 = Color3.fromRGB(18, 18, 22),
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 20,
+}, Desktop)
+Corner(DesktopSearchCover, 29)
+Outline(DesktopSearchCover, 0.25)
+Text(DesktopSearchCover, "⌕", {
+	Position = UDim2.new(0, 15, 0, 0),
+	Size = UDim2.new(0, 38, 1, 0),
+	Font = Enum.Font.Gotham,
+	TextSize = 24,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 21,
+})
+
+local DesktopSearch = Create("TextBox", {
+	Name = "SearchInput",
+	Position = UDim2.new(0, 888, 0, 14),
+	Size = UDim2.new(0, 334, 0, 58),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Font = Enum.Font.Gotham,
+	Text = "",
+	TextColor3 = Palette.Text,
+	TextSize = 16,
+	PlaceholderText = "",
+	ClearTextOnFocus = false,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 21,
+}, Desktop)
+Create("UIPadding", {
+	PaddingLeft = UDim.new(0, 68),
+	PaddingRight = UDim.new(0, 12),
+}, DesktopSearch)
+
+local DesktopMinimize = DesktopHit("Minimize", UDim2.new(0, 1317, 0, 14), UDim2.new(0, 58, 0, 58))
+local DesktopClose = DesktopHit("Close", UDim2.new(0, 1395, 0, 14), UDim2.new(0, 60, 0, 58))
+local DesktopBell = DesktopHit("Notifications", UDim2.new(0, 1238, 0, 14), UDim2.new(0, 58, 0, 58))
+local DesktopDiscordLeft = DesktopHit("DiscordSidebar", UDim2.new(0, 20, 0, 705), UDim2.new(0, 332, 0, 80))
+local DesktopDiscordJoin = DesktopHit("DiscordJoin", UDim2.new(0, 1004, 0, 641), UDim2.new(0, 444, 0, 73))
+
+local function BuildMobileInfo(Parent)
+	local Card = Create("Frame", {
+		Name = "InformationCard",
+		Size = UDim2.new(1, 0, 0, 216),
+		BackgroundColor3 = Palette.Card,
+		BorderSizePixel = 0,
+	}, Parent)
+	Corner(Card, 16)
+	Outline(Card, 0.3)
+	Text(Card, "Information", {
+		Position = UDim2.new(0, 16, 0, 8),
+		Size = UDim2.new(1, -32, 0, 30),
+		Font = Enum.Font.GothamBold,
+		TextSize = 17,
+	})
+	local Rows = {
+		{ "Game", function() return PlaceName end },
+		{ "Players", function() return tostring(#Players:GetPlayers()) .. " / " .. tostring(Players.MaxPlayers) end },
+		{ "Uptime", function()
+			local Elapsed = math.floor(tick() - StartTime)
+			return tostring(math.floor(Elapsed / 3600)) .. "h " .. tostring(math.floor((Elapsed % 3600) / 60)) .. "m"
+		end },
+		{ "Server", function() return game.JobId ~= "" and string.sub(game.JobId, 1, 8) .. "..." or "Unknown" end },
+	}
+	for Index, Row in ipairs(Rows) do
+		local Y = 43 + (Index - 1) * 40
+		Text(Card, Row[1], {
+			Position = UDim2.new(0, 16, 0, Y),
+			Size = UDim2.new(0.48, 0, 0, 34),
+			TextColor3 = Palette.Muted,
+			TextSize = 14,
+		})
+		local Value = Text(Card, Row[2](), {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -16, 0, Y),
+			Size = UDim2.new(0.48, 0, 0, 34),
+			Font = Enum.Font.GothamMedium,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+		MobileValues[Row[1]] = { Value = Value, Get = Row[2] }
+		if Index < #Rows then
+			Create("Frame", {
+				Position = UDim2.new(0, 16, 0, Y + 38),
+				Size = UDim2.new(1, -32, 0, 1),
+				BackgroundColor3 = Palette.Stroke,
+				BackgroundTransparency = 0.55,
+				BorderSizePixel = 0,
+			}, Card)
+		end
+	end
+	return Card
+end
+
+local Mobile = Create("Frame", {
+	Name = "MobileMenu",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 980, 0, 620),
-	BackgroundColor3 = Colors.Main,
+	Size = UDim2.new(0, 360, 0, 800),
+	BackgroundColor3 = Palette.Background,
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
+	Visible = false,
 }, ScreenGui)
-local MainScale = Create("UIScale", { Scale = 1 }, Main)
-Corner(Main, 22)
-Stroke(Main, Colors.Stroke, 1, 0.2)
+Corner(Mobile, 20)
+Outline(Mobile, 0.18)
 
-local Sidebar = Create("Frame", {
-	Name = "Sidebar",
-	Size = UDim2.new(0.27, 0, 1, 0),
-	BackgroundColor3 = Colors.Sidebar,
-	BorderSizePixel = 0,
-}, Main)
-
-local Content = Create("Frame", {
-	Name = "Content",
-	Position = UDim2.new(0.27, 0, 0, 0),
-	Size = UDim2.new(0.73, 0, 1, 0),
+local MobileBrand = Create("ImageLabel", {
+	Name = "Brand",
+	Position = UDim2.new(0, 10, 0, 4),
+	Size = UDim2.new(0, 146, 0, 61),
 	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, Main)
+	Image = Images.Brand,
+	ScaleType = Enum.ScaleType.Fit,
+}, Mobile)
 
-local LogoArea = Create("Frame", {
-	Name = "LogoArea",
-	Size = UDim2.new(1, 0, 0, 108),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, Sidebar)
-
-local LogoH = Label(LogoArea, {
-	Text = "H",
-	Position = UDim2.new(0, 22, 0, 10),
-	Size = UDim2.new(0, 72, 0, 72),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 64,
-	TextXAlignment = Enum.TextXAlignment.Center,
+local MobileMinimize = Button(Mobile, {
+	Name = "Minimize",
+	Position = UDim2.new(1, -94, 0, 12),
+	Size = UDim2.new(0, 38, 0, 38),
+	BackgroundColor3 = Palette.Card,
+	Text = "−",
+	TextSize = 23,
+	ZIndex = 5,
 })
-Gradient(LogoH, Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160), 45)
-local LogoPicture
-if Config.LogoImage ~= "" then
-	LogoH.Visible = false
-	LogoPicture = Create("ImageLabel", {
-		Name = "LogoImage",
-		Position = UDim2.new(0, 12, 0, 4),
-		Size = UDim2.new(0, 88, 0, 88),
-		BackgroundTransparency = 1,
-		Image = Config.LogoImage,
-		ScaleType = Enum.ScaleType.Fit,
-	}, LogoArea)
-end
+Corner(MobileMinimize, 11)
+Outline(MobileMinimize, 0.3)
 
-local LogoSparkle = Label(LogoArea, {
-	Text = "✦",
-	Position = UDim2.new(0, 78, 0, 6),
-	Size = UDim2.new(0, 24, 0, 24),
-	Font = Enum.Font.GothamBold,
-	TextSize = 18,
-	TextXAlignment = Enum.TextXAlignment.Center,
+local MobileClose = Button(Mobile, {
+	Name = "Close",
+	Position = UDim2.new(1, -48, 0, 12),
+	Size = UDim2.new(0, 38, 0, 38),
+	BackgroundColor3 = Palette.Card,
+	Text = "×",
+	TextSize = 23,
+	ZIndex = 5,
 })
+Corner(MobileClose, 11)
+Outline(MobileClose, 0.3)
 
-local NameLabel = Label(LogoArea, {
-	Text = Config.Name,
-	Position = UDim2.new(0, 108, 0, 22),
-	Size = UDim2.new(1, -116, 0, 30),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 22,
-})
-Gradient(NameLabel, Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 180), 90)
-
-local PlaceLabel = Label(LogoArea, {
-	Text = PlaceName,
-	Position = UDim2.new(0, 108, 0, 52),
-	Size = UDim2.new(1, -116, 0, 22),
-	Font = Enum.Font.Gotham,
-	TextSize = 13,
-	TextColor3 = Colors.Gray,
-})
-
-local NavList = Create("ScrollingFrame", {
-	Name = "NavList",
-	Position = UDim2.new(0, 0, 0, 112),
-	Size = UDim2.new(1, 0, 1, -212),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 0,
-	ScrollingDirection = Enum.ScrollingDirection.Y,
-	CanvasSize = UDim2.new(0, 0, 0, 0),
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, Sidebar)
-
-local NavLayout = Create("UIListLayout", {
-	Padding = UDim.new(0, 6),
-	SortOrder = Enum.SortOrder.LayoutOrder,
-}, NavList)
-
-local NavPadding = Create("UIPadding", {
-	PaddingLeft = UDim.new(0, 14),
-	PaddingRight = UDim.new(0, 14),
-	PaddingTop = UDim.new(0, 4),
-}, NavList)
-
-local NavButtons = {}
-local NavSections = {}
-
-local function SectionLabel(Parent, Text, Order)
-	local Holder = Create("Frame", {
-		Name = "Section_" .. Text,
-		Size = UDim2.new(1, 0, 0, 28),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		LayoutOrder = Order,
-	}, Parent)
-	NavSections[#NavSections + 1] = Holder
-	Label(Holder, {
-		Text = Text,
-		Size = UDim2.new(0, 60, 1, 0),
-		Font = Enum.Font.GothamBold,
-		TextSize = 12,
-		TextColor3 = Colors.Gray,
-	})
-	Create("Frame", {
-		Position = UDim2.new(0, 62, 0.5, -0.5),
-		Size = UDim2.new(1, -62, 0, 1),
-		BackgroundColor3 = Colors.StrokeSoft,
-		BorderSizePixel = 0,
-	}, Holder)
-	return Holder
-end
-
-local function NavButton(Parent, Icon, Text, Order)
-	local Btn = Button(Parent, {
-		Text = "",
-		Size = UDim2.new(1, 0, 0, 44),
-		BackgroundTransparency = 1,
-		LayoutOrder = Order,
-	})
-	Corner(Btn, 12)
-	local NavIcon = IconLabel(Btn, Icon, UDim2.new(0, 44, 1, 0), UDim2.new(0, 0, 0, 0), 20)
-	NavIcon.Name = "NavIcon"
-	local NavText = Label(Btn, {
-		Text = Text,
-		Position = UDim2.new(0, 46, 0, 0),
-		Size = UDim2.new(1, -50, 1, 0),
-		Font = Enum.Font.Gotham,
-		TextSize = 15,
-		TextColor3 = Colors.Gray,
-	})
-	NavText.Name = "NavText"
-	Btn:SetAttribute("NavText", Text)
-	NavButtons[Text] = Btn
-	return Btn
-end
-
-SectionLabel(NavList, "MAIN", 1)
-NavButton(NavList, "⌂", "Home", 2)
-NavButton(NavList, "⛨", "Admin Abuse", 3)
-NavButton(NavList, "⬡", "Misc", 4)
-SectionLabel(NavList, "TOOLS", 5)
-NavButton(NavList, "⊞", "Windows", 6)
-NavButton(NavList, "☰", "Server", 7)
-NavButton(NavList, ">_", "Console", 8)
-Create("Frame", {
-	Size = UDim2.new(1, 0, 0, 1),
-	BackgroundColor3 = Colors.StrokeSoft,
-	BorderSizePixel = 0,
-	LayoutOrder = 9,
-}, NavList)
-NavButton(NavList, "⚙", "Settings", 10)
-
-local DiscordCard = Button(Sidebar, {
-	Text = "",
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 14, 1, -14),
-	Size = UDim2.new(1, -28, 0, 62),
-	BackgroundColor3 = Colors.Card,
-})
-Corner(DiscordCard, 14)
-Stroke(DiscordCard, Colors.StrokeSoft, 1, 0.3)
-
-local DiscordIcon = IconLabel(DiscordCard, "◉", UDim2.new(0, 52, 1, 0), UDim2.new(0, 0, 0, 0), 26)
-local DiscordLogo
-if Config.DiscordImage ~= "" then
-	DiscordIcon.Visible = false
-	DiscordLogo = Create("ImageLabel", {
-		Position = UDim2.new(0, 12, 0.5, -14),
-		Size = UDim2.new(0, 28, 0, 28),
-		BackgroundTransparency = 1,
-		Image = Config.DiscordImage,
-		ScaleType = Enum.ScaleType.Fit,
-	}, DiscordCard)
-end
-
-local DiscordTitle = Label(DiscordCard, {
-	Text = "Join our Discord",
-	Position = UDim2.new(0, 52, 0, 10),
-	Size = UDim2.new(1, -84, 0, 20),
-	Font = Enum.Font.GothamBold,
-	TextSize = 13,
-})
-local DiscordSubtitle = Label(DiscordCard, {
-	Text = "Stay updated!",
-	Position = UDim2.new(0, 52, 0, 32),
-	Size = UDim2.new(1, -84, 0, 18),
-	Font = Enum.Font.Gotham,
-	TextSize = 12,
-	TextColor3 = Colors.Gray,
-})
-local DiscordArrow = IconLabel(DiscordCard, "↗", UDim2.new(0, 28, 0, 28), UDim2.new(1, -34, 0.5, -14), 16)
-
-local TopBar = Create("Frame", {
-	Name = "TopBar",
-	Size = UDim2.new(1, 0, 0, 56),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, Content)
-
-local SearchBox = Create("TextBox", {
+local MobileSearch = Create("TextBox", {
 	Name = "Search",
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -158, 0.5, 0),
-	Size = UDim2.new(0, 300, 0, 38),
-	BackgroundColor3 = Colors.Card,
+	Position = UDim2.new(0, 12, 0, 70),
+	Size = UDim2.new(1, -24, 0, 40),
+	BackgroundColor3 = Palette.Card,
 	BorderSizePixel = 0,
 	Font = Enum.Font.Gotham,
+	Text = "",
+	TextColor3 = Palette.Text,
 	TextSize = 14,
-	TextColor3 = Colors.Text,
 	PlaceholderText = "Search...",
-	PlaceholderColor3 = Colors.Dim,
-	TextXAlignment = Enum.TextXAlignment.Left,
+	PlaceholderColor3 = Palette.Muted,
 	ClearTextOnFocus = false,
-}, TopBar)
-Corner(SearchBox, 19)
-Stroke(SearchBox, Colors.StrokeSoft, 1, 0.3)
-Create("UIPadding", {
-	PaddingLeft = UDim.new(0, 36),
-	PaddingRight = UDim.new(0, 12),
-}, SearchBox)
-IconLabel(SearchBox, "⌕", UDim2.new(0, 32, 1, 0), UDim2.new(0, 0, 0, 0), 18)
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, Mobile)
+Corner(MobileSearch, 20)
+Outline(MobileSearch, 0.35)
+Create("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 12) }, MobileSearch)
 
-local function TopButton(Icon, OffsetX)
-	local Btn = Button(TopBar, {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, OffsetX, 0.5, 0),
-		Size = UDim2.new(0, 38, 0, 38),
-		BackgroundColor3 = Colors.Card,
-	})
-	Corner(Btn, 10)
-	Stroke(Btn, Colors.StrokeSoft, 1, 0.3)
-	IconLabel(Btn, Icon, UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 18)
-	return Btn
-end
+local MobileBanner = Create("ImageLabel", {
+	Name = "WelcomeBanner",
+	Position = UDim2.new(0, 12, 0, 120),
+	Size = UDim2.new(1, -24, 0, 96),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	Image = Images.Banner,
+	ScaleType = Enum.ScaleType.Fit,
+	ClipsDescendants = true,
+}, Mobile)
+Corner(MobileBanner, 16)
+Outline(MobileBanner, 0.25)
 
-local BellBtn = TopButton("", -110)
-local BellBody = Create("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.new(0.5, 0, 0.5, -1),
-	Size = UDim2.new(0, 14, 0, 16),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, BellBtn)
-Corner(BellBody, 7)
-Stroke(BellBody, Colors.Text, 1, 0)
-local BellBase = Create("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, 1),
-	Size = UDim2.new(0, 18, 0, 2),
-	BackgroundColor3 = Colors.Text,
-	BorderSizePixel = 0,
-}, BellBody)
-Corner(BellBase, 2)
-local BellClapper = Create("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 1, 2),
-	Size = UDim2.new(0, 4, 0, 3),
-	BackgroundColor3 = Colors.Text,
-	BorderSizePixel = 0,
-}, BellBody)
-Corner(BellClapper, 2)
-local MinBtn = TopButton("−", -64)
-local CloseBtn = TopButton("✕", -18)
-
-local PageScroll = Create("ScrollingFrame", {
-	Name = "PageScroll",
-	Position = UDim2.new(0, 16, 0, 60),
-	Size = UDim2.new(1, -32, 1, -76),
+local MobileNav = Create("ScrollingFrame", {
+	Name = "Navigation",
+	Position = UDim2.new(0, 12, 0, 226),
+	Size = UDim2.new(1, -24, 0, 40),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 0,
+	ScrollingDirection = Enum.ScrollingDirection.X,
+	AutomaticCanvasSize = Enum.AutomaticSize.X,
 	CanvasSize = UDim2.new(0, 0, 0, 0),
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, Content)
-
-local PageLayout = Create("UIListLayout", {
-	Padding = UDim.new(0, 14),
+}, Mobile)
+local MobileNavLayout = Create("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0, 7),
 	SortOrder = Enum.SortOrder.LayoutOrder,
-}, PageScroll)
+}, MobileNav)
+Create("UIPadding", { PaddingRight = UDim.new(0, 6) }, MobileNav)
 
-local HomePage = Create("Frame", {
+local MobileContent = Create("ScrollingFrame", {
+	Name = "Content",
+	Position = UDim2.new(0, 12, 0, 274),
+	Size = UDim2.new(1, -24, 1, -286),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 3,
+	ScrollBarImageColor3 = Palette.Stroke,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+}, Mobile)
+local MobileContentLayout = Create("UIListLayout", {
+	Padding = UDim.new(0, 12),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, MobileContent)
+Create("UIPadding", {
+	PaddingBottom = UDim.new(0, 10),
+	PaddingRight = UDim.new(0, 5),
+}, MobileContent)
+
+local MobileHome = Create("Frame", {
 	Name = "HomePage",
-	Size = UDim2.new(1, 0, 0, 0),
+	Size = UDim2.new(1, -5, 0, 0),
 	AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	LayoutOrder = 1,
-}, PageScroll)
-
-local HomeLayout = Create("UIListLayout", {
-	Padding = UDim.new(0, 14),
+}, MobileContent)
+Create("UIListLayout", {
+	Padding = UDim.new(0, 12),
 	SortOrder = Enum.SortOrder.LayoutOrder,
-}, HomePage)
+}, MobileHome)
 
-local Banner = Create("Frame", {
-	Name = "Banner",
-	Size = UDim2.new(1, 0, 0, 208),
-	BackgroundColor3 = Color3.fromRGB(14, 14, 18),
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-	LayoutOrder = 1,
-}, HomePage)
-Corner(Banner, 20)
-Stroke(Banner, Colors.Stroke, 1, 0.2)
+BuildMobileInfo(MobileHome)
 
-if Config.BannerImage ~= "" then
-	Create("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Image = Config.BannerImage,
-		ScaleType = Enum.ScaleType.Crop,
-		ImageTransparency = 0.15,
-	}, Banner)
-end
-
-local BannerShade = Create("Frame", {
-	Size = UDim2.new(1, 0, 1, 0),
-	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-	BackgroundTransparency = 0.35,
-	BorderSizePixel = 0,
-}, Banner)
-Gradient(BannerShade, Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0), 0)
-
-local BannerWelcome = Label(Banner, {
-	Text = "Welcome to",
-	Position = UDim2.new(0, 28, 0, 52),
-	Size = UDim2.new(0, 200, 0, 24),
-	Font = Enum.Font.Gotham,
-	TextSize = 17,
-})
-local BannerTitle = Label(Banner, {
-	Text = Config.Name,
-	Position = UDim2.new(0, 28, 0, 76),
-	Size = UDim2.new(0, 420, 0, 58),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 52,
-})
-Gradient(BannerTitle, Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 165, 175), 90)
-local BannerSubtitle = Label(Banner, {
-	Text = "Enjoy your time!",
-	Position = UDim2.new(0, 28, 0, 136),
-	Size = UDim2.new(0, 240, 0, 24),
-	Font = Enum.Font.Gotham,
-	TextSize = 16,
-	TextColor3 = Colors.Silver,
-})
-IconLabel(Banner, "✦", UDim2.new(0, 28, 0, 28), UDim2.new(0, 250, 0, 18), 20)
-IconLabel(Banner, "✦", UDim2.new(0, 22, 0, 22), UDim2.new(0, 180, 0, 150), 16)
-IconLabel(Banner, "✦", UDim2.new(0, 20, 0, 20), UDim2.new(0, 230, 0, 140), 14)
-IconLabel(Banner, "✦", UDim2.new(1, -70, 0, 30), UDim2.new(0, 36, 0, 36), 24)
-IconLabel(Banner, "✧", UDim2.new(1, -44, 0, 62), UDim2.new(0, 24, 0, 24), 16)
-
-local CardsRow = Create("Frame", {
-	Name = "CardsRow",
-	Size = UDim2.new(1, 0, 0, 216),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	LayoutOrder = 2,
-}, HomePage)
-
-local CardsLayout = Create("UIListLayout", {
-	Padding = UDim.new(0, 14),
-	SortOrder = Enum.SortOrder.LayoutOrder,
-	FillDirection = Enum.FillDirection.Horizontal,
-}, CardsRow)
-
-local InfoCard = Create("Frame", {
-	Name = "InfoCard",
-	Size = UDim2.new(0.52, -7, 1, 0),
-	BackgroundColor3 = Colors.Card,
-	BorderSizePixel = 0,
-	LayoutOrder = 1,
-}, CardsRow)
-Corner(InfoCard, 16)
-Stroke(InfoCard, Colors.StrokeSoft, 1, 0.3)
-
-local InfoHeader = Create("Frame", {
-	Size = UDim2.new(1, 0, 0, 48),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, InfoCard)
-IconLabel(InfoHeader, "◉", UDim2.new(0, 44, 1, 0), UDim2.new(0, 0, 0, 0), 20)
-Label(InfoHeader, {
-	Text = "Information",
-	Position = UDim2.new(0, 44, 0, 0),
-	Size = UDim2.new(1, -44, 1, 0),
-	Font = Enum.Font.GothamBold,
-	TextSize = 16,
-})
-
-local InfoRows = Create("Frame", {
-	Position = UDim2.new(0, 14, 0, 50),
-	Size = UDim2.new(1, -28, 1, -64),
-	BackgroundColor3 = Colors.CardInner,
-	BorderSizePixel = 0,
-}, InfoCard)
-Corner(InfoRows, 12)
-Stroke(InfoRows, Colors.StrokeSoft, 1, 0.4)
-
-local InfoList = Create("UIListLayout", {
-	Padding = UDim.new(0, 0),
-	SortOrder = Enum.SortOrder.LayoutOrder,
-}, InfoRows)
-
-local InfoValues = {}
-
-local function InfoRow(Icon, Name, Order)
-	local Row = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 38),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		LayoutOrder = Order,
-	}, InfoRows)
-	IconLabel(Row, Icon, UDim2.new(0, 40, 1, 0), UDim2.new(0, 0, 0, 0), 18)
-	Label(Row, {
-		Text = Name,
-		Position = UDim2.new(0, 42, 0, 0),
-		Size = UDim2.new(0, 110, 1, 0),
-		Font = Enum.Font.Gotham,
-		TextSize = 14,
-		TextColor3 = Colors.Gray,
-	})
-	local Value = Label(Row, {
-		Text = "-",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 0),
-		Size = UDim2.new(0, 150, 1, 0),
-		Font = Enum.Font.GothamBold,
-		TextSize = 14,
-		TextXAlignment = Enum.TextXAlignment.Right,
-	})
-	InfoValues[Name] = Value
-	if Order < 4 then
-		Create("Frame", {
-			Position = UDim2.new(0, 14, 1, -1),
-			Size = UDim2.new(1, -28, 0, 1),
-			BackgroundColor3 = Colors.StrokeSoft,
-			BorderSizePixel = 0,
-		}, Row)
-	end
-	return Row
-end
-
-InfoRow("⌂", "Game", 1)
-InfoRow("☰", "Players", 2)
-InfoRow("⛨", "Uptime", 3)
-InfoRow("⬡", "Server", 4)
-
-local ServerCard = Create("Frame", {
+local MobileServer = Create("Frame", {
 	Name = "ServerCard",
-	Size = UDim2.new(0.48, -7, 1, 0),
-	BackgroundColor3 = Colors.Card,
+	Size = UDim2.new(1, 0, 0, 190),
+	BackgroundColor3 = Palette.Card,
 	BorderSizePixel = 0,
 	LayoutOrder = 2,
-}, CardsRow)
-Corner(ServerCard, 16)
-Stroke(ServerCard, Colors.StrokeSoft, 1, 0.3)
-
-local ServerHeader = Create("Frame", {
-	Size = UDim2.new(1, 0, 0, 48),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-}, ServerCard)
-IconLabel(ServerHeader, "◉", UDim2.new(0, 44, 1, 0), UDim2.new(0, 0, 0, 0), 20)
-Label(ServerHeader, {
-	Text = "Server Info",
-	Position = UDim2.new(0, 44, 0, 0),
-	Size = UDim2.new(1, -44, 1, 0),
+}, MobileHome)
+Corner(MobileServer, 16)
+Outline(MobileServer, 0.3)
+Text(MobileServer, "Server Info", {
+	Position = UDim2.new(0, 16, 0, 8),
+	Size = UDim2.new(1, -32, 0, 29),
 	Font = Enum.Font.GothamBold,
-	TextSize = 16,
-})
-
-local ServerInner = Create("Frame", {
-	Position = UDim2.new(0, 14, 0, 50),
-	Size = UDim2.new(1, -28, 0, 92),
-	BackgroundColor3 = Colors.CardInner,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-}, ServerCard)
-Corner(ServerInner, 12)
-Stroke(ServerInner, Colors.StrokeSoft, 1, 0.4)
-
-local ServerThumb = Create("Frame", {
-	Size = UDim2.new(0, 150, 1, 0),
-	BackgroundColor3 = Color3.fromRGB(28, 28, 34),
-	BorderSizePixel = 0,
-}, ServerInner)
-local ServerFallback = IconLabel(ServerThumb, "⛩", UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 36)
-if Config.ServerImage ~= "" then
-	ServerFallback.Visible = false
-	Create("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Image = Config.ServerImage,
-		ScaleType = Enum.ScaleType.Crop,
-	}, ServerThumb)
-end
-
-local ServerTitle = Label(ServerInner, {
-	Text = Config.Name,
-	Position = UDim2.new(0, 164, 0, 22),
-	Size = UDim2.new(1, -178, 0, 24),
-	Font = Enum.Font.GothamBlack,
 	TextSize = 17,
 })
-local OnlineDot = Create("Frame", {
-	Position = UDim2.new(0, 164, 0, 52),
-	Size = UDim2.new(0, 10, 0, 10),
-	BackgroundColor3 = Colors.Text,
+local MobileServerPreview = Create("ImageLabel", {
+	Name = "ServerPreview",
+	Position = UDim2.new(0, 12, 0, 42),
+	Size = UDim2.new(1, -24, 0, 108),
+	BackgroundColor3 = Palette.Inner,
 	BorderSizePixel = 0,
-}, ServerInner)
-Corner(OnlineDot, 5)
-local OnlineLabel = Label(ServerInner, {
-	Text = "0 Online",
-	Position = UDim2.new(0, 180, 0, 46),
-	Size = UDim2.new(1, -194, 0, 22),
-	Font = Enum.Font.Gotham,
-	TextSize = 13,
-	TextColor3 = Colors.Silver,
-})
+	Image = Images.Server,
+	ScaleType = Enum.ScaleType.Fit,
+}, MobileServer)
+Corner(MobileServerPreview, 12)
 
-local JoinBtn = Button(ServerCard, {
-	Position = UDim2.new(0, 14, 1, -62),
-	Size = UDim2.new(1, -28, 0, 48),
-	BackgroundColor3 = Colors.CardInner,
-	Text = "",
-})
-Corner(JoinBtn, 12)
-Stroke(JoinBtn, Colors.StrokeSoft, 1, 0.3)
-local JoinDiscordIcon = IconLabel(JoinBtn, "◉", UDim2.new(0, 48, 1, 0), UDim2.new(0.5, -110, 0, 0), 24)
-if Config.DiscordImage ~= "" then
-	JoinDiscordIcon.Visible = false
-	Create("ImageLabel", {
-		Position = UDim2.new(0.5, -98, 0.5, -14),
-		Size = UDim2.new(0, 28, 0, 28),
-		BackgroundTransparency = 1,
-		Image = Config.DiscordImage,
-		ScaleType = Enum.ScaleType.Fit,
-	}, JoinBtn)
-end
-Label(JoinBtn, {
+local MobileJoin = Button(MobileServer, {
+	Name = "JoinDiscord",
+	Position = UDim2.new(0, 12, 1, -52),
+	Size = UDim2.new(1, -24, 0, 40),
+	BackgroundColor3 = Palette.Inner,
 	Text = "Join Discord",
-	Position = UDim2.new(0.5, -62, 0, 0),
-	Size = UDim2.new(0, 110, 1, 0),
 	Font = Enum.Font.GothamBold,
 	TextSize = 14,
-	TextXAlignment = Enum.TextXAlignment.Center,
 })
-IconLabel(JoinBtn, "›", UDim2.new(0, 32, 1, 0), UDim2.new(1, -36, 0, 0), 22)
+Corner(MobileJoin, 12)
+Outline(MobileJoin, 0.35)
+if Images.Discord ~= "" then
+	Create("ImageLabel", {
+		Position = UDim2.new(0, 13, 0.5, -10),
+		Size = UDim2.new(0, 26, 0, 20),
+		BackgroundTransparency = 1,
+		Image = Images.Discord,
+		ScaleType = Enum.ScaleType.Fit,
+	}, MobileJoin)
+end
 
-local Footer = Create("Frame", {
-	Size = UDim2.new(1, 0, 0, 46),
-	BackgroundColor3 = Colors.Card,
+local MobileFooter = Create("Frame", {
+	Name = "Footer",
+	Size = UDim2.new(1, -5, 0, 38),
+	BackgroundColor3 = Palette.Card,
 	BorderSizePixel = 0,
 	LayoutOrder = 3,
-}, HomePage)
-Corner(Footer, 12)
-Stroke(Footer, Colors.StrokeSoft, 1, 0.3)
-IconLabel(Footer, "✦", UDim2.new(0, 40, 1, 0), UDim2.new(0, 0, 0, 0), 16)
-local FooterTitle = Label(Footer, {
-	Text = Config.Name .. "  |  " .. PlaceName,
-	Position = UDim2.new(0, 40, 0, 0),
-	Size = UDim2.new(0, 300, 1, 0),
+}, MobileHome)
+Corner(MobileFooter, 12)
+Outline(MobileFooter, 0.35)
+Text(MobileFooter, "HISANNO  |  SAB RNG", {
+	Position = UDim2.new(0, 14, 0, 0),
+	Size = UDim2.new(1, -28, 1, 0),
 	Font = Enum.Font.Gotham,
-	TextSize = 13,
-	TextColor3 = Colors.Silver,
-})
-local FooterTag = Label(Footer, {
-	Text = "Dream Bigger. ✦",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 0),
-	Size = UDim2.new(0, 180, 1, 0),
-	Font = Enum.Font.Gotham,
-	TextSize = 13,
-	TextColor3 = Colors.Gray,
-	TextXAlignment = Enum.TextXAlignment.Right,
+	TextColor3 = Palette.Muted,
+	TextSize = 12,
 })
 
-local Pages = { Home = HomePage }
+local MobilePlaceholder = Create("Frame", {
+	Name = "Page",
+	Size = UDim2.new(1, -5, 0, 190),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	Visible = false,
+	LayoutOrder = 2,
+}, MobileContent)
+Corner(MobilePlaceholder, 16)
+Outline(MobilePlaceholder, 0.3)
+local MobilePageTitle = Text(MobilePlaceholder, "", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, 0),
+	Size = UDim2.new(1, -30, 0, 34),
+	Font = Enum.Font.GothamBold,
+	TextSize = 19,
+	TextXAlignment = Enum.TextXAlignment.Center,
+})
 
-local function PlaceholderPage(Name, Order)
-	local Page = Create("Frame", {
-		Name = Name .. "Page",
-		Size = UDim2.new(1, 0, 0, 220),
-		BackgroundColor3 = Colors.Card,
-		BorderSizePixel = 0,
-		LayoutOrder = Order,
-		Visible = false,
-	}, PageScroll)
-	Corner(Page, 16)
-	Stroke(Page, Colors.StrokeSoft, 1, 0.3)
-	Label(Page, {
+local MobilePageNames = { "Home", "Admin Abuse", "Misc", "Windows", "Server", "Console", "Settings" }
+local function SelectPage(Name)
+	CurrentPage = Name
+	PageOverlay.Visible = Name ~= "Home"
+	DesktopPageTitle.Text = Name
+	MobileHome.Visible = Name == "Home"
+	MobilePlaceholder.Visible = Name ~= "Home"
+	MobilePageTitle.Text = Name
+	for TabName, Tab in pairs(MobileTabs) do
+		local Selected = TabName == Name
+		Tab.BackgroundColor3 = Selected and Palette.Selected or Palette.Card
+		Tab.TextColor3 = Selected and Palette.Text or Palette.Muted
+	end
+end
+
+for Index, Name in ipairs(MobilePageNames) do
+	local Tab = Button(MobileNav, {
+		Name = "Tab_" .. Name,
+		Size = UDim2.new(0, Name == "Admin Abuse" and 108 or 84, 0, 36),
+		BackgroundColor3 = Name == "Home" and Palette.Selected or Palette.Card,
 		Text = Name,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, -12),
-		Size = UDim2.new(0, 300, 0, 30),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 22,
-		TextXAlignment = Enum.TextXAlignment.Center,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 12,
+		TextColor3 = Name == "Home" and Palette.Text or Palette.Muted,
+		LayoutOrder = Index,
 	})
-	Pages[Name] = Page
-	return Page
-end
-
-PlaceholderPage("Admin Abuse", 2)
-PlaceholderPage("Misc", 3)
-PlaceholderPage("Windows", 4)
-PlaceholderPage("Server", 5)
-PlaceholderPage("Console", 6)
-PlaceholderPage("Settings", 7)
-
-local function SelectNav(Name)
-	for NavName, Btn in pairs(NavButtons) do
-		local IsSelected = NavName == Name
-		Btn.BackgroundTransparency = IsSelected and 0 or 1
-		Btn.BackgroundColor3 = Colors.Selected
-		local TextLabelObj = Btn:FindFirstChild("NavText")
-		local IconLabelObj = Btn:FindFirstChild("NavIcon")
-		if TextLabelObj then
-			TextLabelObj.TextColor3 = IsSelected and Colors.Text or Colors.Gray
-		end
-		if IconLabelObj then
-			IconLabelObj.TextColor3 = IsSelected and Colors.Text or Colors.Gray
-		end
-	end
-	for PageName, Page in pairs(Pages) do
-		Page.Visible = PageName == Name
-	end
-end
-
-for NavName, Btn in pairs(NavButtons) do
-	Btn.MouseButton1Click:Connect(function()
-		SelectNav(NavName)
+	Corner(Tab, 11)
+	MobileTabs[Name] = Tab
+	Tab.Activated:Connect(function()
+		SelectPage(Name)
+		MobileContent.CanvasPosition = Vector2.new(0, 0)
 	end)
 end
-SelectNav("Home")
 
-SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
-	local Query = string.lower(SearchBox.Text)
-	for NavName, Btn in pairs(NavButtons) do
-		Btn.Visible = Query == "" or string.find(string.lower(NavName), Query, 1, true) ~= nil
-	end
-end)
-
-local Pill = Create("CanvasGroup", {
+local Pill = Create("ImageButton", {
 	Name = "Pill",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 560, 0, 110),
-	BackgroundColor3 = Color3.fromRGB(10, 10, 13),
+	Size = UDim2.new(0, 1984, 0, 430),
+	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	ClipsDescendants = true,
+	AutoButtonColor = false,
+	Image = Images.Pill,
+	ScaleType = Enum.ScaleType.Fit,
 	Visible = false,
 }, ScreenGui)
-local PillScale = Create("UIScale", { Scale = 1 }, Pill)
-Corner(Pill, 55)
-Stroke(Pill, Colors.Stroke, 1, 0.15)
-local PillOpenBtn = Button(Pill, {
-	Name = "Expand",
-	Size = UDim2.new(1, 0, 1, 0),
-	BackgroundTransparency = 1,
-	Text = "",
-	ZIndex = 1,
-})
-
-local PillGloss = Create("Frame", {
-	Size = UDim2.new(1, 0, 0.5, 0),
-	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-	BackgroundTransparency = 0.94,
-	BorderSizePixel = 0,
-}, Pill)
-
-local PillLogo = Create("Frame", {
-	Position = UDim2.new(0, 13, 0.5, -42),
-	Size = UDim2.new(0, 84, 0, 84),
-	BackgroundColor3 = Color3.fromRGB(18, 18, 23),
-	BorderSizePixel = 0,
-}, Pill)
-Corner(PillLogo, 42)
-Stroke(PillLogo, Colors.Silver, 1, 0.4)
-local PillH = Label(PillLogo, {
-	Text = "H",
-	Size = UDim2.new(1, 0, 1, 0),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 48,
-	TextXAlignment = Enum.TextXAlignment.Center,
-})
-Gradient(PillH, Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160), 45)
-local PillLogoSparkle = IconLabel(PillLogo, "✦", UDim2.new(0, 18, 0, 18), UDim2.new(1, -22, 0, 4), 12)
-if Config.LogoImage ~= "" then
-	PillH.Visible = false
-	PillLogoSparkle.Visible = false
-	Create("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Image = Config.LogoImage,
-		ScaleType = Enum.ScaleType.Fit,
-	}, PillLogo)
-end
-
-Create("Frame", {
-	Position = UDim2.new(0, 112, 0.5, -30),
-	Size = UDim2.new(0, 1, 0, 60),
-	BackgroundColor3 = Colors.Stroke,
-	BorderSizePixel = 0,
-}, Pill)
-
-local PillTitle = Label(Pill, {
-	Text = Config.Name,
-	Position = UDim2.new(0, 132, 0, 22),
-	Size = UDim2.new(0, 280, 0, 36),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 30,
-})
-Gradient(PillTitle, Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 165, 175), 90)
-Label(Pill, {
-	Text = Config.Discord,
-	Position = UDim2.new(0, 132, 0, 60),
-	Size = UDim2.new(0, 280, 0, 28),
-	Font = Enum.Font.Gotham,
-	TextSize = 18,
-	TextColor3 = Colors.Gray,
-})
-
-Create("Frame", {
-	Position = UDim2.new(1, -112, 0.5, -30),
-	Size = UDim2.new(0, 1, 0, 60),
-	BackgroundColor3 = Colors.Stroke,
-	BorderSizePixel = 0,
-}, Pill)
-
+local PillScale = Create("UIScale", { Scale = 0.72 }, Pill)
 local PillDiscord = Button(Pill, {
-	Position = UDim2.new(1, -98, 0.5, -42),
-	Size = UDim2.new(0, 84, 0, 84),
+	Name = "PillDiscord",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 0),
+	Size = UDim2.new(0.17, 0, 1, 0),
 	BackgroundTransparency = 1,
-	Text = "",
+	TextTransparency = 1,
+	ZIndex = 3,
 })
-local PillDiscordIcon = IconLabel(PillDiscord, "◉", UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 52)
-if Config.DiscordImage ~= "" then
-	PillDiscordIcon.Visible = false
-	Create("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Image = Config.DiscordImage,
-		ScaleType = Enum.ScaleType.Fit,
-	}, PillDiscord)
-end
 
-IconLabel(Pill, "✦", UDim2.new(0, 22, 0, 22), UDim2.new(0.5, 40, 0, 8), 16)
-IconLabel(Pill, "✦", UDim2.new(0, 18, 0, 18), UDim2.new(1, -150, 1, -26), 14)
-
-local Icon = Create("CanvasGroup", {
-	Name = "Icon",
+local IconButton = Create("ImageButton", {
+	Name = "HIcon",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 64, 0, 64),
-	BackgroundColor3 = Color3.fromRGB(10, 10, 13),
+	Size = UDim2.new(0, 78, 0, 78),
+	BackgroundColor3 = Palette.Background,
 	BorderSizePixel = 0,
-	ClipsDescendants = true,
+	AutoButtonColor = false,
+	Image = Images.Logo,
+	ScaleType = Enum.ScaleType.Fit,
 	Visible = false,
 }, ScreenGui)
-local IconScale = Create("UIScale", { Scale = 1 }, Icon)
-Corner(Icon, 18)
-Stroke(Icon, Colors.Stroke, 1, 0.15)
-local IconButton = Button(Icon, {
-	Name = "Expand",
-	Size = UDim2.new(1, 0, 1, 0),
-	BackgroundTransparency = 1,
-	Text = "",
-	ZIndex = 1,
-})
-local IconH = Label(Icon, {
-	Text = "H",
-	Size = UDim2.new(1, 0, 1, 0),
-	Font = Enum.Font.GothamBlack,
-	TextSize = 36,
-	TextXAlignment = Enum.TextXAlignment.Center,
-})
-Gradient(IconH, Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160), 45)
-local IconSparkle = IconLabel(Icon, "✦", UDim2.new(0, 14, 0, 14), UDim2.new(1, -16, 0, 2), 10)
-if Config.LogoImage ~= "" then
-	IconH.Visible = false
-	IconSparkle.Visible = false
-	Create("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Image = Config.LogoImage,
-		ScaleType = Enum.ScaleType.Fit,
-	}, Icon)
-end
+Corner(IconButton, 19)
+Outline(IconButton, 0.15)
 
-local CurrentState = "open"
-
-local function TweenGroup(Group, From, To, Duration)
-	Group.GroupTransparency = From
-	TweenService:Create(Group, TweenInfo.new(Duration or 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		GroupTransparency = To,
-	}):Play()
-end
-
-local function ShowState(State)
+local function SetState(State)
 	CurrentState = State
-	Main.Visible = State == "open"
+	if State ~= "open" then
+		DesktopSearchCover.Visible = false
+		DesktopSearch:ReleaseFocus()
+	end
+	Desktop.Visible = State == "open" and not CompactLayout
+	Mobile.Visible = State == "open" and CompactLayout
 	Pill.Visible = State == "pill"
-	Icon.Visible = State == "icon"
+	IconButton.Visible = State == "icon"
 	if State == "open" then
-		TweenGroup(Main, 1, 0)
-	elseif State == "pill" then
-		TweenGroup(Pill, 1, 0)
-	else
-		TweenGroup(Icon, 1, 0)
+		SelectPage(CurrentPage)
 	end
 end
 
-MinBtn.MouseButton1Click:Connect(function()
-	ShowState("pill")
+DesktopMinimize.Activated:Connect(function()
+	SetState("pill")
 end)
-
-CloseBtn.MouseButton1Click:Connect(function()
-	ShowState("icon")
+DesktopClose.Activated:Connect(function()
+	SetState("icon")
 end)
-
-PillOpenBtn.MouseButton1Click:Connect(function()
-	ShowState("open")
+MobileMinimize.Activated:Connect(function()
+	SetState("pill")
 end)
-
-PillDiscord.MouseButton1Click:Connect(function()
-	CopyDiscord()
+MobileClose.Activated:Connect(function()
+	SetState("icon")
 end)
-
-IconButton.MouseButton1Click:Connect(function()
-	ShowState("open")
+Pill.Activated:Connect(function()
+	SetState("open")
 end)
-
-DiscordCard.MouseButton1Click:Connect(function()
-	CopyDiscord()
+PillDiscord.Activated:Connect(OpenDiscord)
+IconButton.Activated:Connect(function()
+	SetState("open")
 end)
-
-JoinBtn.MouseButton1Click:Connect(function()
-	CopyDiscord()
-end)
-
-MakeDraggable(Main, TopBar)
-MakeDraggable(Main, LogoArea)
-MakeDraggable(Pill, PillOpenBtn)
-MakeDraggable(Icon, IconButton)
+DesktopDiscordLeft.Activated:Connect(OpenDiscord)
+DesktopDiscordJoin.Activated:Connect(OpenDiscord)
+MobileJoin.Activated:Connect(OpenDiscord)
 
 local function UpdateData()
-	local Count = #Players:GetPlayers()
-	InfoValues["Game"].Text = PlaceName
-	InfoValues["Players"].Text = tostring(Count) .. " / " .. tostring(Players.MaxPlayers)
-	local Elapsed = math.floor(tick() - StartTime)
-	local Hours = math.floor(Elapsed / 3600)
-	local Minutes = math.floor((Elapsed % 3600) / 60)
-	InfoValues["Uptime"].Text = tostring(Hours) .. "h " .. tostring(Minutes) .. "m"
-	InfoValues["Server"].Text = game.JobId ~= "" and string.sub(game.JobId, 1, 8) .. "..." or "Unknown"
-	OnlineLabel.Text = tostring(Count) .. " Online"
+	for _, Entry in pairs(MobileValues) do
+		Entry.Value.Text = Entry.Get()
+	end
 end
 
 local function UpdateLayout()
+	Camera = workspace.CurrentCamera
 	if not Camera then
 		return
 	end
 	local Viewport = Camera.ViewportSize
 	local Width = Viewport.X
 	local Height = Viewport.Y
-	local Compact = Width < 620 or Height < 500
-	local MainWidth
-	local MainHeight
-	local Scale
-	if Width < 1100 then
-		MainWidth = math.max(280, math.min(980, Width - 24))
-		MainHeight = math.max(320, math.min(620, Height - 24))
-		Main.Size = UDim2.new(0, MainWidth, 0, MainHeight)
-		Scale = 1
-	else
-		MainWidth = 980
-		MainHeight = 620
-		Main.Size = UDim2.new(0, MainWidth, 0, MainHeight)
-		Scale = math.min(1.32, (Width - 32) / 980, (Height - 32) / 620)
-		Scale = math.max(0.4, Scale)
-	end
-	MainScale.Scale = Scale
-	local ContentWidth = (MainWidth - (Compact and 64 or MainWidth * 0.27)) * Scale
-	local NarrowContent = ContentWidth < 470 or Height < 500
-	local VerticalCards = ContentWidth < 620
-	local PillSizing = math.min((Width - 24) / 560, (Height - 24) / 110)
-	PillScale.Scale = math.max(0.25, math.min(1.2, PillSizing))
-	IconScale.Scale = math.max(0.7, math.min(1.35, math.min(Width - 32, Height - 32) / 64))
+	CompactLayout = Width < 1080 or Height < 660
 
-	Sidebar.Size = Compact and UDim2.new(0, 64, 1, 0) or UDim2.new(0.27, 0, 1, 0)
-	Content.Position = Compact and UDim2.new(0, 64, 0, 0) or UDim2.new(0.27, 0, 0, 0)
-	Content.Size = Compact and UDim2.new(1, -64, 1, 0) or UDim2.new(0.73, 0, 1, 0)
-	LogoArea.Size = UDim2.new(1, 0, 0, Compact and 78 or 108)
-	NameLabel.Visible = not Compact
-	PlaceLabel.Visible = not Compact
-	LogoSparkle.Visible = not Compact
-	LogoH.Position = Compact and UDim2.new(0, 0, 0, 4) or UDim2.new(0, 22, 0, 10)
-	LogoH.Size = Compact and UDim2.new(0, 64, 0, 64) or UDim2.new(0, 72, 0, 72)
-	if LogoPicture then
-		LogoPicture.Position = Compact and UDim2.new(0, 4, 0, 4) or UDim2.new(0, 12, 0, 4)
-		LogoPicture.Size = Compact and UDim2.new(0, 56, 0, 56) or UDim2.new(0, 88, 0, 88)
-	end
-	NavList.Position = UDim2.new(0, 0, 0, Compact and 82 or 112)
-	NavList.Size = UDim2.new(1, 0, 1, Compact and -182 or -212)
-	NavPadding.PaddingLeft = UDim.new(0, Compact and 4 or 14)
-	NavPadding.PaddingRight = UDim.new(0, Compact and 4 or 14)
-	for _, Section in ipairs(NavSections) do
-		Section.Visible = not Compact
-		Section.Size = UDim2.new(1, 0, 0, Compact and 0 or 28)
-	end
-	for _, Btn in pairs(NavButtons) do
-		local NavIcon = Btn:FindFirstChild("NavIcon")
-		local NavText = Btn:FindFirstChild("NavText")
-		if NavIcon then
-			NavIcon.Position = Compact and UDim2.new(0, 0, 0, 0) or UDim2.new(0, 0, 0, 0)
-			NavIcon.Size = Compact and UDim2.new(1, 0, 1, 0) or UDim2.new(0, 44, 1, 0)
-		end
-		if NavText then
-			NavText.Visible = not Compact
-		end
-	end
-	DiscordCard.Position = UDim2.new(0, Compact and 8 or 14, 1, Compact and -10 or -14)
-	DiscordCard.Size = UDim2.new(1, Compact and -16 or -28, 0, Compact and 48 or 62)
-	DiscordIcon.Position = Compact and UDim2.new(0, 0, 0, 0) or UDim2.new(0, 0, 0, 0)
-	DiscordIcon.Size = Compact and UDim2.new(1, 0, 1, 0) or UDim2.new(0, 52, 1, 0)
-	DiscordTitle.Visible = not Compact
-	DiscordSubtitle.Visible = not Compact
-	DiscordArrow.Visible = not Compact
-	if DiscordLogo then
-		DiscordLogo.Position = Compact and UDim2.new(0, 10, 0.5, -14) or UDim2.new(0, 12, 0.5, -14)
-	end
+	local DesktopFit = math.min((Width * 0.885) / 1480, (Height * 0.852) / 802, 1.25)
+	DesktopScale.Scale = math.max(0.2, DesktopFit)
 
-	SearchBox.Visible = ContentWidth >= 470
-	if SearchBox.Visible then
-		SearchBox.Size = UDim2.new(0, math.min(300, ContentWidth - 170), 0, 38)
-	end
-	Banner.Size = UDim2.new(1, 0, 0, NarrowContent and 158 or 208)
-	BannerWelcome.Position = UDim2.new(0, 28, 0, NarrowContent and 34 or 52)
-	BannerTitle.Position = UDim2.new(0, 28, 0, NarrowContent and 58 or 76)
-	BannerTitle.Size = UDim2.new(1, -56, 0, NarrowContent and 42 or 58)
-	BannerTitle.TextSize = NarrowContent and 36 or 52
-	BannerSubtitle.Position = UDim2.new(0, 28, 0, NarrowContent and 102 or 136)
-	BannerSubtitle.TextSize = NarrowContent and 14 or 16
+	local MobileWidth = math.max(280, math.min(620, Width - 20))
+	local MobileHeight = math.max(300, Height - 20)
+	Mobile.Size = UDim2.new(0, MobileWidth, 0, MobileHeight)
+	local BannerWidth = MobileWidth - 24
+	local BannerHeight = math.floor(BannerWidth * 308 / 1085)
+	MobileBanner.Size = UDim2.new(1, -24, 0, BannerHeight)
+	MobileNav.Position = UDim2.new(0, 12, 0, 120 + BannerHeight + 10)
+	MobileContent.Position = UDim2.new(0, 12, 0, 120 + BannerHeight + 58)
+	MobileContent.Size = UDim2.new(1, -24, 1, -(120 + BannerHeight + 70))
+	local PreviewWidth = MobileWidth - 48
+	local PreviewHeight = math.floor(PreviewWidth * 149 / 439)
+	MobileServerPreview.Size = UDim2.new(1, -24, 0, PreviewHeight)
+	MobileJoin.Position = UDim2.new(0, 12, 0, 52 + PreviewHeight + 8)
+	MobileServer.Size = UDim2.new(1, -5, 0, 52 + PreviewHeight + 56)
 
-	CardsLayout.FillDirection = VerticalCards and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
-	CardsRow.Size = UDim2.new(1, 0, 0, VerticalCards and 446 or 216)
-	if VerticalCards then
-		InfoCard.Size = UDim2.new(1, 0, 0, 216)
-		ServerCard.Size = UDim2.new(1, 0, 0, 216)
-	else
-		InfoCard.Size = UDim2.new(0.52, -7, 1, 0)
-		ServerCard.Size = UDim2.new(0.48, -7, 1, 0)
-	end
+	local FitPill = math.min((Width - 24) / 1984, (Height - 24) / 430, 0.72)
+	PillScale.Scale = math.max(0.12, FitPill)
+	local IconSize = math.max(54, math.min(88, Width - 32, Height - 32))
+	IconButton.Size = UDim2.new(0, IconSize, 0, IconSize)
 
-	local ThumbnailWidth = NarrowContent and 96 or 150
-	ServerThumb.Size = UDim2.new(0, ThumbnailWidth, 1, 0)
-	ServerTitle.Position = UDim2.new(0, ThumbnailWidth + 14, 0, 20)
-	ServerTitle.Size = UDim2.new(1, -(ThumbnailWidth + 28), 0, 24)
-	OnlineDot.Position = UDim2.new(0, ThumbnailWidth + 14, 0, 52)
-	OnlineLabel.Position = UDim2.new(0, ThumbnailWidth + 30, 0, 46)
-	OnlineLabel.Size = UDim2.new(1, -(ThumbnailWidth + 42), 0, 22)
-
-	FooterTitle.Text = NarrowContent and Config.Name or Config.Name .. "  |  " .. PlaceName
-	FooterTitle.Size = UDim2.new(1, -56, 1, 0)
-	FooterTag.Visible = not NarrowContent
+	Desktop.Visible = CurrentState == "open" and not CompactLayout
+	Mobile.Visible = CurrentState == "open" and CompactLayout
 end
+
+DesktopSearch.Focused:Connect(function()
+	DesktopSearchCover.Visible = true
+end)
+
+DesktopSearch.FocusLost:Connect(function()
+	if DesktopSearch.Text ~= "" then
+		for _, Item in ipairs(DesktopTabs) do
+			if string.find(string.lower(Item[1]), string.lower(DesktopSearch.Text), 1, true) then
+				SelectPage(Item[1])
+				break
+			end
+		end
+		DesktopSearch.Text = ""
+	end
+	DesktopSearchCover.Visible = false
+end)
+
+MobileSearch:GetPropertyChangedSignal("Text"):Connect(function()
+	local Query = string.lower(MobileSearch.Text)
+	for Name, Tab in pairs(MobileTabs) do
+		Tab.Visible = Query == "" or string.find(string.lower(Name), Query, 1, true) ~= nil
+	end
+end)
+
+SelectPage("Home")
+UpdateLayout()
+UpdateData()
+SetState("open")
+
+task.spawn(function()
+	local Success, ProductInfo = pcall(function()
+		return MarketplaceService:GetProductInfo(game.PlaceId)
+	end)
+	if Success and ProductInfo and type(ProductInfo.Name) == "string" and ProductInfo.Name ~= "" then
+		PlaceName = ProductInfo.Name
+		UpdateData()
+	end
+end)
 
 if Camera then
 	Camera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateLayout)
@@ -1210,26 +756,13 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 	end
 	UpdateLayout()
 end)
-UpdateLayout()
-UpdateData()
+
+Players.PlayerAdded:Connect(UpdateData)
+Players.PlayerRemoving:Connect(UpdateData)
 
 task.spawn(function()
-	local Success, Info = pcall(function()
-		return MarketplaceService:GetProductInfo(game.PlaceId)
-	end)
-	if Success and Info and type(Info.Name) == "string" and Info.Name ~= "" then
-		PlaceName = Info.Name
-		PlaceLabel.Text = PlaceName
-		UpdateData()
-		UpdateLayout()
-	end
-end)
-
-task.spawn(function()
-	while true do
+	while ScreenGui.Parent do
 		UpdateData()
 		task.wait(1)
 	end
 end)
-
-ShowState("open")
