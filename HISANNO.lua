@@ -1,4 +1,5 @@
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
@@ -77,6 +78,33 @@ local function Button(Parent, Properties)
 	return Create("TextButton", Defaults, Parent)
 end
 
+local function Magnifier(Parent, X, Y, Scale, ZIndex)
+	local Diameter = 17 * Scale
+	local Lens = Create("Frame", {
+		Position = UDim2.new(0, X, 0, Y),
+		Size = UDim2.new(0, Diameter, 0, Diameter),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = ZIndex or 2,
+	}, Parent)
+	Corner(Lens, Diameter / 2)
+	Create("UIStroke", {
+		Color = Palette.Text,
+		Thickness = 2 * Scale,
+		Transparency = 0,
+	}, Lens)
+	local Handle = Create("Frame", {
+		Position = UDim2.new(0, X + 13 * Scale, 0, Y + 13 * Scale),
+		Size = UDim2.new(0, 2.5 * Scale, 0, 8 * Scale),
+		BackgroundColor3 = Palette.Text,
+		BorderSizePixel = 0,
+		Rotation = -45,
+		ZIndex = (ZIndex or 2) + 1,
+	}, Parent)
+	Corner(Handle, 2 * Scale)
+	return Lens
+end
+
 local function Download(Url)
 	local HttpRequest = request or http_request
 	if type(HttpRequest) ~= "function" and type(syn) == "table" then
@@ -151,6 +179,7 @@ local CurrentState = "open"
 local CompactLayout = false
 local MobileTabs = {}
 local MobileValues = {}
+local SelectPage
 
 local function OpenDiscord()
 	if type(setclipboard) == "function" then
@@ -204,20 +233,145 @@ local PageOverlay = Create("Frame", {
 }, Desktop)
 Corner(PageOverlay, 18)
 Outline(PageOverlay, 0.25)
-local DesktopPageTitle = Text(PageOverlay, "", {
-	Position = UDim2.new(0, 34, 0, 26),
-	Size = UDim2.new(1, -68, 0, 34),
-	Font = Enum.Font.GothamBold,
-	TextSize = 22,
+
+local PageHero = Create("ImageLabel", {
+	Name = "PageBanner",
+	Size = UDim2.new(1, 0, 0, 308),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	Image = Images.Banner,
+	ScaleType = Enum.ScaleType.Fit,
 	ZIndex = 11,
+}, PageOverlay)
+Corner(PageHero, 20)
+local PageTitleShade = Create("Frame", {
+	Size = UDim2.new(0.52, 0, 1, 0),
+	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+	BorderSizePixel = 0,
+	ZIndex = 12,
+}, PageHero)
+Create("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.72, 0.08),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+	Rotation = 0,
+}, PageTitleShade)
+local PageWelcome = Text(PageHero, "Welcome to", {
+	Position = UDim2.new(0, 48, 0, 84),
+	Size = UDim2.new(0, 310, 0, 28),
+	TextSize = 18,
+	ZIndex = 13,
 })
-Text(PageOverlay, "HISANNO", {
-	Position = UDim2.new(0, 34, 0, 68),
-	Size = UDim2.new(1, -68, 0, 22),
+local DesktopPageTitle = Text(PageHero, "", {
+	Position = UDim2.new(0, 46, 0, 110),
+	Size = UDim2.new(0, 500, 0, 62),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 46,
+	ZIndex = 13,
+})
+local PageSubtitle = Text(PageHero, "Enjoy your time!", {
+	Position = UDim2.new(0, 48, 0, 177),
+	Size = UDim2.new(0, 300, 0, 28),
 	TextColor3 = Palette.Muted,
-	TextSize = 13,
-	ZIndex = 11,
+	TextSize = 17,
+	ZIndex = 13,
 })
+
+local PageInfoCard = Create("Frame", {
+	Name = "SectionInformation",
+	Position = UDim2.new(0, 0, 0, 322),
+	Size = UDim2.new(0.55, -8, 0, 306),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	ZIndex = 11,
+}, PageOverlay)
+Corner(PageInfoCard, 16)
+Outline(PageInfoCard, 0.3)
+Text(PageInfoCard, "Information", {
+	Position = UDim2.new(0, 18, 0, 8),
+	Size = UDim2.new(1, -36, 0, 34),
+	Font = Enum.Font.GothamBold,
+	TextSize = 17,
+	ZIndex = 12,
+})
+local PageInfoInner = Create("Frame", {
+	Position = UDim2.new(0, 14, 0, 50),
+	Size = UDim2.new(1, -28, 1, -64),
+	BackgroundColor3 = Palette.Inner,
+	BorderSizePixel = 0,
+	ZIndex = 11,
+}, PageInfoCard)
+Corner(PageInfoInner, 12)
+local PageSectionLabel = Text(PageInfoInner, "Section", {
+	Position = UDim2.new(0, 18, 0, 12),
+	Size = UDim2.new(0.45, 0, 0, 38),
+	TextColor3 = Palette.Muted,
+	ZIndex = 12,
+})
+local PageSectionValue = Text(PageInfoInner, "", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 12),
+	Size = UDim2.new(0.5, 0, 0, 38),
+	Font = Enum.Font.GothamMedium,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	ZIndex = 12,
+})
+local PageStatusLabel = Text(PageInfoInner, "Status", {
+	Position = UDim2.new(0, 18, 0, 58),
+	Size = UDim2.new(0.45, 0, 0, 38),
+	TextColor3 = Palette.Muted,
+	ZIndex = 12,
+})
+Text(PageInfoInner, "Ready", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 58),
+	Size = UDim2.new(0.5, 0, 0, 38),
+	Font = Enum.Font.GothamMedium,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	ZIndex = 12,
+})
+
+local PageServerCard = Create("Frame", {
+	Name = "SectionServer",
+	Position = UDim2.new(0.55, 8, 0, 322),
+	Size = UDim2.new(0.45, -8, 0, 306),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	ZIndex = 11,
+}, PageOverlay)
+Corner(PageServerCard, 16)
+Outline(PageServerCard, 0.3)
+Text(PageServerCard, "Server Info", {
+	Position = UDim2.new(0, 18, 0, 8),
+	Size = UDim2.new(1, -36, 0, 34),
+	Font = Enum.Font.GothamBold,
+	TextSize = 17,
+	ZIndex = 12,
+})
+local PageServerImage = Create("ImageLabel", {
+	Position = UDim2.new(0, 14, 0, 50),
+	Size = UDim2.new(1, -28, 0, 150),
+	BackgroundColor3 = Palette.Inner,
+	BorderSizePixel = 0,
+	Image = Images.Server,
+	ScaleType = Enum.ScaleType.Fit,
+	ZIndex = 12,
+}, PageServerCard)
+Corner(PageServerImage, 12)
+local PageJoinButton = Button(PageServerCard, {
+	Position = UDim2.new(0, 14, 1, -62),
+	Size = UDim2.new(1, -28, 0, 48),
+	BackgroundColor3 = Palette.Inner,
+	Text = "Join Discord",
+	Font = Enum.Font.GothamBold,
+	TextSize = 14,
+	ZIndex = 12,
+})
+Corner(PageJoinButton, 12)
+Outline(PageJoinButton, 0.35)
 
 local DesktopTabs = {
 	{ "Home", 20, 220, 330, 60 },
@@ -228,14 +382,41 @@ local DesktopTabs = {
 	{ "Console", 20, 554, 330, 57 },
 	{ "Settings", 20, 626, 330, 61 },
 }
+local DesktopTabGeometry = {}
+local DesktopHomeShade = Create("Frame", {
+	Name = "HomeUnselectedTint",
+	Position = UDim2.new(0, 20, 0, 220),
+	Size = UDim2.new(0, 330, 0, 60),
+	BackgroundColor3 = Palette.Background,
+	BackgroundTransparency = 0.58,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 2,
+}, Desktop)
+Corner(DesktopHomeShade, 17)
+local DesktopSelectedFrame = Create("Frame", {
+	Name = "SelectedNavigation",
+	Position = UDim2.new(0, 20, 0, 220),
+	Size = UDim2.new(0, 330, 0, 60),
+	BackgroundColor3 = Palette.Selected,
+	BackgroundTransparency = 0.68,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 3,
+}, Desktop)
+Corner(DesktopSelectedFrame, 17)
+Create("UIStroke", {
+	Color = Color3.fromRGB(200, 200, 207),
+	Thickness = 1,
+	Transparency = 0.48,
+}, DesktopSelectedFrame)
 
 for _, Item in ipairs(DesktopTabs) do
 	local Name = Item[1]
+	DesktopTabGeometry[Name] = { Item[2], Item[3], Item[4], Item[5] }
 	local Tab = DesktopHit("Tab_" .. Name, UDim2.new(0, Item[2], 0, Item[3]), UDim2.new(0, Item[4], 0, Item[5]))
 	Tab.Activated:Connect(function()
-		CurrentPage = Name
-		PageOverlay.Visible = Name ~= "Home"
-		DesktopPageTitle.Text = Name
+		SelectPage(Name)
 	end)
 end
 
@@ -250,14 +431,7 @@ local DesktopSearchCover = Create("Frame", {
 }, Desktop)
 Corner(DesktopSearchCover, 29)
 Outline(DesktopSearchCover, 0.25)
-Text(DesktopSearchCover, "⌕", {
-	Position = UDim2.new(0, 15, 0, 0),
-	Size = UDim2.new(0, 38, 1, 0),
-	Font = Enum.Font.Gotham,
-	TextSize = 24,
-	TextXAlignment = Enum.TextXAlignment.Center,
-	ZIndex = 21,
-})
+Magnifier(DesktopSearchCover, 23, 20, 1, 22)
 
 local DesktopSearch = Create("TextBox", {
 	Name = "SearchInput",
@@ -269,7 +443,8 @@ local DesktopSearch = Create("TextBox", {
 	Text = "",
 	TextColor3 = Palette.Text,
 	TextSize = 16,
-	PlaceholderText = "",
+	PlaceholderText = "Search...",
+	PlaceholderColor3 = Palette.Muted,
 	ClearTextOnFocus = false,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	ZIndex = 21,
@@ -349,6 +524,7 @@ local Mobile = Create("Frame", {
 	ClipsDescendants = true,
 	Visible = false,
 }, ScreenGui)
+local MobileScale = Create("UIScale", { Scale = 1 }, Mobile)
 Corner(Mobile, 20)
 Outline(Mobile, 0.18)
 
@@ -402,7 +578,8 @@ local MobileSearch = Create("TextBox", {
 }, Mobile)
 Corner(MobileSearch, 20)
 Outline(MobileSearch, 0.35)
-Create("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 12) }, MobileSearch)
+Create("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 12) }, MobileSearch)
+Magnifier(Mobile, 27, 81, 0.9, 4)
 
 local MobileBanner = Create("ImageLabel", {
 	Name = "WelcomeBanner",
@@ -537,31 +714,177 @@ Text(MobileFooter, "HISANNO  |  SAB RNG", {
 
 local MobilePlaceholder = Create("Frame", {
 	Name = "Page",
-	Size = UDim2.new(1, -5, 0, 190),
-	BackgroundColor3 = Palette.Card,
+	Size = UDim2.new(1, -5, 0, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	Visible = false,
 	LayoutOrder = 2,
 }, MobileContent)
-Corner(MobilePlaceholder, 16)
-Outline(MobilePlaceholder, 0.3)
-local MobilePageTitle = Text(MobilePlaceholder, "", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(1, -30, 0, 34),
-	Font = Enum.Font.GothamBold,
-	TextSize = 19,
-	TextXAlignment = Enum.TextXAlignment.Center,
+Create("UIListLayout", {
+	Padding = UDim.new(0, 12),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, MobilePlaceholder)
+
+local MobileSectionHero = Create("ImageLabel", {
+	Name = "PageBanner",
+	Size = UDim2.new(1, 0, 0, 96),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	Image = Images.Banner,
+	ScaleType = Enum.ScaleType.Fit,
+	ClipsDescendants = true,
+	LayoutOrder = 1,
+}, MobilePlaceholder)
+Corner(MobileSectionHero, 16)
+Outline(MobileSectionHero, 0.25)
+local MobileSectionShade = Create("Frame", {
+	Size = UDim2.new(0.58, 0, 1, 0),
+	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+	BorderSizePixel = 0,
+	ZIndex = 2,
+}, MobileSectionHero)
+Create("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.72, 0.08),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+	Rotation = 0,
+}, MobileSectionShade)
+Text(MobileSectionHero, "Welcome to", {
+	Position = UDim2.new(0, 20, 0, 20),
+	Size = UDim2.new(0, 220, 0, 20),
+	TextSize = 13,
+	ZIndex = 3,
+})
+local MobilePageTitle = Text(MobileSectionHero, "", {
+	Position = UDim2.new(0, 18, 0, 37),
+	Size = UDim2.new(0.7, -18, 0, 34),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 25,
+	ZIndex = 3,
+})
+Text(MobileSectionHero, "Enjoy your time!", {
+	Position = UDim2.new(0, 20, 0, 68),
+	Size = UDim2.new(0, 220, 0, 18),
+	TextColor3 = Palette.Muted,
+	TextSize = 12,
+	ZIndex = 3,
 })
 
+local MobileSectionInfo = Create("Frame", {
+	Name = "SectionInformation",
+	Size = UDim2.new(1, 0, 0, 132),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	LayoutOrder = 2,
+}, MobilePlaceholder)
+Corner(MobileSectionInfo, 16)
+Outline(MobileSectionInfo, 0.3)
+Text(MobileSectionInfo, "Information", {
+	Position = UDim2.new(0, 16, 0, 8),
+	Size = UDim2.new(1, -32, 0, 28),
+	Font = Enum.Font.GothamBold,
+	TextSize = 16,
+})
+Text(MobileSectionInfo, "Section", {
+	Position = UDim2.new(0, 16, 0, 48),
+	Size = UDim2.new(0.45, 0, 0, 30),
+	TextColor3 = Palette.Muted,
+})
+local MobileSectionValue = Text(MobileSectionInfo, "", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 48),
+	Size = UDim2.new(0.5, 0, 0, 30),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Font = Enum.Font.GothamMedium,
+})
+Text(MobileSectionInfo, "Status", {
+	Position = UDim2.new(0, 16, 0, 82),
+	Size = UDim2.new(0.45, 0, 0, 30),
+	TextColor3 = Palette.Muted,
+})
+Text(MobileSectionInfo, "Ready", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 82),
+	Size = UDim2.new(0.5, 0, 0, 30),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Font = Enum.Font.GothamMedium,
+})
+
+local MobileSectionServer = Create("Frame", {
+	Name = "SectionServer",
+	Size = UDim2.new(1, 0, 0, 190),
+	BackgroundColor3 = Palette.Card,
+	BorderSizePixel = 0,
+	LayoutOrder = 3,
+}, MobilePlaceholder)
+Corner(MobileSectionServer, 16)
+Outline(MobileSectionServer, 0.3)
+Text(MobileSectionServer, "Server Info", {
+	Position = UDim2.new(0, 16, 0, 8),
+	Size = UDim2.new(1, -32, 0, 28),
+	Font = Enum.Font.GothamBold,
+	TextSize = 16,
+})
+local MobileSectionServerImage = Create("ImageLabel", {
+	Position = UDim2.new(0, 12, 0, 42),
+	Size = UDim2.new(1, -24, 0, 108),
+	BackgroundColor3 = Palette.Inner,
+	BorderSizePixel = 0,
+	Image = Images.Server,
+	ScaleType = Enum.ScaleType.Fit,
+}, MobileSectionServer)
+Corner(MobileSectionServerImage, 12)
+local MobileSectionJoin = Button(MobileSectionServer, {
+	Position = UDim2.new(0, 12, 1, -52),
+	Size = UDim2.new(1, -24, 0, 40),
+	BackgroundColor3 = Palette.Inner,
+	Text = "Join Discord",
+	Font = Enum.Font.GothamBold,
+	TextSize = 14,
+})
+Corner(MobileSectionJoin, 12)
+Outline(MobileSectionJoin, 0.35)
+
 local MobilePageNames = { "Home", "Admin Abuse", "Misc", "Windows", "Server", "Console", "Settings" }
-local function SelectPage(Name)
+local PageTween
+SelectPage = function(Name)
 	CurrentPage = Name
-	PageOverlay.Visible = Name ~= "Home"
+	if PageTween then
+		PageTween:Cancel()
+		PageTween = nil
+	end
+	if Name == "Home" then
+		PageOverlay.Visible = false
+		PageOverlay.Position = UDim2.new(0, 375, 0, 82)
+	else
+		PageOverlay.Position = UDim2.new(0, 375, 0, 90)
+		PageOverlay.Visible = true
+		PageTween = TweenService:Create(PageOverlay, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0, 375, 0, 82),
+		})
+		PageTween:Play()
+	end
 	DesktopPageTitle.Text = Name
+	PageSectionValue.Text = Name
+	DesktopHomeShade.Visible = Name ~= "Home"
+	if Name ~= "Home" then
+		local Geometry = DesktopTabGeometry[Name]
+		if Geometry then
+			DesktopSelectedFrame.Position = UDim2.new(0, Geometry[1], 0, Geometry[2])
+			DesktopSelectedFrame.Size = UDim2.new(0, Geometry[3], 0, Geometry[4])
+			DesktopSelectedFrame.Visible = true
+		end
+	else
+		DesktopSelectedFrame.Visible = false
+	end
 	MobileHome.Visible = Name == "Home"
 	MobilePlaceholder.Visible = Name ~= "Home"
 	MobilePageTitle.Text = Name
+	MobileSectionValue.Text = Name
 	for TabName, Tab in pairs(MobileTabs) do
 		local Selected = TabName == Name
 		Tab.BackgroundColor3 = Selected and Palette.Selected or Palette.Card
@@ -588,42 +911,57 @@ for Index, Name in ipairs(MobilePageNames) do
 	end)
 end
 
-local Pill = Create("ImageButton", {
+local Pill = Create("Frame", {
 	Name = "Pill",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 1984, 0, 430),
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromOffset(0, 0),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	AutoButtonColor = false,
-	Image = Images.Pill,
-	ScaleType = Enum.ScaleType.Fit,
 	Visible = false,
 }, ScreenGui)
-local PillScale = Create("UIScale", { Scale = 0.72 }, Pill)
-local PillDiscord = Button(Pill, {
-	Name = "PillDiscord",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 0),
-	Size = UDim2.new(0.17, 0, 1, 0),
+local PillImage = Create("ImageLabel", {
+	Name = "Artwork",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Image = Images.Pill,
+	ScaleType = Enum.ScaleType.Fit,
+	ZIndex = 1,
+}, Pill)
+local PillDragHandle = Button(Pill, {
+	Name = "DragAndRestore",
+	Position = UDim2.new(0, 0, 0, 0),
+	Size = UDim2.new(0.82, 0, 1, 0),
 	BackgroundTransparency = 1,
 	TextTransparency = 1,
 	ZIndex = 3,
 })
+local PillDiscord = Button(Pill, {
+	Name = "PillDiscord",
+	Position = UDim2.new(0.83, 0, 0, 0),
+	Size = UDim2.new(0.17, 0, 1, 0),
+	BackgroundTransparency = 1,
+	TextTransparency = 1,
+	ZIndex = 4,
+})
 
+local PillPositioned = false
+local IconPositioned = false
 local IconButton = Create("ImageButton", {
 	Name = "HIcon",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 78, 0, 78),
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromOffset(64, 64),
 	BackgroundColor3 = Palette.Background,
 	BorderSizePixel = 0,
+	ClipsDescendants = true,
 	AutoButtonColor = false,
 	Image = Images.Logo,
 	ScaleType = Enum.ScaleType.Fit,
 	Visible = false,
 }, ScreenGui)
-Corner(IconButton, 19)
+Corner(IconButton, 16)
 Outline(IconButton, 0.15)
 
 local function SetState(State)
@@ -641,6 +979,57 @@ local function SetState(State)
 	end
 end
 
+local function MakeDraggable(Target, Handle, OnClick)
+	local Dragging = false
+	local DragInput
+	local PointerStart
+	local TargetStart
+	local Moved = false
+
+	Handle.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			Dragging = true
+			DragInput = Input
+			PointerStart = Input.Position
+			TargetStart = Target.AbsolutePosition
+			Moved = false
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(Input)
+		if Dragging and (Input.UserInputType == Enum.UserInputType.MouseMovement or Input == DragInput) then
+			local Delta = Input.Position - PointerStart
+			if Delta.Magnitude > 5 then
+				Moved = true
+			end
+			local Viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(0, 0)
+			local Size = Target.AbsoluteSize
+			local X = math.clamp(TargetStart.X + Delta.X, 0, math.max(0, Viewport.X - Size.X))
+			local Y = math.clamp(TargetStart.Y + Delta.Y, 0, math.max(0, Viewport.Y - Size.Y))
+			Target.Position = UDim2.fromOffset(X, Y)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(Input)
+		if Dragging and (Input == DragInput or Input.UserInputType == Enum.UserInputType.MouseButton1) then
+			Dragging = false
+			DragInput = nil
+			if Moved then
+				task.delay(0.15, function()
+					Moved = false
+				end)
+			end
+		end
+	end)
+
+	Handle.Activated:Connect(function()
+		if not Moved then
+			OnClick()
+		end
+		Moved = false
+	end)
+end
+
 DesktopMinimize.Activated:Connect(function()
 	SetState("pill")
 end)
@@ -653,21 +1042,40 @@ end)
 MobileClose.Activated:Connect(function()
 	SetState("icon")
 end)
-Pill.Activated:Connect(function()
+MakeDraggable(Pill, PillDragHandle, function()
 	SetState("open")
 end)
 PillDiscord.Activated:Connect(OpenDiscord)
-IconButton.Activated:Connect(function()
+MakeDraggable(IconButton, IconButton, function()
 	SetState("open")
 end)
 DesktopDiscordLeft.Activated:Connect(OpenDiscord)
 DesktopDiscordJoin.Activated:Connect(OpenDiscord)
+PageJoinButton.Activated:Connect(OpenDiscord)
 MobileJoin.Activated:Connect(OpenDiscord)
+MobileSectionJoin.Activated:Connect(OpenDiscord)
 
 local function UpdateData()
 	for _, Entry in pairs(MobileValues) do
 		Entry.Value.Text = Entry.Get()
 	end
+end
+
+local function FitMovable(Target, ViewWidth, ViewHeight, Width, Height, WasPositioned)
+	local X
+	local Y
+	if WasPositioned then
+		X = Target.Position.X.Offset
+		Y = Target.Position.Y.Offset
+	else
+		X = (ViewWidth - Width) / 2
+		Y = (ViewHeight - Height) / 2
+	end
+	Target.Size = UDim2.fromOffset(Width, Height)
+	X = math.clamp(X, 0, math.max(0, ViewWidth - Width))
+	Y = math.clamp(Y, 0, math.max(0, ViewHeight - Height))
+	Target.Position = UDim2.fromOffset(X, Y)
+	return true
 end
 
 local function UpdateLayout()
@@ -683,25 +1091,38 @@ local function UpdateLayout()
 	local DesktopFit = math.min((Width * 0.885) / 1480, (Height * 0.852) / 802, 1.25)
 	DesktopScale.Scale = math.max(0.2, DesktopFit)
 
-	local MobileWidth = math.max(280, math.min(620, Width - 20))
-	local MobileHeight = math.max(300, Height - 20)
-	Mobile.Size = UDim2.new(0, MobileWidth, 0, MobileHeight)
-	local BannerWidth = MobileWidth - 24
+	local MobileScaleFactor = math.clamp(math.min(Width / 390, Height / 844), 0.75, 1.18)
+	MobileScale.Scale = MobileScaleFactor
+	local MobileWidth = math.max(240, math.min(620, Width - 20))
+	local MobileHeight = math.max(240, Height - 20)
+	local LayoutWidth = MobileWidth / MobileScaleFactor
+	local LayoutHeight = MobileHeight / MobileScaleFactor
+	Mobile.Size = UDim2.fromOffset(LayoutWidth, LayoutHeight)
+	local BannerWidth = LayoutWidth - 24
 	local BannerHeight = math.floor(BannerWidth * 308 / 1085)
 	MobileBanner.Size = UDim2.new(1, -24, 0, BannerHeight)
+	MobilePageTitle.TextSize = LayoutWidth < 350 and 21 or 25
 	MobileNav.Position = UDim2.new(0, 12, 0, 120 + BannerHeight + 10)
 	MobileContent.Position = UDim2.new(0, 12, 0, 120 + BannerHeight + 58)
 	MobileContent.Size = UDim2.new(1, -24, 1, -(120 + BannerHeight + 70))
-	local PreviewWidth = MobileWidth - 48
+	MobileSectionHero.Size = UDim2.new(1, -5, 0, BannerHeight)
+
+	local PreviewWidth = LayoutWidth - 48
 	local PreviewHeight = math.floor(PreviewWidth * 149 / 439)
 	MobileServerPreview.Size = UDim2.new(1, -24, 0, PreviewHeight)
 	MobileJoin.Position = UDim2.new(0, 12, 0, 52 + PreviewHeight + 8)
 	MobileServer.Size = UDim2.new(1, -5, 0, 52 + PreviewHeight + 56)
+	MobileSectionServerImage.Size = UDim2.new(1, -24, 0, PreviewHeight)
+	MobileSectionJoin.Position = UDim2.new(0, 12, 0, 52 + PreviewHeight + 8)
+	MobileSectionServer.Size = UDim2.new(1, -5, 0, 52 + PreviewHeight + 56)
 
-	local FitPill = math.min((Width - 24) / 1984, (Height - 24) / 430, 0.72)
-	PillScale.Scale = math.max(0.12, FitPill)
-	local IconSize = math.max(54, math.min(88, Width - 32, Height - 32))
-	IconButton.Size = UDim2.new(0, IconSize, 0, IconSize)
+	local PillFit = math.min((Width * 0.68) / 1984, (Height * 0.42) / 430, 1)
+	local PillWidth = 1984 * PillFit
+	local PillHeight = 430 * PillFit
+	PillPositioned = FitMovable(Pill, Width, Height, PillWidth, PillHeight, PillPositioned)
+
+	local IconSize = math.clamp(math.min(Width * 0.06, Height * 0.11, 64), 48, 64)
+	IconPositioned = FitMovable(IconButton, Width, Height, IconSize, IconSize, IconPositioned)
 
 	Desktop.Visible = CurrentState == "open" and not CompactLayout
 	Mobile.Visible = CurrentState == "open" and CompactLayout
