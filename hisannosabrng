@@ -70,6 +70,22 @@ local LP = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 local presetLogic = type(env.HISANNO_Logic) == "table" and env.HISANNO_Logic or nil
 if env.HISANNO_Close then pcall(env.HISANNO_Close) end -- выгрузка прошлой версии
+
+-- Явные Roblox UserId, а не никнеймы: роли не меняются при переименовании.
+-- Старый HISANNO_Close очищает эти globals, поэтому роли создаём после него.
+do
+	local roles = {
+		[9855747595] = "OWNER", -- acucool0
+		[2696715710] = "ADMIN", -- Spike_Boss33
+		[8605387982] = "ADMIN", -- raster22828
+	}
+	env.HISANNO_Roles = roles
+	env.HISANNO_Role = function(player)
+		local id = type(player) == "number" and player or (player and player.UserId)
+		return roles[id]
+	end
+end
+
 if presetLogic then -- свои функции: и зарегистрированные до запуска, и пережившие перезапуск
 	for id, fn in pairs(presetLogic) do
 		if type(fn) == "function" then Logic[id] = fn end
@@ -950,56 +966,195 @@ local function addChoice(section, id, title, options, default)
 	Controls[id] = set
 end
 
-local function addChoiceGrid(section, id, title, options, default, perRow) -- multi-select по рядам
-	perRow = perRow or 4
-	local rows = math.ceil(#options / perRow)
-	local line = newRow(section, 32 + rows * 28 + (rows - 1) * 5)
-	text(line, title, 12, WHITE, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 18) })
-	local grid = frame(line, nil, { Position = UDim2.fromOffset(8, 28), Size = UDim2.new(1, -16, 0, rows * 33 - 5), BackgroundTransparency = 1 })
-	local styles, selected = {}, {}
-	Defaults[id] = default
-	local function normalize(value)
-		local result = {}
-		if type(value) == "string" then
-			if table.find(options, value) then result[value] = true end
-		elseif type(value) == "table" then
-			for _, name in ipairs(options) do
-				if value[name] == true then result[name] = true end
-				for _, entry in ipairs(value) do
-					if entry == name then result[name] = true end
+-- Отдельные popup'ы для выбора параметров Auto Fuse.
+-- Helper живёт в do-block, чтобы не раздувать общий список locals.
+do
+	local activePopup = nil
+
+	local function closePopup()
+		if activePopup then
+			local old = activePopup
+			activePopup = nil
+			old:Destroy()
+		end
+	end
+
+	connect(UIS.InputBegan, function(input, busy)
+		if not busy and activePopup and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+			closePopup()
+		end
+	end)
+
+	function Internal._openPopup(title, width, height)
+		closePopup()
+		local layer = frame(gui, nil, {
+			Name = "HISANNO_Popup", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK,
+			BackgroundTransparency = 0.55, Active = true, ZIndex = 100,
+		})
+		local card = frame(layer, 18, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(width, height), BackgroundColor3 = rgb(12, 12, 18), ZIndex = 1,
+		})
+		stroke(card, WHITE, 1.5, 0.35)
+		text(card, title, 18, WHITE, {
+			Position = UDim2.fromOffset(16, 15), Size = UDim2.new(1, -76, 0, 26), Font = Enum.Font.GothamBlack,
+		})
+		local close
+		close = function()
+			if activePopup == layer then activePopup = nil end
+			layer:Destroy()
+		end
+		local closePress, closeStyle = pillButton(card, "X", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(34, 30), ZIndex = 3,
+		})
+		closeStyle(false)
+		connect(closePress.Activated, close)
+		local body = frame(card, nil, {
+			Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -28, 1, -70),
+			BackgroundTransparency = 1, ZIndex = 2,
+		})
+		activePopup = layer
+		return body, close
+	end
+
+	function Internal._addPopupChoice(section, id, title, options, default, kind)
+		kind = kind == "multi" and "multi" or "single"
+		local line = newRow(section, 58)
+		text(line, title, 12, WHITE, { Position = UDim2.fromOffset(12, 7), Size = UDim2.new(1, -24, 0, 18) })
+		local summary = text(line, "", 10, MIST, {
+			Position = UDim2.fromOffset(12, 29), Size = UDim2.new(1, -142, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		local press, style = pillButton(line, "Choose", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(108, 30),
+		})
+		style(false)
+		Defaults[id] = default
+
+		local function optionLabel(option)
+			return type(option) == "table" and tostring(option.label) or tostring(option)
+		end
+		local function optionValue(option)
+			return type(option) == "table" and option.value or option
+		end
+		local function normalize(value)
+			if kind == "single" then
+				local number = tonumber(value)
+				if number then return math.max(0, math.floor(number)) end
+				for _, option in ipairs(options) do
+					if tostring(optionValue(option)) == tostring(value) or optionLabel(option) == tostring(value) then
+						return tonumber(optionValue(option)) or default
+					end
+				end
+				return default
+			end
+			local result = {}
+			if type(value) == "string" then
+				for _, option in ipairs(options) do
+					if optionLabel(option) == value then result[value] = true end
+				end
+			elseif type(value) == "table" then
+				for _, option in ipairs(options) do
+					local name = optionLabel(option)
+					if value[name] == true then result[name] = true end
+					for _, entry in ipairs(value) do
+						if entry == name then result[name] = true end
+					end
 				end
 			end
+			return result
 		end
-		return result
-	end
-	local function draw()
-		for name, style in pairs(styles) do style(selected[name] == true) end
-	end
-	local function set(value)
-		if value == nil then value = default end
-		if type(value) == "string" and not table.find(options, value) then value = default end
-		selected = normalize(value)
-		Flags[id] = selected
-		draw()
-		fire(id, selected)
-	end
-	for index, name in ipairs(options) do
-		local row = math.floor((index - 1) / perRow)
-		local column = (index - 1) % perRow
-		local press, style = pillButton(grid, name, {
-			Position = UDim2.new(column / perRow, 0, 0, row * 33),
-			Size = UDim2.new(1 / perRow, -4, 0, 28),
-		})
-		styles[name] = style
+		local function caption()
+			local value = Flags[id]
+			if kind == "single" then
+				for _, option in ipairs(options) do
+					if tonumber(optionValue(option)) == tonumber(value) then return optionLabel(option) end
+				end
+				if tonumber(value) == 0 then return "No limit" end
+				return moneyText(tonumber(value) or default)
+			end
+			local selected = normalize(value)
+			local names = {}
+			for _, option in ipairs(options) do
+				local name = optionLabel(option)
+				if selected[name] then names[#names + 1] = name end
+			end
+			if #names == 0 then return "None selected" end
+			if #names == #options then return "All rarities" end
+			return table.concat(names, ", ")
+		end
+		local function set(value)
+			if value == nil then value = default end
+			Flags[id] = normalize(value)
+			summary.Text = caption()
+			fire(id, Flags[id])
+		end
+		set(Flags[id])
+		Controls[id] = set
+
 		connect(press.Activated, function()
-			selected[name] = not selected[name]
-			set(selected)
-			save()
+			local multi = kind == "multi"
+			local body, close = Internal._openPopup(title, multi and 470 or 410, multi and 400 or 350)
+			local scroll = new("ScrollingFrame", {
+				Size = UDim2.new(1, 0, 1, multi and -48 or 0), BackgroundTransparency = 1,
+				ScrollBarThickness = 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.55,
+				ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), Parent = body,
+			})
+			list(scroll, 6)
+			local styles = {}
+			local function draw()
+				local selected = normalize(Flags[id])
+				for name, item in pairs(styles) do
+					if multi then
+						item.style(selected[name] == true)
+					else
+						item.style(tonumber(optionValue(item.option)) == tonumber(selected))
+					end
+				end
+			end
+			for index, option in ipairs(options) do
+				local name = optionLabel(option)
+				local optionPress, optionStyle = pillButton(scroll, name, { Size = UDim2.new(1, 0, 0, 36), LayoutOrder = index })
+				styles[name] = { style = optionStyle, option = option }
+				connect(optionPress.Activated, function()
+					if multi then
+						local selected = normalize(Flags[id])
+						selected[name] = not selected[name]
+						set(selected)
+						save()
+						draw()
+					else
+						set(optionValue(option))
+						save()
+						close()
+					end
+				end)
+			end
+			scroll.CanvasSize = UDim2.fromOffset(0, #options * 42)
+			if multi then
+				local actions = frame(body, nil, {
+					AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
+					Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1,
+				})
+				list(actions, 6, true)
+				local function bulk(all)
+					local selected = {}
+					if all then
+						for _, option in ipairs(options) do selected[optionLabel(option)] = true end
+					end
+					set(selected)
+					save()
+					draw()
+				end
+				local allPress = pillButton(actions, "Select all", { Size = UDim2.new(1 / 3, -4, 1, 0) })
+				local clearPress = pillButton(actions, "Clear", { Size = UDim2.new(1 / 3, -4, 1, 0) })
+				local donePress = pillButton(actions, "Done", { Size = UDim2.new(1 / 3, -4, 1, 0) })
+				connect(allPress.Activated, function() bulk(true) end)
+				connect(clearPress.Activated, function() bulk(false) end)
+				connect(donePress.Activated, close)
+			end
+			draw()
 		end)
 	end
-	paint(draw)
-	set(Flags[id])
-	Controls[id] = set
 end
 
 local function addAction(section, title, caption, onClick)
@@ -1120,6 +1275,16 @@ do
 			LightInfluence = 0, Parent = anchor,
 		})
 		local tags = type(TAGS.roster.tags) == "table" and TAGS.roster.tags[tostring(player.UserId)] or nil
+		local role = env.HISANNO_Role and env.HISANNO_Role(player)
+		if role then
+			local merged = { role }
+			if type(tags) == "table" then
+				for _, name in ipairs(tags) do
+					if tostring(name) ~= role then merged[#merged + 1] = name end
+				end
+			end
+			tags = merged
+		end
 		local first = nil
 		if type(tags) == "table" and #tags > 0 then
 			local parts = {}
@@ -1176,6 +1341,11 @@ local chat = newPage("Live Chat", "chat")
 group("APP")
 local settings = newPage("Settings", "sliders")
 local config = newPage("Config", "disk")
+local panel = nil
+if env.HISANNO_Role and env.HISANNO_Role(LP) then
+	group("PRIVATE")
+	panel = newPage("Panel", "crown")
+end
 
 -- Home ----------------------------------------------------------------------
 local homeStats
@@ -1222,7 +1392,7 @@ local function setupAutoFeatures()
 	local rs = game:GetService("ReplicatedStorage")
 	local fuse = {
 		enabled = false, generation = 0, busyUntil = 0, started = false,
-		signature = nil, claimed = nil, paused = false, skipSignature = nil, skipAt = 0,
+		signature = nil, claimed = nil, paused = false, skipAt = 0,
 		net = nil, startRemote = nil, claimRemote = nil, fuseConfig = nil, rollConfig = nil,
 		modulesAt = -100, maxIncome = tonumber(Flags.fuseMaxIncome) or 30000000,
 		rarity = Flags.fuseRarity or { Secret = true }, remotes = setmetatable({}, { __mode = "k" }),
@@ -1291,12 +1461,6 @@ local function setupAutoFeatures()
 			pcall(function() return remote:InvokeServer((unpack or table.unpack)(args)) end)
 		end)
 		return true
-	end
-
-	local function serverNow()
-		local ok, value = pcall(function() return workspace:GetServerTimeNow() end)
-		if ok and type(value) == "number" then return value end
-		return nil
 	end
 
 	local function labelIncome(name)
@@ -1387,36 +1551,36 @@ local function setupAutoFeatures()
 		local ok, endValue = pcall(function() return LP:GetAttribute("FuseEnds") end)
 		if not ok then return end
 		local signature = fuseSignature(endValue)
+		local now = os.clock()
 		if signature ~= fuse.signature then
+			local previous = fuse.signature
 			fuse.signature = signature
 			fuse.claimed = nil
-			if type(endValue) == "number" then fuse.started = false end
+			-- A new active fuse, or leaving an old active fuse, permits a new Start.
+			-- While Start is awaiting a nil attribute, keep its request in flight.
+			if type(endValue) == "number" or (previous ~= nil and previous ~= "none") then
+				fuse.started = false
+			end
 		end
 		if fuse.paused then
-			-- Новый FuseEnds — новый цикл; старый skipped не вызывает повторных вызовов.
-			if type(endValue) == "number" and signature ~= fuse.skipSignature then
-				fuse.paused = false
-				fuse.started = false
-			else
-				return
-			end
+			if now < fuse.busyUntil then return end
+			fuse.paused = false
+			fuse.started = false
 		end
 		refreshModules()
-		local now = os.clock()
 		if now < fuse.busyUntil then return end
 		if type(endValue) == "number" then
+			-- Claim is notification-only: FuseEnds tracks the cycle, but the
+			-- near-end timer must not invoke Fuse/Claim by itself.
 			fuse.started = false
-			local server = serverNow()
-			if server and endValue - server <= 1 and fuse.claimed ~= signature and fuse.claimRemote then
-				fuse.claimed = signature
-				fuse.busyUntil = now + 3
-				invoke(fuse.claimRemote)
-				toast("[FUSE] Claiming result...", true)
-			end
 			return
 		end
-		-- Пока сервер не создал новый FuseEnds, не отправляем Start снова.
-		if fuse.started then return end
+		-- Do not send Start repeatedly while the server is creating FuseEnds.
+		-- If that request times out, allow one retry instead of sticking forever.
+		if fuse.started then
+			if now < fuse.busyUntil then return end
+			fuse.started = false
+		end
 		local items = eligibleItems()
 		local slots = fuse.fuseConfig and tonumber(fuse.fuseConfig.MaxSlots) or 4
 		slots = math.max(1, math.floor(slots or 4))
@@ -1437,6 +1601,7 @@ local function setupAutoFeatures()
 		fuse.started = false
 		fuse.claimed = nil
 		fuse.paused = false
+		fuse.skipAt = 0
 		fuse.signature = nil
 		fuse.busyUntil = 0
 		if not on then return end
@@ -1469,15 +1634,25 @@ local function setupAutoFeatures()
 		if not fuse.enabled or fuse.paused then return end
 		for index = 1, select("#", ...) do
 			if isSkipMessage(select(index, ...), 0) then
+				local ok, endValue = pcall(function() return LP:GetAttribute("FuseEnds") end)
+				if not ok then return end
+				local signature = fuseSignature(endValue)
 				local now = os.clock()
 				if now - fuse.skipAt < 2 then return end
+				if type(endValue) == "number" and fuse.claimed == signature then return end
+				refreshModules(true)
+				if not fuse.claimRemote then
+					toast("Auto Fuse: Claim remote not found", true)
+					return
+				end
 				fuse.skipAt = now
+				fuse.signature = signature
+				fuse.claimed = signature
 				fuse.paused = true
 				fuse.started = true
-				fuse.claimed = fuse.signature
-				fuse.skipSignature = fuse.signature
-				fuse.busyUntil = now + 5
-				toast("Auto Fuse: jumpscare skip, пауза", true)
+				fuse.busyUntil = now + 4
+				invoke(fuse.claimRemote)
+				toast("[FUSE] Claiming skipped result...", true)
 				return
 			end
 		end
@@ -1519,7 +1694,12 @@ local function setupAutoFeatures()
 	end
 
 	if TextChatService and TextChatService.MessageReceived then
-		connect(TextChatService.MessageReceived, function(message) onFuseNotify(message) end)
+		connect(TextChatService.MessageReceived, function(message)
+			local source = type(message) == "table" and message.TextSource or nil
+			if not source or source.UserId == 0 or (env.HISANNO_Role and env.HISANNO_Role(source.UserId)) then
+				onFuseNotify(message)
+			end
+		end)
 	end
 	connect(rs.DescendantAdded, function(object)
 		if object:IsA("RemoteEvent") and object.Name:lower():find("servernotify", 1, true) then watchRemote(object) end
@@ -1616,6 +1796,83 @@ local function setupAutoFeatures()
 end
 setupAutoFeatures()
 
+-- Private Panel: owner/admin only. The banner is local and does not invent a
+-- server announcement protocol that is not present in the supplied source.
+do
+	if panel then
+		local announcement = { generation = 0 }
+		local function showAnnouncement(message, duration, role)
+			announcement.generation = announcement.generation + 1
+			local generation = announcement.generation
+			local previous = root:FindFirstChild("HISANNO_Announcement")
+			if previous then previous:Destroy() end
+			local sg = new("ScreenGui", {
+				Name = "HISANNO_Announcement", ResetOnSpawn = false, IgnoreGuiInset = true,
+				DisplayOrder = 300, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root,
+			})
+			local holder = frame(sg, 16, {
+				AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18),
+				Size = UDim2.fromOffset(540, 96), BackgroundColor3 = rgb(12, 12, 18), ZIndex = 1,
+			})
+			stroke(holder, WHITE, 1.5, 0.35)
+			local bar = frame(holder, 0, { Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(4, 24), BackgroundColor3 = theme.a })
+			gradient(bar, {})
+			text(holder, "HISANNO | ANNOUNCEMENT", 12, theme.a, {
+				Position = UDim2.fromOffset(28, 10), Size = UDim2.new(1, -42, 0, 18), Font = Enum.Font.GothamBlack,
+			})
+			text(holder, "@" .. LP.Name .. " [" .. tostring(role) .. "]", 10, MIST, {
+				Position = UDim2.fromOffset(28, 29), Size = UDim2.new(1, -42, 0, 15),
+			})
+			text(holder, message, 14, WHITE, {
+				Position = UDim2.fromOffset(28, 47), Size = UDim2.new(1, -56, 0, 34),
+				TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			local progress = frame(holder, 0, {
+				Position = UDim2.new(0, 14, 1, -8), Size = UDim2.new(1, -28, 0, 3), BackgroundColor3 = theme.a,
+			})
+			tween(progress, { Size = UDim2.new(0, 0, 0, 3) }, duration, Enum.EasingStyle.Linear)
+			task.delay(duration, function()
+				if generation ~= announcement.generation then return end
+				tween(holder, { BackgroundTransparency = 1 }, 0.25)
+				task.delay(0.25, function()
+					if generation == announcement.generation then sg:Destroy() end
+				end)
+			end)
+		end
+
+		local section = newSection(panel, "Hisanno Announcement", "Текст и длительность показа", "bell", true)
+		local line = newRow(section, 122)
+		text(line, "Announcement text", 12, WHITE, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 18) })
+		local messageBox = textBox(line, "Write your announcement", {
+			Position = UDim2.fromOffset(12, 29), Size = UDim2.new(1, -24, 0, 45), MultiLine = true, TextWrapped = true,
+		})
+		local secondsBox = textBox(line, "Seconds", { Text = "5", Position = UDim2.fromOffset(12, 84), Size = UDim2.fromOffset(100, 28) })
+		local minutesBox = textBox(line, "Minutes", { Text = "0", Position = UDim2.fromOffset(120, 84), Size = UDim2.fromOffset(100, 28) })
+		text(line, "sec", 10, MIST, { Position = UDim2.fromOffset(116, 91), Size = UDim2.fromOffset(28, 14) })
+		text(line, "min", 10, MIST, { Position = UDim2.fromOffset(224, 91), Size = UDim2.fromOffset(28, 14) })
+		local showPress, showStyle = pillButton(line, "Show announcement", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0, 98), Size = UDim2.fromOffset(174, 30),
+		})
+		showStyle(true)
+		connect(showPress.Activated, function()
+			local message = messageBox.Text:match("^%s*(.-)%s*$")
+			local seconds = math.max(0, math.floor(tonumber(secondsBox.Text) or 0))
+			local minutes = math.max(0, math.floor(tonumber(minutesBox.Text) or 0))
+			local duration = seconds + minutes * 60
+			if message == "" then
+				toast("Enter announcement text", true)
+				return
+			end
+			if duration <= 0 then
+				toast("Duration must be greater than zero", true)
+				return
+			end
+			showAnnouncement(message, duration, env.HISANNO_Role(LP) or "ADMIN")
+			toast("Announcement shown for " .. duration .. " seconds", true)
+		end)
+	end
+end
+
 -- Admin Abuse ---------------------------------------------------------------
 -- Отсчёт всегда идёт до 00:00 по КЗ (UTC+5), без ручных настроек.
 local TM = { digits = nil, fill = nil, last = 0, announced = nil }
@@ -1650,13 +1907,505 @@ do
 	-- Auto Fuse Machine
 	local fuse = newSection(admin, "Auto Fuse Machine", "Автоматическое слияние", "plus")
 	addToggle(fuse, "fuseOn", "Fuse Machine on/off", false)
-	addSlider(fuse, "fuseMaxIncome", "Max Income", 100, 10000000000, 30000000, moneyText)
-	addChoiceGrid(fuse, "fuseRarity", "Select Rarity", { "Common", "Rare", "Epic", "Legendary", "Mythic", "Brainrot God", "Secret" }, { Secret = true }, 4)
+	Internal._addPopupChoice(fuse, "fuseMaxIncome", "Select Income", {
+		{ label = "1K", value = 1000 },
+		{ label = "100K", value = 100000 },
+		{ label = "1M", value = 1000000 },
+		{ label = "30M", value = 30000000 },
+		{ label = "100M", value = 100000000 },
+		{ label = "1B", value = 1000000000 },
+		{ label = "10B", value = 10000000000 },
+		{ label = "No limit", value = 0 },
+	}, 30000000, "single")
+	Internal._addPopupChoice(fuse, "fuseRarity", "Select Rarity", {
+		"Common", "Rare", "Epic", "Legendary", "Mythic", "Brainrot God", "Secret",
+	}, { Secret = true }, "multi")
 
 	-- Auto Collect Taco
 	local taco = newSection(admin, "Auto Collect Taco", "Автосбор тако", "bag")
 	addToggle(taco, "tacoOn", "Collect Taco on/off", false)
 	addChoice(taco, "tacoMethod", "Select Method", { "Instant", "Speed Up" }, "Instant")
+end
+
+-- Auto Code Sniper core: event-driven capture and one redeem attempt per code.
+-- No standalone HUD, fake announcements, or self-test code from the Drive file.
+do
+	local rs = game:GetService("ReplicatedStorage")
+	local playerGui = LP:FindFirstChild("PlayerGui") or LP:WaitForChild("PlayerGui")
+	local hookCore = type(hookfunction) == "function" and hookfunction
+		or (type(hookFn) == "function" and hookFn or nil)
+	local unhookCore = type(unhookfunction) == "function" and unhookfunction
+		or (type(unhookFn) == "function" and unhookFn or nil)
+	local code = {
+		enabled = false, generation = 0, connections = {}, remotes = setmetatable({}, { __mode = "k" }),
+		watchedLabels = setmetatable({}, { __mode = "k" }), seen = {},
+		autoSubmit = Flags.codeAutoSubmit == true, riddle = Flags.codeRiddleSolver == true,
+		retype = Flags.codeRetypeInvalid == true,
+		wordLimit = math.clamp(math.floor(tonumber(Flags.codeSubmitMsgs) or 1), 1, 10),
+		pending = {}, awaiting = false, awaitingAnswer = false, pushToken = 0,
+		submitting = nil, lastSubmission = nil, recent = {}, setCoreOriginal = nil, setCoreHooked = false,
+	}
+	local processText, pushWords, submitCode, solveRiddle
+
+	local baseTriggers = {
+		"code is", "code is:", "code:", "code =", "the code is", "new code", "next code is",
+		"code drop", "code word", "use code", "use the code", "usecode", "the riddle", "riddle is",
+		"use riddle", "last riddle", "final riddle", "anagram is", "math is", "math:", "solve this",
+		"answer is", "answer:", "word is", "password is", "passcode is", "pass code is", "secret code is",
+		"promo code is", "bonus code is", "key code:", "codeword:", "keyword is:",
+	}
+	local triggers = {}
+	for _, prefix in ipairs({ "", "og ", "celestial ", "omega " }) do
+		for _, phrase in ipairs(baseTriggers) do triggers[#triggers + 1] = prefix .. phrase end
+	end
+	table.sort(triggers, function(a, b) return #a > #b end)
+	local trustedLabels = {
+		system = true, admin = true, server = true, jumpscare = true, devfreez = true,
+		global = true, announcement = true, announce = true, notification = true, broadcast = true,
+	}
+
+	local function cleanText(value)
+		local result = tostring(value or "")
+		result = result:gsub("<[^>]+>", " ")
+		result = result:gsub("^%s*%b[]%s*", "")
+		return result:match("^%s*(.-)%s*$") or result
+	end
+	local function matchTrigger(value)
+		local lowered = cleanText(value):lower()
+		local label, tail = lowered:match("^([%w_]+):%s*(.*)$")
+		if label and trustedLabels[label] then lowered = tail end
+		for _, phrase in ipairs(triggers) do
+			if lowered:sub(1, #phrase) == phrase then
+				local lastChar = lowered:sub(#phrase, #phrase)
+				local nextChar = lowered:sub(#phrase + 1, #phrase + 1)
+				-- A trigger ending in punctuation accepts an immediately following code.
+				-- ?, = and digits are literal inside a Lua pattern character class.
+				local punctuationTrigger = string.find(":;=-.,!?", lastChar, 1, true) ~= nil
+				if punctuationTrigger or nextChar == "" or nextChar:match("^[%s:;%-%.,!?=%d]$") then
+					return #phrase, lowered:sub(#phrase + 1)
+				end
+			end
+		end
+		return nil
+	end
+	local function cleanAnswer(value)
+		local result = tostring(value or ""):gsub("^[%s:;%-%.,!?=]+", "")
+		for _ = 1, 4 do
+			local previous = result
+			result = result:gsub("^is[%s:;%-%.,!?=]+", "")
+			result = result:gsub("^are[%s:;%-%.,!?=]+", "")
+			result = result:gsub("^answer[%s:;%-%.,!?=]+", "")
+			if result == previous then break end
+		end
+		return (result:gsub("^[%s:;%-%.,!?=]+", "")):match("^%s*(.-)%s*$") or ""
+	end
+	local function trustedSource(message)
+		local source = message and message.TextSource
+		if not source then return true end
+		if env.HISANNO_Role and env.HISANNO_Role(source.UserId) then return true end
+		local name = tostring(source.Name or ""):lower()
+		return source.UserId == 0 or name:find("system", 1, true) ~= nil or name:find("server", 1, true) ~= nil
+	end
+
+	local function fireButton(button)
+		if not button then return false end
+		local activated = pcall(function() button:Activate() end)
+		if fireclick then
+			local ok = pcall(fireclick, button)
+			if ok then return true end
+		end
+		if firesignal then
+			local ok = pcall(firesignal, button.Activated)
+			if not ok then ok = pcall(firesignal, button.MouseButton1Click) end
+			if ok then return true end
+		end
+		local ok = pcall(function() button.Activated:Fire() end)
+		if ok then return true end
+		ok = pcall(function() button.MouseButton1Click:Fire() end)
+		return ok or activated
+	end
+	local function visible(object)
+		local current = object
+		while current do
+			if current:IsA("GuiObject") and not current.Visible then return false end
+			if current:IsA("ScreenGui") and not current.Enabled then return false end
+			current = current.Parent
+		end
+		return true
+	end
+	local function ownGui(object)
+		return object:IsDescendantOf(gui) or object:FindFirstAncestor("HISANNO_Announcement") ~= nil
+	end
+	local function rememberSubmission(box, value)
+		if code.retype and box then code.lastSubmission = { box = box, text = value, ["until"] = os.clock() + 8 } end
+	end
+	local function knownRedeem(value, submit)
+		local codesGui = playerGui:FindFirstChild("Codes")
+		if not codesGui then return false end
+		if codesGui:IsA("ScreenGui") then codesGui.Enabled = true end
+		local codesFrame = codesGui:FindFirstChild("Codes") or codesGui
+		if codesFrame:IsA("GuiObject") then codesFrame.Visible = true end
+		local redeemFolder = codesFrame:FindFirstChild("CodeRedeem")
+		local box = redeemFolder and redeemFolder:FindFirstChild("TextBox") or nil
+		local confirm = codesFrame:FindFirstChild("Confirm") or (redeemFolder and redeemFolder:FindFirstChild("Confirm")) or nil
+		if not box or not confirm then
+			for _, object in ipairs(codesFrame:GetDescendants()) do
+				if object:IsA("TextBox") and not ownGui(object) and not box then box = object end
+				if (object:IsA("TextButton") or object:IsA("ImageButton")) and not ownGui(object) and not confirm then
+					local name = object.Name:lower()
+					local label = object:IsA("TextButton") and object.Text:lower() or ""
+					if name:find("confirm") or name:find("submit") or name:find("redeem") or label:find("confirm") or label:find("submit") or label:find("redeem") then
+						confirm = object
+					end
+				end
+			end
+		end
+		if not box then return false end
+		box.Text = value
+		rememberSubmission(box, value)
+		if not submit then return true end
+		task.wait(0.01)
+		return fireButton(confirm)
+	end
+	local function genericRedeem(value, submit)
+		task.wait(0.05)
+		local box, button
+		for _, object in ipairs(playerGui:GetDescendants()) do
+			if object:IsA("TextBox") and visible(object) and not ownGui(object) then
+				local name = (object.Name .. " " .. (object.Parent and object.Parent.Name or "")):lower()
+				if not box or name:find("code") or name:find("redeem") or name:find("input") then box = object end
+			end
+		end
+		if not box then return false, "no code box visible" end
+		box.Text = value
+		rememberSubmission(box, value)
+		if not submit then return true end
+		for _, object in ipairs(playerGui:GetDescendants()) do
+			if (object:IsA("TextButton") or object:IsA("ImageButton")) and visible(object) and not ownGui(object) then
+				local name = object.Name:lower()
+				local label = object:IsA("TextButton") and object.Text:lower() or ""
+				for _, word in ipairs({ "submit", "redeem", "claim", "confirm", "enter", "send", "apply", "ok", "use", "go", "check" }) do
+					if name:find(word, 1, true) or label:find(word, 1, true) then button = object; break end
+				end
+				if button then break end
+			end
+		end
+		if not button then return false, "no submit button visible" end
+		task.wait(0.01)
+		return fireButton(button)
+	end
+	local function redeem(value, submit)
+		if knownRedeem(value, submit) then return true end
+		return genericRedeem(value, submit)
+	end
+
+	submitCode = function(value)
+		value = tostring(value or ""):upper():match("^%s*(.-)%s*$") or ""
+		if value == "" then return end
+		local now = os.clock()
+		if code.recent[value] and now < code.recent[value] then return end
+		code.recent[value] = now + 8
+		toast("[CODE] " .. value, true)
+		if not code.autoSubmit then
+			task.spawn(function() redeem(value, false) end)
+			return
+		end
+		code.submitting = value
+		task.spawn(function()
+			local ok, reason = redeem(value, true)
+			if not ok then
+				if code.submitting == value then code.submitting = nil end
+				toast("Code Sniper: " .. tostring(reason or "redeem failed"), true)
+			end
+		end)
+		task.delay(8, function()
+			if code.submitting == value then code.submitting = nil end
+		end)
+	end
+
+	pushWords = function(value, limit, token)
+		if not code.enabled or token ~= code.pushToken then return end
+		for word in tostring(value or ""):gmatch("%S+") do
+			word = word:gsub("^[^%w_%-]+", ""):gsub("[^%w_%-]+$", "")
+			if word ~= "" and word:match("^[%w_%-]+$") then
+				code.pending[#code.pending + 1] = word
+				if #code.pending >= limit then
+					local result = table.concat(code.pending, " ")
+					code.pending, code.awaiting, code.awaitingAnswer = {}, false, false
+					submitCode(result)
+					return
+				end
+			end
+		end
+		if #code.pending > 0 then
+			local snapshot = table.concat(code.pending, " ")
+			task.delay(2, function()
+				if code.enabled and token == code.pushToken and #code.pending > 0 and table.concat(code.pending, " ") == snapshot then
+					code.pending, code.awaiting, code.awaitingAnswer = {}, false, false
+					submitCode(snapshot)
+				end
+			end)
+		end
+	end
+
+	local function evalMath(value)
+		if type(loadstring) ~= "function" then return nil end
+		local str = tostring(value or ""):lower()
+		-- The Drive core accepts both symbolic and spoken arithmetic operators.
+		str = str:gsub("multiplied by", "*"):gsub("divided by", "/")
+		str = str:gsub("times", "*"):gsub("plus", "+"):gsub("minus", "-"):gsub("x", "*")
+		local expression = str:match("(%d[%d%+%-*/%(%)^%s%.]*)")
+		if not expression then return nil end
+		expression = expression:gsub("%s+", "")
+		if not expression:match("%d") or not expression:match("[%+%-%*/]") then return nil end
+		if not expression:match("^[0-9%+%-*/%(%)^%.]+$") then return nil end
+		local ok, compiled = pcall(loadstring, "return " .. expression)
+		if not ok or type(compiled) ~= "function" then return nil end
+		local valid, result = pcall(compiled)
+		if valid and type(result) == "number" and result == result and math.abs(result) ~= math.huge then
+			if result % 1 == 0 then return tostring(math.floor(result)) end
+			return tostring(result)
+		end
+		return nil
+	end
+	solveRiddle = function(value)
+		local result = evalMath(value)
+		if result then submitCode(result); return end
+		toast("Riddle solver: no local answer", true)
+	end
+
+	local function handleFeedback(value)
+		local lowered = tostring(value or ""):lower()
+		local submitted = code.submitting
+		if submitted and (lowered:find("success", 1, true) or lowered:find("redeemed", 1, true) or lowered:find("code accepted", 1, true) or lowered:find("you got", 1, true)) then
+			code.submitting = nil
+			code.lastSubmission = nil
+			toast("Code redeemed: " .. submitted, true)
+			return true
+		end
+		local rejected = lowered:find("invalid code", 1, true) or lowered:find("code is invalid", 1, true)
+			or lowered:find("expired", 1, true) or lowered:find("already redeemed", 1, true)
+			or lowered:find("already used", 1, true) or lowered:find("rejected", 1, true)
+		if rejected and (submitted or code.lastSubmission) then
+			if code.retype and code.lastSubmission and os.clock() <= code.lastSubmission["until"] and code.lastSubmission.box.Parent then
+				code.lastSubmission.box.Text = code.lastSubmission.text
+			end
+			code.submitting, code.lastSubmission = nil, nil
+			toast("Code rejected" .. (submitted and (": " .. submitted) or ""), true)
+			return true
+		end
+		return false
+	end
+
+	processText = function(value, source)
+		if not code.enabled then return end
+		local text = cleanText(value)
+		if text == "" then return end
+		local now = os.clock()
+		local key = tostring(source or "") .. "|" .. text
+		if code.seen and code.seen[key] and now - code.seen[key] < 0.25 then return end
+		if not code.seen then code.seen = {} end
+		code.seen[key] = now
+		if handleFeedback(text) then return end
+		local matchEnd, answer = matchTrigger(text)
+		if matchEnd then
+			code.pushToken = code.pushToken + 1
+			code.pending, code.awaiting = {}, true
+			local cleanedAnswer = cleanAnswer(answer)
+			code.awaitingAnswer = cleanedAnswer == ""
+			if cleanedAnswer ~= "" then
+				local mathAnswer = evalMath(cleanedAnswer)
+				if mathAnswer then
+					code.pending, code.awaiting, code.awaitingAnswer = {}, false, false
+					submitCode(mathAnswer)
+				else
+					pushWords(cleanedAnswer, code.wordLimit, code.pushToken)
+				end
+			end
+			return
+		end
+		if code.awaiting and code.awaitingAnswer then
+			local mathAnswer = evalMath(text)
+			if mathAnswer then
+				code.pending, code.awaiting, code.awaitingAnswer = {}, false, false
+				submitCode(mathAnswer)
+			else
+				pushWords(text, code.wordLimit, code.pushToken)
+			end
+			return
+		end
+		local lowered = text:lower()
+		if code.riddle and (lowered:find("?", 1, true) or lowered:find("riddle", 1, true) or lowered:find("anagram", 1, true) or lowered:find("puzzle", 1, true)) then
+			solveRiddle(text)
+		end
+	end
+
+	local function onNotification(...)
+		local best = ""
+		local function consider(value)
+			if type(value) == "string" and value ~= "blop" and #value > #best then best = value end
+		end
+		for index = 1, select("#", ...) do
+			local value = select(index, ...)
+			consider(value)
+			if type(value) == "table" then
+				for _, key in ipairs({ "Text", "text", "Message", "message", "Content", "content", "Body", "body", "Description", "description", "Announcement", "announcement", "Msg", "msg" }) do
+					consider(value[key])
+				end
+				for _, nested in pairs(value) do
+					if type(nested) == "table" then
+						for _, key in ipairs({ "Text", "text", "Message", "message", "Content", "content", "Body", "body" }) do consider(nested[key]) end
+					end
+				end
+			end
+		end
+		if best ~= "" then processText(best) end
+	end
+
+	local function listen(signal, callback)
+		local connection = signal:Connect(callback)
+		table.insert(code.connections, connection)
+		return connection
+	end
+	local function watchRemote(remote)
+		if not remote or code.remotes[remote] then return end
+		code.remotes[remote] = true
+		local ok, connection = pcall(function() return remote.OnClientEvent:Connect(onNotification) end)
+		if ok and connection then table.insert(code.connections, connection) end
+	end
+	local function isNotificationRemote(object)
+		local name = object.Name:lower()
+		if name:find("announcement", 1, true) or name:find("servernotify", 1, true) or name:find("notification", 1, true) then return true end
+		local parent = object.Parent
+		while parent and parent ~= rs do
+			local parentName = parent.Name:lower()
+			if parentName:find("announcement", 1, true) or parentName:find("notification", 1, true) then return true end
+			parent = parent.Parent
+		end
+		return false
+	end
+	local function scanRemotes()
+		local packages = rs:FindFirstChild("Packages")
+		local net = packages and packages:FindFirstChild("Net") or rs:FindFirstChild("Net")
+		if not net then return false end
+		for _, object in ipairs(net:GetDescendants()) do
+			if object:IsA("RemoteEvent") and isNotificationRemote(object) then watchRemote(object) end
+		end
+		-- Some executors expose the controller's nested Notify remote without a
+		-- notification word in the remote's own name.
+		local service = net:FindFirstChild("RE_NotificationService")
+		local nested = service and service:FindFirstChild("Notify")
+		if nested and nested:IsA("RemoteEvent") then watchRemote(nested) end
+		return true
+	end
+	local function watchLabel(object)
+		if not (object:IsA("TextLabel") or object:IsA("TextButton")) or ownGui(object) then return end
+		if object:FindFirstAncestor("Chat") or object:FindFirstAncestor("ChatWindow") or object:FindFirstAncestor("MessageLog") then return end
+		if not code.watchedLabels[object] then
+			code.watchedLabels[object] = true
+			local ok, connection = pcall(function()
+				return object:GetPropertyChangedSignal("Text"):Connect(function()
+					if code.enabled then watchLabel(object) end
+				end)
+			end)
+			if ok and connection then table.insert(code.connections, connection) end
+		end
+		local value = object.Text
+		if type(value) ~= "string" or value == "" then return end
+		local lowered = value:lower()
+		if lowered:find("code", 1, true) or lowered:find("riddle", 1, true) or lowered:find("anagram", 1, true) or lowered:find("math", 1, true) or lowered:find("?", 1, true) then
+			processText(value, object)
+		end
+	end
+	local function hookSetCore()
+		if code.setCoreHooked or not hookCore then return end
+		local original = StarterGui.SetCore
+		local ok = pcall(function()
+			hookCore(original, function(self, ...)
+				local args = { ... }
+				local method = args[1]
+				if method == "SendNotification" or method == "ChatMakeSystemMessage" then
+					local payload = args[2]
+					local value = type(payload) == "table" and (payload.Text or payload.Message or payload.Content) or payload
+					if type(value) == "string" then processText(value) end
+				end
+				return original(self, ...)
+			end)
+		end)
+		if ok then code.setCoreOriginal, code.setCoreHooked = original, true end
+	end
+	local function unhookSetCore()
+		if code.setCoreHooked and unhookCore and code.setCoreOriginal then
+			pcall(unhookCore, code.setCoreOriginal)
+		end
+		code.setCoreOriginal, code.setCoreHooked = nil, false
+	end
+
+	local function start()
+		if code.enabled then return end
+		code.enabled = true
+		code.generation = code.generation + 1
+		local generation = code.generation
+		if TextChatService and TextChatService.MessageReceived then
+			listen(TextChatService.MessageReceived, function(message)
+				if trustedSource(message) then processText(message.Text, message.MessageId) end
+			end)
+		end
+		listen(playerGui.DescendantAdded, function(object)
+			task.spawn(function()
+				task.wait(0.03)
+				if code.enabled and generation == code.generation then watchLabel(object) end
+			end)
+		end)
+		listen(rs.DescendantAdded, function(object)
+			if object:IsA("RemoteEvent") and isNotificationRemote(object) then watchRemote(object) end
+		end)
+		hookSetCore()
+		if not scanRemotes() then
+			task.spawn(function()
+				for _ = 1, 20 do
+					if not code.enabled or generation ~= code.generation then return end
+					if scanRemotes() then return end
+					task.wait(0.5)
+				end
+			end)
+		end
+		for _, object in ipairs(playerGui:GetDescendants()) do watchLabel(object) end
+		toast("Code Sniper: ON", true)
+	end
+	local function stop()
+		code.enabled = false
+		code.generation = code.generation + 1
+		code.pushToken = code.pushToken + 1
+		code.pending, code.awaiting, code.awaitingAnswer = {}, false, false
+		code.submitting, code.lastSubmission = nil, nil
+		for _, connection in ipairs(code.connections) do pcall(function() connection:Disconnect() end) end
+		code.connections, code.remotes = {}, setmetatable({}, { __mode = "k" })
+		code.watchedLabels = setmetatable({}, { __mode = "k" })
+		code.seen, code.recent = {}, {}
+		unhookSetCore()
+	end
+	local function setEnabled(value)
+		value = value == true
+		if code.enabled == value then return end
+		if value then start() else stop(); toast("Code Sniper: OFF", true) end
+	end
+
+	Internal.codeSniperOn = setEnabled
+	Internal.codeSniperStop = stop
+	Internal.codeAutoSubmit = function(value) code.autoSubmit = value == true end
+	Internal.codeRiddleSolver = function(value) code.riddle = value == true end
+	Internal.codeRetypeInvalid = function(value) code.retype = value == true end
+	Internal.codeSubmitMsgs = function(value)
+		code.wordLimit = math.clamp(math.floor(tonumber(value) or 1), 1, 10)
+		code.pushToken = code.pushToken + 1
+		code.pending, code.awaiting, code.awaitingAnswer = {}, false, false
+	end
+	code.autoSubmit = Flags.codeAutoSubmit == true
+	code.riddle = Flags.codeRiddleSolver == true
+	code.retype = Flags.codeRetypeInvalid == true
+	code.wordLimit = math.clamp(math.floor(tonumber(Flags.codeSubmitMsgs) or 1), 1, 10)
+	if Flags.codeSniperOn == true then start() end
 end
 
 -- Sniper --------------------------------------------------------------------
@@ -2288,6 +3037,11 @@ function unload()
 	env.HISANNO_Get = nil
 	env.HISANNO_Toast = nil
 	env.HISANNO_FuseNotify = nil
+	env.HISANNO_Role = nil
+	env.HISANNO_Roles = nil
+	local oldAnnouncement = root:FindFirstChild("HISANNO_Announcement")
+	if oldAnnouncement then oldAnnouncement:Destroy() end
+	if Internal.codeSniperStop then Internal.codeSniperStop() end
 	if Internal.autoStop then Internal.autoStop() end
 	pcall(function()
 		if restoreAntiDump then
