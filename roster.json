@@ -1,0 +1,5 @@
+{
+  "_note": "Теги игроков HISANNO над головой. Формат: \"USERID\": [\"ТЭГ\", ...] — например \"123456789\": [\"OWNER\"]. Теги: OWNER, ADMIN, PREMIUM, SCAMMER или свои. USERID смотри в профиле Roblox (число в URL). Файл лежит на ветке main — правки применяются при следующей загрузке меню.",
+  "discord": "discord.gg/qDYTj6ykD",
+  "tags": {}
+}
