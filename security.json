@@ -1,0 +1,5 @@
+{
+  "_note": "banAll=true — бан всем сразу. bannedBuilds — список id сборок (BUILD в скрипте), которые отозваны: утёкшая копия покажет бан-экран вместо меню.",
+  "banAll": false,
+  "bannedBuilds": []
+}
