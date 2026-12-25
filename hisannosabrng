@@ -368,27 +368,30 @@ local function setIcon(object, name)
 end
 
 -- Блокировка за дамп --------------------------------------------------------
-local BAN_FILE = CONFIG.Folder .. "/banned.json"
-local BUILD = "5.1"
-local SECURITY_URL = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/security.json"
-
-local function readBanReason()
-	local data = readJson(BAN_FILE)
-	if type(data) == "table" and data.reason then return tostring(data.reason) end
-	return nil
-end
-
-local function remoteSecurityCheck() -- отозванные сборки с GitHub
-	if type(game.HttpGet) ~= "function" then return nil end
-	local ok, body = pcall(function() return game:HttpGet(SECURITY_URL) end)
-	if not ok or type(body) ~= "string" then return nil end
-	local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
-	if not ok2 or type(data) ~= "table" then return nil end
-	if data.banAll then return "revoked by owner" end
-	if type(data.bannedBuilds) == "table" and table.find(data.bannedBuilds, BUILD) then
-		return "build " .. BUILD .. " revoked by owner"
+local BAN = { file = CONFIG.Folder .. "/banned.json", build = "5.1", sec = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/security.json" }
+local bannedReason = nil
+do
+	local function readBanReason()
+		local data = readJson(BAN.file)
+		if type(data) == "table" and data.reason then return tostring(data.reason) end
+		return nil
 	end
-	return nil
+
+	local function remoteSecurityCheck() -- отозванные сборки с GitHub
+		if type(game.HttpGet) ~= "function" then return nil end
+		local ok, body = pcall(function() return game:HttpGet(BAN.sec) end)
+		if not ok or type(body) ~= "string" then return nil end
+		local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
+		if not ok2 or type(data) ~= "table" then return nil end
+		if data.banAll then return "revoked by owner" end
+		if type(data.bannedBuilds) == "table" and table.find(data.bannedBuilds, BAN.build) then
+			return "build " .. BAN.build .. " revoked by owner"
+		end
+		return nil
+	end
+
+	bannedReason = readBanReason()
+	if not bannedReason then bannedReason = remoteSecurityCheck() end
 end
 
 local function showBanScreen(reason)
@@ -425,9 +428,6 @@ local function showBanScreen(reason)
 	end)
 	text(card, "Reason: " .. tostring(reason), 11, rgb(140, 140, 160), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 294), Size = UDim2.fromOffset(410, 16), TextXAlignment = Enum.TextXAlignment.Center })
 end
-
-local bannedReason = readBanReason()
-if not bannedReason then bannedReason = remoteSecurityCheck() end
 
 if bannedReason then
 	showBanScreen(bannedReason)
@@ -472,20 +472,19 @@ local function sheen(parent, radius) -- полоса света, пробега�
 	table.insert(sheens, gradient(layer, { Rotation = 16, Transparency = keys({ { 0, 1 }, { 0.4, 1 }, { 0.5, 0.8 }, { 0.6, 1 }, { 1, 1 } }) }))
 end
 
-local userScale, baseScale = 1, 1
-local extraScales = {}
+local SC = { user = 1, base = 1, extra = {} }
 local window, windowScale
 local function fit()
 	local view = gui.AbsoluteSize
 	if view.X < 1 or view.Y < 1 then return end
 	local base = math.min(view.X * 0.86 / W, view.Y * 0.86 / H, 1.3)
-	baseScale = math.min(base * userScale, view.X * 0.97 / W, view.Y * 0.95 / H)
-	windowScale.Scale = baseScale
-	for _, item in ipairs(extraScales) do item.Scale = baseScale end
+	SC.base = math.min(base * SC.user, view.X * 0.97 / W, view.Y * 0.95 / H)
+	windowScale.Scale = SC.base
+	for _, item in ipairs(SC.extra) do item.Scale = SC.base end
 end
 local function scaleFor(object)
-	local item = new("UIScale", { Scale = baseScale, Parent = object })
-	table.insert(extraScales, item)
+	local item = new("UIScale", { Scale = SC.base, Parent = object })
+	table.insert(SC.extra, item)
 	return item
 end
 connect(gui:GetPropertyChangedSignal("AbsoluteSize"), fit) -- меню подстраивается под размер экрана
@@ -546,14 +545,13 @@ local function updateBlur()
 end
 
 -- Уведомления: выезжают справа ----------------------------------------------
-local toastStack = frame(gui, nil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 62), Size = UDim2.fromOffset(250, 200), BackgroundTransparency = 1, ZIndex = 50 })
-list(toastStack, 6)
-scaleFor(toastStack)
-local toasts, toastOrder = {}, 0
+local toastUI = { stack = frame(gui, nil, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 62), Size = UDim2.fromOffset(250, 200), BackgroundTransparency = 1, ZIndex = 50 }), list = {}, order = 0 }
+list(toastUI.stack, 6)
+scaleFor(toastUI.stack)
 local function toast(message, important)
 	if not important and Flags.notifications == false then return end
-	toastOrder = toastOrder + 1
-	local slot = frame(toastStack, nil, { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = toastOrder })
+	toastUI.order = toastUI.order + 1
+	local slot = frame(toastUI.stack, nil, { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = toastUI.order })
 	local body = frame(slot, 12, { Position = UDim2.fromOffset(280, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(12, 12, 18), BackgroundTransparency = 0.05 })
 	stroke(body, theme.a, 1, 0.5)
 	drawLogo(frame(body, 0, { Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = INK }), 14)
@@ -561,13 +559,13 @@ local function toast(message, important)
 	local timer = frame(body, 0, { Position = UDim2.new(0, 14, 1, -5), Size = UDim2.new(1, -28, 0, 2), BackgroundColor3 = theme.a })
 	tween(body, { Position = UDim2.fromOffset(0, 0) }, 0.4, Enum.EasingStyle.Back)
 	tween(timer, { Size = UDim2.new(0, 0, 0, 2) }, 2.6, Enum.EasingStyle.Linear)
-	table.insert(toasts, slot)
-	if #toasts > 3 then table.remove(toasts, 1):Destroy() end
+	table.insert(toastUI.list, slot)
+	if #toastUI.list > 3 then table.remove(toastUI.list, 1):Destroy() end
 	task.delay(2.6, function()
 		tween(body, { Position = UDim2.fromOffset(280, 0) }, 0.25)
 		task.delay(0.26, function()
-			local index = table.find(toasts, slot)
-			if index then table.remove(toasts, index) end
+			local index = table.find(toastUI.list, slot)
+			if index then table.remove(toastUI.list, index) end
 			slot:Destroy()
 		end)
 	end)
@@ -1082,72 +1080,72 @@ local function ding()
 end
 
 -- Теги над головой: Discord + [OWNER]/[ADMIN]/... из файла на GitHub ---------
-local ROSTER_URL = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/roster.json"
-local roster = { discord = CONFIG.Discord, tags = {} }
-local tagGradients = {}
-local TAG_COLORS = {
-	OWNER = rgb(255, 205, 70),
-	ADMIN = rgb(255, 110, 100),
-	PREMIUM = rgb(178, 130, 255),
-	SCAMMER = rgb(255, 70, 70),
-}
-local function tagColor(name) return TAG_COLORS[name] or rgb(130, 215, 255) end
+local TAGS = { url = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/roster.json", roster = { discord = CONFIG.Discord, tags = {} }, gradients = {} }
+do
+	local TAG_COLORS = {
+		OWNER = rgb(255, 205, 70),
+		ADMIN = rgb(255, 110, 100),
+		PREMIUM = rgb(178, 130, 255),
+		SCAMMER = rgb(255, 70, 70),
+	}
+	local function tagColor(name) return TAG_COLORS[name] or rgb(130, 215, 255) end
 
-local function buildTags(player)
-	local character = player.Character
-	if not character then return end
-	local anchor = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
-	if not anchor then return end
-	local previous = anchor:FindFirstChild("HISANNO_Tags")
-	if previous then previous:Destroy() end
-	local bb = new("BillboardGui", {
-		Name = "HISANNO_Tags", AlwaysOnTop = true, MaxDistance = 0, ResetOnSpawn = true,
-		Size = UDim2.fromOffset(240, 44), StudsOffset = Vector3.new(0, 3.4, 0),
-		LightInfluence = 0, Parent = anchor,
-	})
-	local tags = type(roster.tags) == "table" and roster.tags[tostring(player.UserId)] or nil
-	local first = nil
-	if type(tags) == "table" and #tags > 0 then
-		local parts = {}
-		for _, name in ipairs(tags) do parts[#parts + 1] = "[" .. tostring(name) .. "]" end
-		first = text(bb, table.concat(parts, " "), 15, WHITE, {
-			Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 20),
-			TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
-			TextStrokeTransparency = 0.4, TextStrokeColor3 = rgb(0, 0, 0),
+	local function buildTags(player)
+		local character = player.Character
+		if not character then return end
+		local anchor = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
+		if not anchor then return end
+		local previous = anchor:FindFirstChild("HISANNO_Tags")
+		if previous then previous:Destroy() end
+		local bb = new("BillboardGui", {
+			Name = "HISANNO_Tags", AlwaysOnTop = true, MaxDistance = 0, ResetOnSpawn = true,
+			Size = UDim2.fromOffset(240, 44), StudsOffset = Vector3.new(0, 3.4, 0),
+			LightInfluence = 0, Parent = anchor,
 		})
-		first.TextColor3 = tagColor(tags[1])
+		local tags = type(TAGS.roster.tags) == "table" and TAGS.roster.tags[tostring(player.UserId)] or nil
+		local first = nil
+		if type(tags) == "table" and #tags > 0 then
+			local parts = {}
+			for _, name in ipairs(tags) do parts[#parts + 1] = "[" .. tostring(name) .. "]" end
+			first = text(bb, table.concat(parts, " "), 15, WHITE, {
+				Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 20),
+				TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
+				TextStrokeTransparency = 0.4, TextStrokeColor3 = rgb(0, 0, 0),
+			})
+			first.TextColor3 = tagColor(tags[1])
+		end
+		local discord = text(bb, TAGS.roster.discord or CONFIG.Discord, 12, WHITE, {
+			Position = UDim2.fromOffset(0, first and 20 or 4), Size = UDim2.new(1, 0, 0, 18),
+			TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
+			TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
+		})
+		table.insert(TAGS.gradients, gradient(discord, { Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, rgb(150, 150, 172)), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, rgb(150, 150, 172)),
+		}) }))
 	end
-	local discord = text(bb, roster.discord or CONFIG.Discord, 12, WHITE, {
-		Position = UDim2.fromOffset(0, first and 20 or 4), Size = UDim2.new(1, 0, 0, 18),
-		TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
-		TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
-	})
-	table.insert(tagGradients, gradient(discord, { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, rgb(150, 150, 172)), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, rgb(150, 150, 172)),
-	}) }))
-end
 
-local function refreshTags()
-	for _, player in ipairs(Players:GetPlayers()) do buildTags(player) end
-end
-local function watchTags(player)
-	connect(player.CharacterAdded, function()
-		task.wait(0.3)
-		buildTags(player)
+	local function refreshTags()
+		for _, player in ipairs(Players:GetPlayers()) do buildTags(player) end
+	end
+	local function watchTags(player)
+		connect(player.CharacterAdded, function()
+			task.wait(0.3)
+			buildTags(player)
+		end)
+		if player.Character then buildTags(player) end
+	end
+	for _, player in ipairs(Players:GetPlayers()) do watchTags(player) end
+	connect(Players.PlayerAdded, watchTags)
+	task.spawn(function() -- теги обновляются при каждой загрузке меню
+		local ok, body = pcall(function() return game:HttpGet(TAGS.url) end)
+		if not ok or type(body) ~= "string" then return end
+		local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
+		if not ok2 or type(data) ~= "table" or type(data.tags) ~= "table" then return end
+		TAGS.roster = data
+		if type(TAGS.roster.discord) ~= "string" or TAGS.roster.discord == "" then TAGS.roster.discord = CONFIG.Discord end
+		refreshTags()
 	end)
-	if player.Character then buildTags(player) end
 end
-for _, player in ipairs(Players:GetPlayers()) do watchTags(player) end
-connect(Players.PlayerAdded, watchTags)
-task.spawn(function() -- теги обновляются при каждой загрузке меню
-	local ok, body = pcall(function() return game:HttpGet(ROSTER_URL) end)
-	if not ok or type(body) ~= "string" then return end
-	local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
-	if not ok2 or type(data) ~= "table" or type(data.tags) ~= "table" then return end
-	roster = data
-	if type(roster.discord) ~= "string" or roster.discord == "" then roster.discord = CONFIG.Discord end
-	refreshTags()
-end)
 
 -- Вкладки -------------------------------------------------------------------
 group("MAIN")
@@ -1203,53 +1201,52 @@ do
 end
 
 -- Admin Abuse ---------------------------------------------------------------
--- Отсчёт до полуночи по времени Казахстана (UTC+5, без летнего времени)
-local KZ_OFFSET = 5 * 3600
-local function secondsToKzMidnight()
-	local sinceMidnight = (os.time() + KZ_OFFSET) % 86400
-	if sinceMidnight == 0 then return 0 end -- ровно 00:00
-	return 86400 - sinceMidnight
-end
-
-local deadline, duration, timerDigits, timerFill, timerCaption = nil, 1, nil, nil, nil
+local TM = { deadline = nil, duration = 1, digits = nil, fill = nil, caption = nil }
 local function stopTimer()
-	deadline = nil
-	timerCaption.Text = "Старт"
-	timerDigits.Text = "--:--"
-	timerFill.Size = UDim2.fromScale(0, 1)
+	TM.deadline = nil
+	TM.caption.Text = "Старт"
+	TM.digits.Text = "--:--"
+	TM.fill.Size = UDim2.fromScale(0, 1)
 end
 do
 	local hero = place(admin, card(98), 98)
 	text(hero, "До Admin Abuse", 11, MIST, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -150, 0, 14), Font = Enum.Font.GothamBold })
-	timerDigits = text(hero, "--:--", 36, WHITE, { Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -150, 0, 40), Font = Enum.Font.GothamBlack })
+	TM.digits = text(hero, "--:--", 36, WHITE, { Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -150, 0, 40), Font = Enum.Font.GothamBlack })
 	local bar = frame(hero, 0, { Position = UDim2.new(0, 14, 1, -17), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = OFF })
-	timerFill = frame(bar, 0, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE })
-	local fill = gradient(timerFill, {})
+	TM.fill = frame(bar, 0, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE })
+	local fill = gradient(TM.fill, {})
 	local press, style, label = pillButton(hero, "Старт", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 24), Size = UDim2.fromOffset(112, 36) })
-	timerCaption = label
+	TM.caption = label
 	paint(function()
 		fill.Color = accent()
 		style(true)
-		timerDigits.TextColor3 = theme.a
+		TM.digits.TextColor3 = theme.a
 	end)
 
+	-- Отсчёт до полуночи по времени Казахстана (UTC+5, без летнего времени)
+	local KZ_OFFSET = 5 * 3600
+	local function secondsToKzMidnight()
+		local sinceMidnight = (os.time() + KZ_OFFSET) % 86400
+		if sinceMidnight == 0 then return 0 end -- ровно 00:00
+		return 86400 - sinceMidnight
+	end
 	local setup = newSection(admin, "Напоминание", "Когда сообщить о событии", "clock", true)
 	addChoice(setup, "eventMode", "Режим отсчёта", { "00:00 КЗ", "Свои минуты" }, "00:00 КЗ")
 	addSlider(setup, "eventMinutes", "Через сколько минут", 1, 180, 30, function(v) return v .. " мин" end)
 	connect(press.Activated, function()
-		if deadline then
+		if TM.deadline then
 			stopTimer()
 		else
 			if Flags.eventMode == "Свои минуты" then
-				duration = Flags.eventMinutes * 60
-				toast("Таймер запущен: " .. clockText(duration), true)
+				TM.duration = Flags.eventMinutes * 60
+				toast("Таймер запущен: " .. clockText(TM.duration), true)
 			else
-				duration = secondsToKzMidnight()
-				toast(duration > 0 and ("Отсчёт до 00:00 (КЗ): " .. clockText(duration)) or "Уже 00:00 по КЗ!", true)
+				TM.duration = secondsToKzMidnight()
+				toast(TM.duration > 0 and ("Отсчёт до 00:00 (КЗ): " .. clockText(TM.duration)) or "Уже 00:00 по КЗ!", true)
 			end
-			deadline = os.clock() + duration
-			timerCaption.Text = "Стоп"
-			timerDigits.Text = clockText(duration)
+			TM.deadline = os.clock() + TM.duration
+			TM.caption.Text = "Стоп"
+			TM.digits.Text = clockText(TM.duration)
 		end
 	end)
 
@@ -1573,7 +1570,7 @@ function Internal.photo(value)
 	shade.BackgroundTransparency = math.clamp((tonumber(value) or 55) / 100, 0, 1) * 0.75
 end
 function Internal.size(value)
-	userScale = math.clamp((tonumber((string.gsub(tostring(value), "%%", ""))) or 100) / 100, 0.5, 2)
+	SC.user = math.clamp((tonumber((string.gsub(tostring(value), "%%", ""))) or 100) / 100, 0.5, 2)
 	fit()
 end
 function Internal.notifications(on)
@@ -1654,8 +1651,7 @@ function Internal.fpsCap(value)
 	if setfpscap and tonumber(value) then setfpscap(tonumber(value)) end
 end
 
-local keyName = type(Flags.key) == "string" and Flags.key or "RightShift"
-local waitingKey, keyCaption = false, nil
+local KB = { name = type(Flags.key) == "string" and Flags.key or "RightShift", waiting = false, caption = nil }
 do
 	local store = newSection(config, "Конфиги", "Сохранить свои настройки", "disk", true)
 	local line = newRow(store, 40)
@@ -1724,9 +1720,9 @@ do
 	addToggle(speed, "fpsBoost", "FPS-буст: без теней и эффектов", false)
 	if setfpscap then addChoice(speed, "fpsCap", "Лимит FPS", { "Игра", "60", "120", "240" }, "Игра") end
 	local bind = newSection(config, "Клавиша меню", "Для игры на ПК", "key", true)
-	keyCaption = addAction(bind, "Открыть или свернуть", keyName, function()
-		waitingKey = true
-		keyCaption.Text = "Нажми клавишу"
+	KB.caption = addAction(bind, "Открыть или свернуть", KB.name, function()
+		KB.waiting = true
+		KB.caption.Text = "Нажми клавишу"
 	end)
 end
 
@@ -1766,15 +1762,15 @@ local views = {
 local function show(target)
 	local view = views[target]
 	view.frame.Visible = true
-	view.scale.Scale = baseScale * 0.6
-	tween(view.scale, { Scale = baseScale }, 0.38, Enum.EasingStyle.Back)
+	view.scale.Scale = SC.base * 0.6
+	tween(view.scale, { Scale = SC.base }, 0.38, Enum.EasingStyle.Back)
 end
 local function setState(target)
 	if state == target or state == "intro" then return end
 	local previous = views[state]
 	state = target
 	updateBlur()
-	tween(previous.scale, { Scale = baseScale * 0.55 }, 0.16)
+	tween(previous.scale, { Scale = SC.base * 0.55 }, 0.16)
 	task.delay(0.16, function()
 		previous.frame.Visible = false
 		if state == target then show(target) end
@@ -1810,27 +1806,27 @@ connect(closeButton.Activated, function() setState("logo") end)
 	end)
 connect(UIS.InputBegan, function(input, busy)
 	if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-	if waitingKey then
-		waitingKey = false
-		keyName = input.KeyCode.Name
-		Flags.key = keyName
-		keyCaption.Text = keyName
+	if KB.waiting then
+		KB.waiting = false
+		KB.name = input.KeyCode.Name
+		Flags.key = KB.name
+		KB.caption.Text = KB.name
 		save()
-	elseif not busy and input.KeyCode.Name == keyName then
+	elseif not busy and input.KeyCode.Name == KB.name then
 		setState(state == "window" and "pill" or "window")
 	end
 end)
 
 -- Анимация и цифры ----------------------------------------------------------
-local frames, last, started = 0, os.clock(), os.clock()
+local perf = { n = 0, last = os.clock(), start = os.clock() }
 connect(RunService.RenderStepped, function(step)
 	step = step or 0.016
-	frames = frames + 1
+	perf.n = perf.n + 1
 	local now = os.clock()
 	for _, item in ipairs(rims) do item.gradient.Rotation = (now * item.speed) % 360 end
 	local slide = Vector2.new(((now * 0.55) % 3) - 1.5, 0)
 	for _, item in ipairs(sheens) do item.Offset = slide end
-	for _, shine in ipairs(tagGradients) do
+	for _, shine in ipairs(TAGS.gradients) do
 		if shine.Parent then shine.Offset = Vector2.new(((now * 0.7) % 2) - 1, 0) end
 	end
 
@@ -1861,21 +1857,21 @@ connect(RunService.RenderStepped, function(step)
 	end
 	if pill.Visible then pillBody.Position = UDim2.fromOffset(0, math.sin(now * 2.2) * 2) end
 
-	if deadline then
-		local left = deadline - now
+	if TM.deadline then
+		local left = TM.deadline - now
 		if left <= 0 then
 			stopTimer()
 			ding()
 			toast("Время! Admin Abuse начинается", true)
 		else
-			timerDigits.Text = clockText(math.ceil(left))
-			timerFill.Size = UDim2.fromScale(1 - left / duration, 1)
+			TM.digits.Text = clockText(math.ceil(left))
+			TM.fill.Size = UDim2.fromScale(1 - left / TM.duration, 1)
 		end
 	end
 
-	if now - last < 1 then return end
-	local fps = math.floor(frames / (now - last) + 0.5)
-	frames, last = 0, now
+	if now - perf.last < 1 then return end
+	local fps = math.floor(perf.n / (now - perf.last) + 0.5)
+	perf.n, perf.last = 0, now
 	local ping = 0
 	pcall(function() ping = math.floor(LP:GetNetworkPing() * 1000 + 0.5) end)
 	local count = #Players:GetPlayers()
@@ -1883,7 +1879,7 @@ connect(RunService.RenderStepped, function(step)
 	sample(homeStats[1], fps, 60, tostring(fps))
 	sample(homeStats[2], ping, 300, ping .. " ms")
 	homeStats[3].value.Text = tostring(count)
-	homeStats[4].value.Text = clockText(math.floor(now - started))
+	homeStats[4].value.Text = clockText(math.floor(now - perf.start))
 	serverStats[1].value.Text = count .. " / " .. Players.MaxPlayers
 	sample(serverStats[2], ping, 300, ping .. " ms")
 	serverStats[3].value.Text = clockText(math.floor(workspace.DistributedGameTime))
@@ -1979,16 +1975,16 @@ env.HISANNO_Toast = function(message, important) toast(tostring(message), import
 env.HISANNO_Close = unload
 
 -- Анти-дамп: копия исходника через writefile/setclipboard = бан ---------------
-local WATERMARK = "HISANNO Menu v5"
-local function isDumpPayload(value)
-	return type(value) == "string" and value:find(WATERMARK, 1, true) ~= nil
-end
-local function banNow(reason)
-	pcall(writeJson, BAN_FILE, { reason = reason, build = BUILD, at = os.date("!%Y-%m-%d %H:%M:%S") })
-	pcall(unload)
-	showBanScreen(reason)
-end
 do
+	local WATERMARK = "HISANNO Menu v5"
+	local function isDumpPayload(value)
+		return type(value) == "string" and value:find(WATERMARK, 1, true) ~= nil
+	end
+	local function banNow(reason)
+		pcall(writeJson, BAN.file, { reason = reason, build = BAN.build, at = os.date("!%Y-%m-%d %H:%M:%S") })
+		pcall(unload)
+		showBanScreen(reason)
+	end
 	local saved = {}
 	local function guard(name, index)
 		for _, holder in ipairs({ env, _G }) do
