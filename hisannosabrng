@@ -996,8 +996,8 @@ do
 			Size = UDim2.fromOffset(width, height), BackgroundColor3 = rgb(12, 12, 18), ZIndex = 1,
 		})
 		stroke(card, WHITE, 1.5, 0.35)
-		text(card, title, 18, WHITE, {
-			Position = UDim2.fromOffset(16, 15), Size = UDim2.new(1, -76, 0, 26), Font = Enum.Font.GothamBlack,
+		text(card, title, 15, WHITE, {
+			Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -58, 0, 22), Font = Enum.Font.GothamBlack,
 		})
 		local close
 		close = function()
@@ -1005,12 +1005,12 @@ do
 			layer:Destroy()
 		end
 		local closePress, closeStyle = pillButton(card, "X", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(34, 30), ZIndex = 3,
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(28, 26), ZIndex = 3,
 		})
 		closeStyle(false)
 		connect(closePress.Activated, close)
 		local body = frame(card, nil, {
-			Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -28, 1, -70),
+			Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -28, 1, -56),
 			BackgroundTransparency = 1, ZIndex = 2,
 		})
 		activePopup = layer
@@ -1019,13 +1019,13 @@ do
 
 	function Internal._addPopupChoice(section, id, title, options, default, kind)
 		kind = kind == "multi" and "multi" or "single"
-		local line = newRow(section, 58)
-		text(line, title, 12, WHITE, { Position = UDim2.fromOffset(12, 7), Size = UDim2.new(1, -24, 0, 18) })
-		local summary = text(line, "", 10, MIST, {
-			Position = UDim2.fromOffset(12, 29), Size = UDim2.new(1, -142, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd,
+		local line = newRow(section, 50)
+		text(line, title, 11, WHITE, { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -24, 0, 17) })
+		local summary = text(line, "", 9, MIST, {
+			Position = UDim2.fromOffset(12, 25), Size = UDim2.new(1, -142, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 		local press, style = pillButton(line, "Choose", {
-			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(108, 30),
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(100, 28),
 		})
 		style(false)
 		Defaults[id] = default
@@ -1093,13 +1093,21 @@ do
 
 		connect(press.Activated, function()
 			local multi = kind == "multi"
-			local body, close = Internal._openPopup(title, multi and 470 or 410, multi and 400 or 350)
+			local rows = math.ceil(#options / 2)
+			local gridHeight = rows * 32 - 4
+			local popupWidth = multi and 340 or 320
+			local popupHeight = 56 + gridHeight + 12 + (multi and 42 or 0)
+			local body, close = Internal._openPopup(title, popupWidth, popupHeight)
+			local columnWidth = multi and 140 or 132
 			local scroll = new("ScrollingFrame", {
-				Size = UDim2.new(1, 0, 1, multi and -48 or 0), BackgroundTransparency = 1,
-				ScrollBarThickness = 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.55,
+				Size = UDim2.new(1, 0, 1, multi and -42 or 0), BackgroundTransparency = 1,
+				ScrollBarThickness = 2, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.55,
 				ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), Parent = body,
 			})
-			list(scroll, 6)
+			new("UIGridLayout", {
+				CellSize = UDim2.fromOffset(columnWidth, 28), CellPadding = UDim2.fromOffset(6, 4),
+				SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll,
+			})
 			local styles = {}
 			local function draw()
 				local selected = normalize(Flags[id])
@@ -1113,7 +1121,7 @@ do
 			end
 			for index, option in ipairs(options) do
 				local name = optionLabel(option)
-				local optionPress, optionStyle = pillButton(scroll, name, { Size = UDim2.new(1, 0, 0, 36), LayoutOrder = index })
+				local optionPress, optionStyle = pillButton(scroll, name, { Size = UDim2.fromOffset(columnWidth, 28), LayoutOrder = index })
 				styles[name] = { style = optionStyle, option = option }
 				connect(optionPress.Activated, function()
 					if multi then
@@ -1129,13 +1137,13 @@ do
 					end
 				end)
 			end
-			scroll.CanvasSize = UDim2.fromOffset(0, #options * 42)
+			scroll.CanvasSize = UDim2.fromOffset(0, gridHeight)
 			if multi then
 				local actions = frame(body, nil, {
 					AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
-					Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1,
 				})
-				list(actions, 6, true)
+				list(actions, 4, true)
 				local function bulk(all)
 					local selected = {}
 					if all then
@@ -1252,58 +1260,97 @@ local function ding()
 end
 
 -- Теги над головой: Discord + [OWNER]/[ADMIN]/... из файла на GitHub ---------
-local TAGS = { url = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/roster.json", roster = { discord = CONFIG.Discord, tags = {} }, gradients = {} }
+local TAGS = {
+	url = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/roster.json",
+	roster = { discord = CONFIG.Discord, tags = {} }, gradients = {}, items = {}, gui = nil,
+}
 do
 	local TAG_COLORS = {
-		OWNER = rgb(255, 205, 70),
-		ADMIN = rgb(255, 110, 100),
-		PREMIUM = rgb(178, 130, 255),
+		OWNER = rgb(190, 80, 255),
+		ADMIN = rgb(255, 45, 55),
+		PREMIUM = rgb(40, 190, 255),
 		SCAMMER = rgb(255, 70, 70),
 	}
-	local function tagColor(name) return TAG_COLORS[name] or rgb(130, 215, 255) end
+	local function tagColor(name)
+		return TAG_COLORS[tostring(name):upper()] or rgb(130, 215, 255)
+	end
+
+	-- У каждой роли свой градиент: цвет роли остаётся, а белая полоса пробегает по тексту.
+	local function addShine(label, baseColor)
+		local shine = gradient(label, { Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, baseColor),
+			ColorSequenceKeypoint.new(0.36, baseColor),
+			ColorSequenceKeypoint.new(0.5, WHITE),
+			ColorSequenceKeypoint.new(0.64, baseColor),
+			ColorSequenceKeypoint.new(1, baseColor),
+		}) })
+		table.insert(TAGS.gradients, shine)
+	end
+
+	local function removeItem(player)
+		local item = TAGS.items[player]
+		if item then
+			item.frame:Destroy()
+			TAGS.items[player] = nil
+		end
+	end
 
 	local function buildTags(player)
+		removeItem(player)
 		local character = player.Character
-		if not character then return end
-		local anchor = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
-		if not anchor then return end
-		local previous = anchor:FindFirstChild("HISANNO_Tags")
-		if previous then previous:Destroy() end
-		local bb = new("BillboardGui", {
-			Name = "HISANNO_Tags", AlwaysOnTop = true, MaxDistance = 0, ResetOnSpawn = true,
-			Size = UDim2.fromOffset(240, 44), StudsOffset = Vector3.new(0, 3.4, 0),
-			LightInfluence = 0, Parent = anchor,
-		})
+		if not character or not TAGS.gui then return end
+		local head = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+		if not head then return end
+		for _, partName in ipairs({ "Head", "HumanoidRootPart" }) do
+			local part = character:FindFirstChild(partName)
+			local legacy = part and part:FindFirstChild("HISANNO_Tags")
+			if legacy then legacy:Destroy() end
+		end
+
 		local tags = type(TAGS.roster.tags) == "table" and TAGS.roster.tags[tostring(player.UserId)] or nil
 		local role = env.HISANNO_Role and env.HISANNO_Role(player)
 		if role then
 			local merged = { role }
 			if type(tags) == "table" then
 				for _, name in ipairs(tags) do
-					if tostring(name) ~= role then merged[#merged + 1] = name end
+					if tostring(name):upper() ~= tostring(role):upper() then merged[#merged + 1] = name end
 				end
 			end
 			tags = merged
 		end
-		local first = nil
-		if type(tags) == "table" and #tags > 0 then
-			local parts = {}
-			for _, name in ipairs(tags) do parts[#parts + 1] = "[" .. tostring(name) .. "]" end
-			first = text(bb, table.concat(parts, " "), 15, WHITE, {
-				Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 20),
-				TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
-				TextStrokeTransparency = 0.4, TextStrokeColor3 = rgb(0, 0, 0),
-			})
-			first.TextColor3 = tagColor(tags[1])
-		end
-		local discord = text(bb, TAGS.roster.discord or CONFIG.Discord, 12, WHITE, {
-			Position = UDim2.fromOffset(0, first and 20 or 4), Size = UDim2.new(1, 0, 0, 18),
+		local hasTags = type(tags) == "table" and #tags > 0
+
+		-- ScreenGui + проекция головы держит одинаковый экранный отступ при FOV/zoom.
+		-- DisplayOrder ниже меню, поэтому заголовок HISANNO остаётся поверх тегов.
+		local holder = frame(TAGS.gui, nil, {
+			Name = "HISANNO_Tags", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(0, 0),
+			Size = UDim2.fromOffset(300, hasTags and 66 or 44), BackgroundTransparency = 1,
+			Visible = false, ZIndex = 1,
+		})
+		local discord = text(holder, TAGS.roster.discord or CONFIG.Discord, 16, WHITE, {
+			Name = "Discord", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 23),
 			TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
 			TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
 		})
-		table.insert(TAGS.gradients, gradient(discord, { Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, rgb(150, 150, 172)), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, rgb(150, 150, 172)),
-		}) }))
+		addShine(discord, rgb(190, 190, 205))
+
+		local username = nil
+		if hasTags then
+			username = text(holder, player.DisplayName or player.Name or tostring(player.UserId), 14, WHITE, {
+				Name = "Username", Position = UDim2.fromOffset(0, 25), Size = UDim2.new(1, 0, 0, 19),
+				TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
+				TextStrokeTransparency = 0.55, TextStrokeColor3 = rgb(0, 0, 0),
+			})
+			for index, name in ipairs(tags) do
+				local label = text(holder, "[" .. tostring(name) .. "]", 13, WHITE, {
+					Name = "RoleTag", Position = UDim2.new((index - 1) / #tags, 0, 0, 47),
+					Size = UDim2.new(1 / #tags, 0, 0, 19), TextXAlignment = Enum.TextXAlignment.Center,
+					Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
+				})
+				addShine(label, tagColor(name))
+			end
+		end
+		TAGS.items[player] = { frame = holder, username = username }
 	end
 
 	local function refreshTags()
@@ -1312,12 +1359,49 @@ do
 	local function watchTags(player)
 		connect(player.CharacterAdded, function()
 			task.wait(0.3)
-			buildTags(player)
+			if player.Parent then buildTags(player) end
 		end)
+		if player.DisplayNameChanged then
+			connect(player.DisplayNameChanged, function()
+				local item = TAGS.items[player]
+				if item and item.username then item.username.Text = player.DisplayName or player.Name end
+			end)
+		end
 		if player.Character then buildTags(player) end
 	end
+
+	local oldOverhead = root:FindFirstChild("HISANNO_OverheadTags")
+	if oldOverhead then oldOverhead:Destroy() end
+	TAGS.gui = new("ScreenGui", {
+		Name = "HISANNO_OverheadTags", ResetOnSpawn = false, IgnoreGuiInset = true,
+		DisplayOrder = 90, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root,
+	})
 	for _, player in ipairs(Players:GetPlayers()) do watchTags(player) end
 	connect(Players.PlayerAdded, watchTags)
+	connect(Players.PlayerRemoving, removeItem)
+
+	TAGS.update = function()
+		local camera = workspace.CurrentCamera
+		local view = gui.AbsoluteSize
+		for player, item in pairs(TAGS.items) do
+			local holder = item.frame
+			local character = player.Character
+			local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart"))
+			local ok, point = false, nil
+			if camera and head then
+				ok, point = pcall(function() return camera:WorldToViewportPoint(head.Position) end)
+			end
+			if ok and point and point.Z > 0
+				and point.X > -160 and point.X < view.X + 160
+				and point.Y > -100 and point.Y < view.Y + 100 then
+				holder.Visible = true
+				holder.Position = UDim2.fromOffset(point.X, point.Y - 38)
+			else
+				holder.Visible = false
+			end
+		end
+	end
+
 	task.spawn(function() -- теги обновляются при каждой загрузке меню
 		local ok, body = pcall(function() return game:HttpGet(TAGS.url) end)
 		if not ok or type(body) ~= "string" then return end
@@ -1898,15 +1982,15 @@ end
 do
 	-- Auto Code Sniper
 	local autoCode = newSection(admin, "Auto Code Sniper", "Коды и головоломки автоматически", "send")
-	addToggle(autoCode, "codeSniperOn", "Code Sniper on/off", false)
-	addToggle(autoCode, "codeAutoSubmit", "Auto Submit on/off", false)
+	addToggle(autoCode, "codeSniperOn", "Code Sniper", false)
+	addToggle(autoCode, "codeAutoSubmit", "Auto Submit", false)
 	addToggle(autoCode, "codeRiddleSolver", "Riddle Solver", false)
 	addSlider(autoCode, "codeSubmitMsgs", "Submit after msgs", 1, 5, 1, tostring)
 	addToggle(autoCode, "codeRetypeInvalid", "Retype Invalid", false)
 
 	-- Auto Fuse Machine
 	local fuse = newSection(admin, "Auto Fuse Machine", "Автоматическое слияние", "plus")
-	addToggle(fuse, "fuseOn", "Fuse Machine on/off", false)
+	addToggle(fuse, "fuseOn", "Fuse Machine", false)
 	Internal._addPopupChoice(fuse, "fuseMaxIncome", "Select Income", {
 		{ label = "1K", value = 1000 },
 		{ label = "100K", value = 100000 },
@@ -1923,7 +2007,7 @@ do
 
 	-- Auto Collect Taco
 	local taco = newSection(admin, "Auto Collect Taco", "Автосбор тако", "bag")
-	addToggle(taco, "tacoOn", "Collect Taco on/off", false)
+	addToggle(taco, "tacoOn", "Collect Taco", false)
 	addChoice(taco, "tacoMethod", "Select Method", { "Instant", "Speed Up" }, "Instant")
 end
 
@@ -2957,9 +3041,18 @@ connect(RunService.RenderStepped, function(step)
 	for _, item in ipairs(rims) do item.gradient.Rotation = (now * item.speed) % 360 end
 	local slide = Vector2.new(((now * 0.55) % 3) - 1.5, 0)
 	for _, item in ipairs(sheens) do item.Offset = slide end
-	for _, shine in ipairs(TAGS.gradients) do
-		if shine.Parent then shine.Offset = Vector2.new(((now * 0.7) % 2) - 1, 0) end
+	for index = #TAGS.gradients, 1, -1 do
+		local shine = TAGS.gradients[index]
+		if not shine.Parent then
+			table.remove(TAGS.gradients, index)
+		else
+			local ok = pcall(function()
+				shine.Offset = Vector2.new(((now * 0.7) % 2) - 1, 0)
+			end)
+			if not ok then table.remove(TAGS.gradients, index) end
+		end
 	end
+	TAGS.update()
 
 	if window.Visible then
 		titleShine.Offset = Vector2.new(((now * 0.7) % 2.4) - 1.2, 0)
@@ -3056,6 +3149,10 @@ function unload()
 	if zoomTouched then LP.CameraMaxZoomDistance = originalZoom end
 	for _, connection in ipairs(connections) do connection:Disconnect() end
 	if blur then blur:Destroy() end
+	if TAGS.gui then
+		TAGS.gui:Destroy()
+		TAGS.gui = nil
+	end
 	gui:Destroy()
 end
 
