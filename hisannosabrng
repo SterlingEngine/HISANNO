@@ -1361,8 +1361,11 @@ do
 			task.wait(0.3)
 			if player.Parent then buildTags(player) end
 		end)
-		if player.DisplayNameChanged then
-			connect(player.DisplayNameChanged, function()
+		local displayNameOk, displayNameChanged = pcall(function()
+			return player.DisplayNameChanged
+		end)
+		if displayNameOk and displayNameChanged then
+			connect(displayNameChanged, function()
 				local item = TAGS.items[player]
 				if item and item.username then item.username.Text = player.DisplayName or player.Name end
 			end)
