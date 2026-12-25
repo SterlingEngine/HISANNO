@@ -1320,15 +1320,15 @@ do
 		end
 		local hasTags = type(tags) == "table" and #tags > 0
 
-		-- ScreenGui + проекция головы держит одинаковый экранный отступ при FOV/zoom.
+		-- Discord находится ближе всего к голове; роли и никнейм — выше него.
 		-- DisplayOrder ниже меню, поэтому заголовок HISANNO остаётся поверх тегов.
 		local holder = frame(TAGS.gui, nil, {
 			Name = "HISANNO_Tags", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(0, 0),
-			Size = UDim2.fromOffset(300, hasTags and 66 or 44), BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(300, hasTags and 66 or 23), BackgroundTransparency = 1,
 			Visible = false, ZIndex = 1,
 		})
 		local discord = text(holder, TAGS.roster.discord or CONFIG.Discord, 16, WHITE, {
-			Name = "Discord", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 23),
+			Name = "Discord", Position = UDim2.fromOffset(0, hasTags and 43 or 0), Size = UDim2.new(1, 0, 0, 23),
 			TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
 			TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
 		})
@@ -1337,13 +1337,13 @@ do
 		local username = nil
 		if hasTags then
 			username = text(holder, player.DisplayName or player.Name or tostring(player.UserId), 14, WHITE, {
-				Name = "Username", Position = UDim2.fromOffset(0, 25), Size = UDim2.new(1, 0, 0, 19),
+				Name = "Username", Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 19),
 				TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
 				TextStrokeTransparency = 0.55, TextStrokeColor3 = rgb(0, 0, 0),
 			})
 			for index, name in ipairs(tags) do
 				local label = text(holder, "[" .. tostring(name) .. "]", 13, WHITE, {
-					Name = "RoleTag", Position = UDim2.new((index - 1) / #tags, 0, 0, 47),
+					Name = "RoleTag", Position = UDim2.new((index - 1) / #tags, 0, 0, 0),
 					Size = UDim2.new(1 / #tags, 0, 0, 19), TextXAlignment = Enum.TextXAlignment.Center,
 					Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
 				})
@@ -1390,17 +1390,30 @@ do
 			local holder = item.frame
 			local character = player.Character
 			local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart"))
+			local headPosition = head and head.Position
 			local ok, point = false, nil
 			if camera and head then
-				ok, point = pcall(function() return camera:WorldToViewportPoint(head.Position) end)
+				local anchorPosition = headPosition
+				if head.Size then
+					anchorPosition = Vector3.new(headPosition.X, headPosition.Y + head.Size.Y * 0.5 + 0.2, headPosition.Z)
+				end
+				ok, point = pcall(function() return camera:WorldToViewportPoint(anchorPosition) end)
 			end
 			if ok and point and point.Z > 0
 				and point.X > -160 and point.X < view.X + 160
 				and point.Y > -100 and point.Y < view.Y + 100 then
+				-- Фиксируем вертикаль при первой проекции; поворот/зум камеры её не двигает.
+				if item.head ~= head or item.lastHeadPosition ~= headPosition or item.screenY == nil then
+					item.screenY = point.Y - 4
+					item.lastHeadPosition = headPosition
+					item.head = head
+				end
 				holder.Visible = true
-				holder.Position = UDim2.fromOffset(point.X, point.Y - 38)
+				holder.Position = UDim2.fromOffset(point.X, item.screenY)
 			else
 				holder.Visible = false
+				item.screenY = nil
+				item.lastHeadPosition = nil
 			end
 		end
 	end
@@ -1897,27 +1910,27 @@ do
 				Name = "HISANNO_Announcement", ResetOnSpawn = false, IgnoreGuiInset = true,
 				DisplayOrder = 300, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root,
 			})
-			local holder = frame(sg, 16, {
+			local holder = frame(sg, 12, {
 				AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18),
-				Size = UDim2.fromOffset(540, 96), BackgroundColor3 = rgb(12, 12, 18), ZIndex = 1,
+				Size = UDim2.fromOffset(420, 72), BackgroundColor3 = rgb(12, 12, 18), ZIndex = 1,
 			})
 			stroke(holder, WHITE, 1.5, 0.35)
-			local bar = frame(holder, 0, { Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(4, 24), BackgroundColor3 = theme.a })
+			local bar = frame(holder, 0, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = theme.a })
 			gradient(bar, {})
-			text(holder, "HISANNO | ANNOUNCEMENT", 12, theme.a, {
-				Position = UDim2.fromOffset(28, 10), Size = UDim2.new(1, -42, 0, 18), Font = Enum.Font.GothamBlack,
+			text(holder, "HISANNO | ANNOUNCEMENT", 11, theme.a, {
+				Position = UDim2.fromOffset(24, 8), Size = UDim2.new(1, -36, 0, 15), Font = Enum.Font.GothamBlack,
 			})
-			text(holder, "@" .. LP.Name .. " [" .. tostring(role) .. "]", 10, MIST, {
-				Position = UDim2.fromOffset(28, 29), Size = UDim2.new(1, -42, 0, 15),
+			text(holder, "@" .. LP.Name .. " [" .. tostring(role) .. "]", 9, MIST, {
+				Position = UDim2.fromOffset(24, 24), Size = UDim2.new(1, -36, 0, 13),
 			})
-			text(holder, message, 14, WHITE, {
-				Position = UDim2.fromOffset(28, 47), Size = UDim2.new(1, -56, 0, 34),
+			text(holder, message, 12, WHITE, {
+				Position = UDim2.fromOffset(24, 39), Size = UDim2.new(1, -48, 0, 24),
 				TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
 			})
 			local progress = frame(holder, 0, {
-				Position = UDim2.new(0, 14, 1, -8), Size = UDim2.new(1, -28, 0, 3), BackgroundColor3 = theme.a,
+				Position = UDim2.new(0, 12, 1, -6), Size = UDim2.new(1, -24, 0, 2), BackgroundColor3 = theme.a,
 			})
-			tween(progress, { Size = UDim2.new(0, 0, 0, 3) }, duration, Enum.EasingStyle.Linear)
+			tween(progress, { Size = UDim2.new(0, 0, 0, 2) }, duration, Enum.EasingStyle.Linear)
 			task.delay(duration, function()
 				if generation ~= announcement.generation then return end
 				tween(holder, { BackgroundTransparency = 1 }, 0.25)
@@ -1933,7 +1946,7 @@ do
 		local messageBox = textBox(line, "Write your announcement", {
 			Position = UDim2.fromOffset(12, 29), Size = UDim2.new(1, -24, 0, 45), MultiLine = true, TextWrapped = true,
 		})
-		local secondsBox = textBox(line, "Seconds", { Text = "5", Position = UDim2.fromOffset(12, 84), Size = UDim2.fromOffset(100, 28) })
+		local secondsBox = textBox(line, "Seconds", { Text = "3", Position = UDim2.fromOffset(12, 84), Size = UDim2.fromOffset(100, 28) })
 		local minutesBox = textBox(line, "Minutes", { Text = "0", Position = UDim2.fromOffset(120, 84), Size = UDim2.fromOffset(100, 28) })
 		text(line, "sec", 10, MIST, { Position = UDim2.fromOffset(116, 91), Size = UDim2.fromOffset(28, 14) })
 		text(line, "min", 10, MIST, { Position = UDim2.fromOffset(224, 91), Size = UDim2.fromOffset(28, 14) })
@@ -1945,7 +1958,7 @@ do
 			local message = messageBox.Text:match("^%s*(.-)%s*$")
 			local seconds = math.max(0, math.floor(tonumber(secondsBox.Text) or 0))
 			local minutes = math.max(0, math.floor(tonumber(minutesBox.Text) or 0))
-			local duration = seconds + minutes * 60
+			local duration = math.min(seconds + minutes * 60, 3)
 			if message == "" then
 				toast("Enter announcement text", true)
 				return
@@ -1970,7 +1983,7 @@ do
 	local bar = frame(hero, 0, { Position = UDim2.new(0, 14, 1, -17), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = OFF })
 	TM.fill = frame(bar, 0, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE })
 	local fill = gradient(TM.fill, {})
-	text(hero, "00:00 КЗ · автоматически", 10, MIST, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 30), Size = UDim2.fromOffset(150, 14), TextXAlignment = Enum.TextXAlignment.Right })
+	text(hero, "00:00 · автоматически", 10, MIST, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 30), Size = UDim2.fromOffset(150, 14), TextXAlignment = Enum.TextXAlignment.Right })
 	paint(function()
 		fill.Color = accent()
 		TM.digits.TextColor3 = theme.a
