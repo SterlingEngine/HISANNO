@@ -1028,6 +1028,14 @@ do
 end
 
 -- Admin Abuse ---------------------------------------------------------------
+-- Отсчёт до полуночи по времени Казахстана (UTC+5, без летнего времени)
+local KZ_OFFSET = 5 * 3600
+local function secondsToKzMidnight()
+	local sinceMidnight = (os.time() + KZ_OFFSET) % 86400
+	if sinceMidnight == 0 then return 0 end -- ровно 00:00
+	return 86400 - sinceMidnight
+end
+
 local deadline, duration, timerDigits, timerFill, timerCaption = nil, 1, nil, nil, nil
 local function stopTimer()
 	deadline = nil
@@ -1051,16 +1059,22 @@ do
 	end)
 
 	local setup = newSection(admin, "Напоминание", "Когда сообщить о событии", "clock", true)
+	addChoice(setup, "eventMode", "Режим отсчёта", { "00:00 КЗ", "Свои минуты" }, "00:00 КЗ")
 	addSlider(setup, "eventMinutes", "Через сколько минут", 1, 180, 30, function(v) return v .. " мин" end)
 	connect(press.Activated, function()
 		if deadline then
 			stopTimer()
 		else
-			duration = Flags.eventMinutes * 60
+			if Flags.eventMode == "Свои минуты" then
+				duration = Flags.eventMinutes * 60
+				toast("Таймер запущен: " .. clockText(duration), true)
+			else
+				duration = secondsToKzMidnight()
+				toast(duration > 0 and ("Отсчёт до 00:00 (КЗ): " .. clockText(duration)) or "Уже 00:00 по КЗ!", true)
+			end
 			deadline = os.clock() + duration
 			timerCaption.Text = "Стоп"
 			timerDigits.Text = clockText(duration)
-			toast("Таймер запущен", true)
 		end
 	end)
 
