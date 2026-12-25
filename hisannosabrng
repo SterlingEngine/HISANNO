@@ -278,6 +278,12 @@ local function clockText(seconds)
 	end
 	return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
 end
+local function moneyText(value) -- 1500 -> 1.5K, 2500000 -> 2.5M, 10000000000 -> 10B
+	if value >= 1000000000 then return string.format("%g", math.floor(value / 100000000) / 10) .. "B" end
+	if value >= 1000000 then return string.format("%g", math.floor(value / 100000) / 10) .. "M" end
+	if value >= 1000 then return string.format("%g", math.floor(value / 100) / 10) .. "K" end
+	return tostring(value)
+end
 local function isPress(input)
 	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 end
@@ -360,6 +366,72 @@ local function setIcon(object, name)
 		object.Text = LETTERS[name]
 	end
 end
+
+-- Блокировка за дамп --------------------------------------------------------
+local BAN_FILE = CONFIG.Folder .. "/banned.json"
+local BUILD = "5.1"
+local SECURITY_URL = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/security.json"
+
+local function readBanReason()
+	local data = readJson(BAN_FILE)
+	if type(data) == "table" and data.reason then return tostring(data.reason) end
+	return nil
+end
+
+local function remoteSecurityCheck() -- отозванные сборки с GitHub
+	if type(game.HttpGet) ~= "function" then return nil end
+	local ok, body = pcall(function() return game:HttpGet(SECURITY_URL) end)
+	if not ok or type(body) ~= "string" then return nil end
+	local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
+	if not ok2 or type(data) ~= "table" then return nil end
+	if data.banAll then return "revoked by owner" end
+	if type(data.bannedBuilds) == "table" and table.find(data.bannedBuilds, BUILD) then
+		return "build " .. BUILD .. " revoked by owner"
+	end
+	return nil
+end
+
+local function showBanScreen(reason)
+	local holder = nil
+	pcall(function() holder = gethui and gethui() end)
+	holder = holder or LP:WaitForChild("PlayerGui")
+	local previous = holder:FindFirstChild("HISANNO_Ban")
+	if previous then previous:Destroy() end
+	local banGui = new("ScreenGui", {
+		Name = "HISANNO_Ban", ResetOnSpawn = false, IgnoreGuiInset = true,
+		DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = holder,
+	})
+	local layer = frame(banGui, nil, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.12 })
+	local card = frame(layer, 20, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(470, 324), BackgroundColor3 = rgb(12, 12, 18) })
+	stroke(card, WHITE, 1.5, 0.55)
+	local face = frame(card, 0, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = INK })
+	stroke(face, WHITE, 2, 0.35)
+	if logo ~= "" then
+		image(face, logo, { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit })
+	else
+		text(face, "H", 30, WHITE, { Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Center })
+	end
+	text(card, "ACCESS DENIED", 24, WHITE, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 100), Size = UDim2.fromOffset(420, 30), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack })
+	text(card, "You have been banned for dumping or leaking the HISANNO script. This ban is saved on your device and the menu will not load.", 13, MIST, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 140), Size = UDim2.fromOffset(410, 62), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
+	text(card, "If you disagree with this decision, contact the owner on Discord:", 13, WHITE, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 210), Size = UDim2.fromOffset(410, 20), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold })
+	local copyBox = frame(card, 12, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 240), Size = UDim2.fromOffset(250, 40), BackgroundColor3 = WHITE })
+	gradient(copyBox, { Rotation = -35, Color = accent() })
+	local copyLabel = text(copyBox, CONFIG.Discord, 14, rgb(10, 10, 14), { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack, ZIndex = 2 })
+	local copyHit = hit(copyBox, { ZIndex = 3 })
+	connect(copyHit.Activated, function()
+		pcall(function() (setclipboard or toclipboard)("https://" .. CONFIG.Discord) end)
+		copyLabel.Text = "Copied!"
+		task.delay(1.5, function() copyLabel.Text = CONFIG.Discord end)
+	end)
+	text(card, "Reason: " .. tostring(reason), 11, rgb(140, 140, 160), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 294), Size = UDim2.fromOffset(410, 16), TextXAlignment = Enum.TextXAlignment.Center })
+end
+
+local bannedReason = readBanReason()
+if not bannedReason then bannedReason = remoteSecurityCheck() end
+
+if bannedReason then
+	showBanScreen(bannedReason)
+else
 
 -- Окно и эффекты ------------------------------------------------------------
 local root = nil
@@ -880,6 +952,41 @@ local function addChoice(section, id, title, options, default)
 	Controls[id] = set
 end
 
+local function addChoiceGrid(section, id, title, options, default, perRow) -- выбор в несколько рядов
+	perRow = perRow or 4
+	local rows = math.ceil(#options / perRow)
+	local line = newRow(section, 32 + rows * 28 + (rows - 1) * 5)
+	text(line, title, 12, WHITE, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 18) })
+	local grid = frame(line, nil, { Position = UDim2.fromOffset(8, 28), Size = UDim2.new(1, -16, 0, rows * 33 - 5), BackgroundTransparency = 1 })
+	local styles = {}
+	Defaults[id] = default
+	local function draw()
+		for name, style in pairs(styles) do style(Flags[id] == name) end
+	end
+	local function set(name)
+		if not (name and table.find(options, name)) then name = default end
+		Flags[id] = name
+		draw()
+		fire(id, name)
+	end
+	for index, name in ipairs(options) do
+		local row = math.floor((index - 1) / perRow)
+		local column = (index - 1) % perRow
+		local press, style = pillButton(grid, name, {
+			Position = UDim2.new(column / perRow, 0, 0, row * 33),
+			Size = UDim2.new(1 / perRow, -4, 0, 28),
+		})
+		styles[name] = style
+		connect(press.Activated, function()
+			set(name)
+			save()
+		end)
+	end
+	paint(draw)
+	set(Flags[id])
+	Controls[id] = set
+end
+
 local function addAction(section, title, caption, onClick)
 	local line = newRow(section, 40)
 	local label = text(line, title, 12, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -136, 1, 0) })
@@ -974,6 +1081,74 @@ local function ding()
 	end)
 end
 
+-- Теги над головой: Discord + [OWNER]/[ADMIN]/... из файла на GitHub ---------
+local ROSTER_URL = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/roster.json"
+local roster = { discord = CONFIG.Discord, tags = {} }
+local tagGradients = {}
+local TAG_COLORS = {
+	OWNER = rgb(255, 205, 70),
+	ADMIN = rgb(255, 110, 100),
+	PREMIUM = rgb(178, 130, 255),
+	SCAMMER = rgb(255, 70, 70),
+}
+local function tagColor(name) return TAG_COLORS[name] or rgb(130, 215, 255) end
+
+local function buildTags(player)
+	local character = player.Character
+	if not character then return end
+	local anchor = character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
+	if not anchor then return end
+	local previous = anchor:FindFirstChild("HISANNO_Tags")
+	if previous then previous:Destroy() end
+	local bb = new("BillboardGui", {
+		Name = "HISANNO_Tags", AlwaysOnTop = true, MaxDistance = 0, ResetOnSpawn = true,
+		Size = UDim2.fromOffset(240, 44), StudsOffset = Vector3.new(0, 3.4, 0),
+		LightInfluence = 0, Parent = anchor,
+	})
+	local tags = type(roster.tags) == "table" and roster.tags[tostring(player.UserId)] or nil
+	local first = nil
+	if type(tags) == "table" and #tags > 0 then
+		local parts = {}
+		for _, name in ipairs(tags) do parts[#parts + 1] = "[" .. tostring(name) .. "]" end
+		first = text(bb, table.concat(parts, " "), 15, WHITE, {
+			Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 20),
+			TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
+			TextStrokeTransparency = 0.4, TextStrokeColor3 = rgb(0, 0, 0),
+		})
+		first.TextColor3 = tagColor(tags[1])
+	end
+	local discord = text(bb, roster.discord or CONFIG.Discord, 12, WHITE, {
+		Position = UDim2.fromOffset(0, first and 20 or 4), Size = UDim2.new(1, 0, 0, 18),
+		TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold,
+		TextStrokeTransparency = 0.5, TextStrokeColor3 = rgb(0, 0, 0),
+	})
+	table.insert(tagGradients, gradient(discord, { Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, rgb(150, 150, 172)), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, rgb(150, 150, 172)),
+	}) }))
+end
+
+local function refreshTags()
+	for _, player in ipairs(Players:GetPlayers()) do buildTags(player) end
+end
+local function watchTags(player)
+	connect(player.CharacterAdded, function()
+		task.wait(0.3)
+		buildTags(player)
+	end)
+	if player.Character then buildTags(player) end
+end
+for _, player in ipairs(Players:GetPlayers()) do watchTags(player) end
+connect(Players.PlayerAdded, watchTags)
+task.spawn(function() -- теги обновляются при каждой загрузке меню
+	local ok, body = pcall(function() return game:HttpGet(ROSTER_URL) end)
+	if not ok or type(body) ~= "string" then return end
+	local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
+	if not ok2 or type(data) ~= "table" or type(data.tags) ~= "table" then return end
+	roster = data
+	if type(roster.discord) ~= "string" or roster.discord == "" then roster.discord = CONFIG.Discord end
+	refreshTags()
+end)
+
 -- Вкладки -------------------------------------------------------------------
 group("MAIN")
 local home = newPage("Home", "home")
@@ -1028,6 +1203,14 @@ do
 end
 
 -- Admin Abuse ---------------------------------------------------------------
+-- Отсчёт до полуночи по времени Казахстана (UTC+5, без летнего времени)
+local KZ_OFFSET = 5 * 3600
+local function secondsToKzMidnight()
+	local sinceMidnight = (os.time() + KZ_OFFSET) % 86400
+	if sinceMidnight == 0 then return 0 end -- ровно 00:00
+	return 86400 - sinceMidnight
+end
+
 local deadline, duration, timerDigits, timerFill, timerCaption = nil, 1, nil, nil, nil
 local function stopTimer()
 	deadline = nil
@@ -1051,16 +1234,22 @@ do
 	end)
 
 	local setup = newSection(admin, "Напоминание", "Когда сообщить о событии", "clock", true)
+	addChoice(setup, "eventMode", "Режим отсчёта", { "00:00 КЗ", "Свои минуты" }, "00:00 КЗ")
 	addSlider(setup, "eventMinutes", "Через сколько минут", 1, 180, 30, function(v) return v .. " мин" end)
 	connect(press.Activated, function()
 		if deadline then
 			stopTimer()
 		else
-			duration = Flags.eventMinutes * 60
+			if Flags.eventMode == "Свои минуты" then
+				duration = Flags.eventMinutes * 60
+				toast("Таймер запущен: " .. clockText(duration), true)
+			else
+				duration = secondsToKzMidnight()
+				toast(duration > 0 and ("Отсчёт до 00:00 (КЗ): " .. clockText(duration)) or "Уже 00:00 по КЗ!", true)
+			end
 			deadline = os.clock() + duration
 			timerCaption.Text = "Стоп"
 			timerDigits.Text = clockText(duration)
-			toast("Таймер запущен", true)
 		end
 	end)
 
@@ -1070,6 +1259,25 @@ do
 	local during = newSection(admin, "Во время события", "Помощники на Admin Abuse", "crown")
 	addToggle(during, "eventNotify", "Сообщать о редких", false)
 	addToggle(during, "eventCollect", "Авто-сбор на событии", false)
+
+	-- Auto Code Sniper
+	local autoCode = newSection(admin, "Auto Code Sniper", "Коды и головоломки автоматически", "send")
+	addToggle(autoCode, "codeSniperOn", "Code Sniper on/off", false)
+	addToggle(autoCode, "codeAutoSubmit", "Auto Submit on/off", false)
+	addToggle(autoCode, "codeRiddleSolver", "Riddle Solver", false)
+	addSlider(autoCode, "codeSubmitMsgs", "Submit after msgs", 1, 5, 1, tostring)
+	addToggle(autoCode, "codeRetypeInvalid", "Retype Invalid", false)
+
+	-- Auto Fuse Machine
+	local fuse = newSection(admin, "Auto Fuse Machine", "Автоматическое слияние", "plus")
+	addToggle(fuse, "fuseOn", "Fuse Machine on/off", false)
+	addSlider(fuse, "fuseMaxIncome", "Max Income", 100, 10000000000, 1000000, moneyText)
+	addChoiceGrid(fuse, "fuseRarity", "Select Rarity", { "Common", "Rare", "Epic", "Legendary", "Mythic", "Brainrot God", "Secret" }, "Common", 4)
+
+	-- Auto Collect Taco
+	local taco = newSection(admin, "Auto Collect Taco", "Автосбор тако", "bag")
+	addToggle(taco, "tacoOn", "Collect Taco on/off", false)
+	addChoice(taco, "tacoMethod", "Select Method", { "Instant", "Speed Up" }, "Instant")
 end
 
 -- Sniper --------------------------------------------------------------------
@@ -1622,6 +1830,9 @@ connect(RunService.RenderStepped, function(step)
 	for _, item in ipairs(rims) do item.gradient.Rotation = (now * item.speed) % 360 end
 	local slide = Vector2.new(((now * 0.55) % 3) - 1.5, 0)
 	for _, item in ipairs(sheens) do item.Offset = slide end
+	for _, shine in ipairs(tagGradients) do
+		if shine.Parent then shine.Offset = Vector2.new(((now * 0.7) % 2) - 1, 0) end
+	end
 
 	if window.Visible then
 		titleShine.Offset = Vector2.new(((now * 0.7) % 2.4) - 1.2, 0)
@@ -1686,6 +1897,7 @@ connect(RunService.RenderStepped, function(step)
 	end
 end)
 
+local restoreAntiDump = nil
 function unload()
 	env.HISANNO_Close = nil
 	env.HISANNO_SniperFound = nil
@@ -1694,6 +1906,7 @@ function unload()
 	env.HISANNO_Set = nil
 	env.HISANNO_Get = nil
 	env.HISANNO_Toast = nil
+	pcall(function() if restoreAntiDump then restoreAntiDump() restoreAntiDump = nil end end)
 	pcall(Internal.fpsBoost, false)
 	if Flags.hideHud then pcall(Internal.hideHud, false) end
 	if watching then pcall(watch, nil) end
@@ -1764,4 +1977,43 @@ env.HISANNO_Get = function(id) return Flags[id] end
 env.HISANNO_Toast = function(message, important) toast(tostring(message), important == true) end
 
 env.HISANNO_Close = unload
+
+-- Анти-дамп: копия исходника через writefile/setclipboard = бан ---------------
+local WATERMARK = "HISANNO Menu v5"
+local function isDumpPayload(value)
+	return type(value) == "string" and value:find(WATERMARK, 1, true) ~= nil
+end
+local function banNow(reason)
+	pcall(writeJson, BAN_FILE, { reason = reason, build = BUILD, at = os.date("!%Y-%m-%d %H:%M:%S") })
+	pcall(unload)
+	showBanScreen(reason)
+end
+do
+	local saved = {}
+	local function guard(name, index)
+		for _, holder in ipairs({ env, _G }) do
+			if type(holder[name]) == "function" then
+				local original = holder[name]
+				saved[#saved + 1] = { holder = holder, name = name, fn = original }
+				holder[name] = function(...)
+					local payload = select(index, ...)
+					if isDumpPayload(payload) then
+						banNow("dump attempt via " .. name)
+						return nil
+					end
+					return original(...)
+				end
+			end
+		end
+	end
+	guard("writefile", 2)
+	guard("savefile", 2)
+	guard("setclipboard", 1)
+	guard("toclipboard", 1)
+	restoreAntiDump = function()
+		for _, item in ipairs(saved) do item.holder[item.name] = item.fn end
+	end
+end
+
 intro()
+end
