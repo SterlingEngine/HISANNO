@@ -1295,26 +1295,32 @@ do
 		end
 	end
 
-	-- Старые версии использовали BillboardGui с TextScaled: при зуме они
-	-- дублировали новые ScreenGui-теги и меняли размер вместе с камерой.
+	-- Старые версии использовали BillboardGui: при зуме они меняли размер
+	-- и могли остаться после перезапуска рядом с новыми ScreenGui-тегами.
+	-- Ищем рекурсивно, чтобы удалить старые GUI даже внутри вложенных частей
+	-- персонажа и все дубли HISANNO overhead перед созданием нового экрана.
 	local legacyParts = { "Head", "HumanoidRootPart" }
-	local legacyGuis = { "HISANNO_Tags", "HisannoOverhead" }
 	local function cleanLegacy(character)
 		if not character then return end
 		for _, partName in ipairs(legacyParts) do
 			local part = character:FindFirstChild(partName)
 			if part then
-				for _, name in ipairs(legacyGuis) do
-					local old = part:FindFirstChild(name)
-					if old then old:Destroy() end
+				for _, object in ipairs(part:GetDescendants()) do
+					if object:IsA("BillboardGui") and string.lower(object.Name):find("hisanno", 1, true) then
+						object:Destroy()
+					end
 				end
 			end
 		end
 	end
 	TAGS.cleanup = function()
 		for _, player in ipairs(Players:GetPlayers()) do cleanLegacy(player.Character) end
-		local old = root:FindFirstChild("HisannoOverhead")
-		if old then old:Destroy() end
+		for _, object in ipairs(root:GetChildren()) do
+			local name = string.lower(object.Name)
+			if object:IsA("ScreenGui") and name:find("hisanno", 1, true) and name:find("overhead", 1, true) then
+				object:Destroy()
+			end
+		end
 	end
 
 	local function buildTags(player)
@@ -1392,8 +1398,6 @@ do
 	end
 
 	TAGS.cleanup()
-	local oldOverhead = root:FindFirstChild("HISANNO_OverheadTags")
-	if oldOverhead then oldOverhead:Destroy() end
 	TAGS.gui = new("ScreenGui", {
 		Name = "HISANNO_OverheadTags", ResetOnSpawn = false, IgnoreGuiInset = true,
 		DisplayOrder = 90, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root,
@@ -3185,11 +3189,11 @@ function unload()
 	if zoomTouched then LP.CameraMaxZoomDistance = originalZoom end
 	for _, connection in ipairs(connections) do connection:Disconnect() end
 	if blur then blur:Destroy() end
-	if TAGS.cleanup then TAGS.cleanup() end
 	if TAGS.gui then
 		TAGS.gui:Destroy()
 		TAGS.gui = nil
 	end
+	if TAGS.cleanup then TAGS.cleanup() end
 	gui:Destroy()
 end
 
