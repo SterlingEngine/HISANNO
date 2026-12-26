@@ -1299,25 +1299,39 @@ do
 	-- и могли остаться после перезапуска рядом с новыми ScreenGui-тегами.
 	-- Ищем рекурсивно, чтобы удалить старые GUI даже внутри вложенных частей
 	-- персонажа и все дубли HISANNO overhead перед созданием нового экрана.
-	local legacyParts = { "Head", "HumanoidRootPart" }
-	local function cleanLegacy(character)
-		if not character then return end
-		for _, partName in ipairs(legacyParts) do
-			local part = character:FindFirstChild(partName)
-			if part then
-				for _, object in ipairs(part:GetDescendants()) do
-					if object:IsA("BillboardGui") and string.lower(object.Name):find("hisanno", 1, true) then
-						object:Destroy()
-					end
+	local function hasHisanText(object)
+		local discord = CONFIG.Discord
+		local rosterDiscord = TAGS.roster.discord
+		for _, child in ipairs(object:GetDescendants()) do
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local value = tostring(child.Text)
+				if (type(discord) == "string" and discord ~= "" and value:find(discord, 1, true))
+					or (type(rosterDiscord) == "string" and rosterDiscord ~= "" and value:find(rosterDiscord, 1, true)) then
+					return true
 				end
 			end
 		end
+		return false
+	end
+	local function isLegacyBillboard(object)
+		if not object:IsA("BillboardGui") then return false end
+		local name = string.lower(object.Name)
+		local tagsName = name:find("tags", 1, true) or name:find("overhead", 1, true)
+		return name:find("hisanno", 1, true) or (tagsName and hasHisanText(object))
+	end
+	local function cleanLegacy(object)
+		if not object then return end
+		for _, descendant in ipairs(object:GetDescendants()) do
+			if isLegacyBillboard(descendant) then descendant:Destroy() end
+		end
 	end
 	TAGS.cleanup = function()
-		for _, player in ipairs(Players:GetPlayers()) do cleanLegacy(player.Character) end
+		cleanLegacy(workspace)
 		for _, object in ipairs(root:GetChildren()) do
 			local name = string.lower(object.Name)
-			if object:IsA("ScreenGui") and name:find("hisanno", 1, true) and name:find("overhead", 1, true) then
+			local isTagsGui = name:find("overhead", 1, true) or name:find("tags", 1, true)
+			if object ~= TAGS.gui and object:IsA("ScreenGui") and isTagsGui
+				and (name:find("hisanno", 1, true) or hasHisanText(object)) then
 				object:Destroy()
 			end
 		end
@@ -1398,6 +1412,10 @@ do
 	end
 
 	TAGS.cleanup()
+	connect(workspace.DescendantAdded, function(object)
+		local billboard = object:IsA("BillboardGui") and object or object:FindFirstAncestorOfClass("BillboardGui")
+		if billboard and isLegacyBillboard(billboard) then billboard:Destroy() end
+	end)
 	TAGS.gui = new("ScreenGui", {
 		Name = "HISANNO_OverheadTags", ResetOnSpawn = false, IgnoreGuiInset = true,
 		DisplayOrder = 90, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root,
@@ -1409,10 +1427,13 @@ do
 	TAGS.update = function()
 		local camera = workspace.CurrentCamera
 		local view = gui.AbsoluteSize
+		if os.clock() - (TAGS.lastSweep or 0) >= 1 then
+			TAGS.lastSweep = os.clock()
+			TAGS.cleanup()
+		end
 		for player, item in pairs(TAGS.items) do
 			local holder = item.frame
 			local character = player.Character
-			cleanLegacy(character)
 			local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart"))
 			local headPosition = head and head.Position
 			local ok, point = false, nil
