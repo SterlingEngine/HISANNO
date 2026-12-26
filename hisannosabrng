@@ -2057,57 +2057,12 @@ do
 	end
 end
 
--- Admin Abuse (v6): ручной таймер и событие --------------------------
-local deadline, duration, timerDigits, timerFill, timerCaption = nil, 1, nil, nil, nil
-local function stopTimer()
-	deadline = nil
-	timerCaption.Text = "Старт"
-	timerDigits.Text = "--:--"
-	timerFill.Size = UDim2.fromScale(0, 1)
-end
-do
-	local hero = place(admin, card(98), 98)
-	text(hero, "До Admin Abuse · вручную", 11, MIST, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -150, 0, 14), Font = Enum.Font.GothamBold })
-	timerDigits = text(hero, "--:--", 36, WHITE, { Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -150, 0, 40), Font = Enum.Font.GothamBlack })
-	local bar = frame(hero, 0, { Position = UDim2.new(0, 14, 1, -17), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = OFF })
-	timerFill = frame(bar, 0, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE })
-	local fill = gradient(timerFill, {})
-	local press, style, label = pillButton(hero, "Старт", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 24), Size = UDim2.fromOffset(112, 36) })
-	timerCaption = label
-	paint(function()
-		fill.Color = accent()
-		style(true)
-		timerDigits.TextColor3 = theme.a
-	end)
-
-	local setup = newSection(admin, "Напоминание", "Когда сообщить о событии", "clock", true)
-	addSlider(setup, "eventMinutes", "Через сколько минут", 1, 180, 30, function(v) return v .. " мин" end)
-	connect(press.Activated, function()
-		if deadline then
-			stopTimer()
-		else
-			duration = Flags.eventMinutes * 60
-			deadline = os.clock() + duration
-			timerCaption.Text = "Стоп"
-			timerDigits.Text = clockText(duration)
-			toast("Таймер запущен", true)
-		end
-	end)
-
-	local trader = newSection(admin, "Brainrot Trader", "Когда появляется трейдер", "bag", true)
-	addToggle(trader, "traderAuto", "Авто-добавление брейнрота", false)
-	addToggle(trader, "traderTeleport", "Телепорт к трейдеру", false)
-	local during = newSection(admin, "Во время события", "Помощники на Admin Abuse", "crown")
-	addToggle(during, "eventNotify", "Сообщать о редких", false)
-	addToggle(during, "eventCollect", "Авто-сбор на событии", false)
-end
-
 -- Admin Abuse ---------------------------------------------------------------
 -- Отсчёт всегда идёт до 00:00 по КЗ (UTC+5), без ручных настроек.
 local TM = { digits = nil, fill = nil, last = 0, announced = nil }
 do
 	local hero = place(admin, card(98), 98)
-	text(hero, "До Admin Abuse · авто (КЗ)", 11, MIST, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -150, 0, 14), Font = Enum.Font.GothamBold })
+	text(hero, "До Admin Abuse", 11, MIST, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -150, 0, 14), Font = Enum.Font.GothamBold })
 	TM.digits = text(hero, "--:--", 36, WHITE, { Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -150, 0, 40), Font = Enum.Font.GothamBlack })
 	local bar = frame(hero, 0, { Position = UDim2.new(0, 14, 1, -17), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = OFF })
 	TM.fill = frame(bar, 0, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE })
@@ -2664,17 +2619,31 @@ local function setupSniper()
 		"RF_BatDuel/Invite",
 		"RF_Trade/SendInvite",
 	}
+	local REMOTE_EVENT_PATHS = {
+		"RE_Trader/Animation",
+		"RE_Trade/Invite", "RE_Trade/Ready", "RE_Trade/Accept", "RE_Trade/Cancel", "RE_Trade/Chat",
+		"RE_Trade/State", "RE_Trade/Completed", "RE_Trade/Notify",
+		"RE_ColorDice/State", "RE_ColorDice/Invited",
+		"RE_BatDuel/State", "RE_BatDuel/Invited", "RE_BatDuel/Fight",
+		"Liveboard/NewEntry",
+	}
 	local DEFAULT_REMOTES = {
 		Dice = "RF_ColorDice/Invite",
 		Duel = "RF_BatDuel/Invite",
 		Trade = "RF_Trade/SendInvite",
 	}
 
+	local remoteEvents, connectedEvents = {}, {}
+	local connectRemotes
+
 	-- Exact folder/name matching only; generic remote discovery stays disabled.
-	local function findRemoteAtPath(path, className)
+	local function findRemoteAtPath(path, className, descendants)
 		local folder, remoteName = path:match("^(.-)/(.-)$")
-		local ok, descendants = pcall(function() return ReplicatedStorage:GetDescendants() end)
-		if not ok then return nil end
+		if not descendants then
+			local ok, value = pcall(function() return ReplicatedStorage:GetDescendants() end)
+			if not ok then return nil end
+			descendants = value
+		end
 		for _, object in ipairs(descendants) do
 			if object:IsA(className) and object.Name == remoteName then
 				local parent = object.Parent
@@ -2750,6 +2719,7 @@ local function setupSniper()
 		end
 		update()
 		fire("sniperOn", Flags.sniperOn)
+		if Flags.sniperOn and connectRemotes then connectRemotes() end
 	end
 	Controls.sniperOn = setPower
 	setPower(Flags.sniperOn)
@@ -3067,29 +3037,69 @@ local function setupSniper()
 	end)
 	applyView()
 
-	-- Подключение к Live Board и обратный отсчёт по структуре Drive v6.
-	local function connectBoard()
-		if liveRemote and liveRemote.Parent then return end
-		liveRemote = nil
-		local remote = findRemoteAtPath("Liveboard/NewEntry", "RemoteEvent")
-		if remote then
-			liveRemote = remote
+	-- RemoteEvent используются только для приёма находок. Отправка остаётся
+	-- строго за тремя выбранными RemoteFunction выше.
+	local function connectEvent(path, remote)
+		if not remote or not remote:IsA("RemoteEvent") then return false end
+		local known = remoteEvents[path]
+		if known == remote and connectedEvents[remote] then return false end
+		remoteEvents[path] = remote
+		if path == "Liveboard/NewEntry" then liveRemote = remote end
+		if not connectedEvents[remote] then
+			connectedEvents[remote] = true
 			connect(remote.OnClientEvent, function(...)
 				for _, value in ipairs({ ... }) do handle(value) end
 			end)
-			update()
 		end
+		return true
 	end
-	connectBoard()
+
+	connectRemotes = function()
+		local ok, descendants = pcall(function() return ReplicatedStorage:GetDescendants() end)
+		if not ok then return end
+		for _, path in ipairs(REMOTE_EVENT_PATHS) do
+			local remote = findRemoteAtPath(path, "RemoteEvent", descendants)
+			if remote then connectEvent(path, remote) end
+		end
+		update()
+	end
+
+	-- Новые RemoteEvent подключаются без полного сканирования на каждый кадр.
+	connect(ReplicatedStorage.DescendantAdded, function(object)
+		if not object:IsA("RemoteEvent") then return end
+		for _, path in ipairs(REMOTE_EVENT_PATHS) do
+			local folder, remoteName = path:match("^(.-)/(.-)$")
+			if object.Name == remoteName then
+				local parent = object.Parent
+				while parent do
+					if parent.Name == folder then
+						if connectEvent(path, object) then update() end
+						break
+					end
+					parent = parent.Parent
+				end
+			end
+		end
+	end)
+
+	if Flags.sniperOn then connectRemotes() end
 	local lastTick, lastTry = 0, os.clock()
 	connect(RunService.Heartbeat, function()
 		if not Flags.sniperOn then return end
 		local now = os.clock()
 		if now - lastTick < 1 then return end
 		lastTick = now
-		if (not liveRemote or not liveRemote.Parent) and now - lastTry > 4 then
+		if liveRemote and not liveRemote.Parent then
+			liveRemote = nil
+			update()
+		end
+		if not liveRemote and now - lastTry > 4 then
 			lastTry = now
-			connectBoard()
+			local ok, descendants = pcall(function() return ReplicatedStorage:GetDescendants() end)
+			if ok then
+				local remote = findRemoteAtPath("Liveboard/NewEntry", "RemoteEvent", descendants)
+				if remote and connectEvent("Liveboard/NewEntry", remote) then update() end
+			end
 		end
 		local serverTime = serverNow()
 		for _, entry in pairs(entries) do
@@ -3097,6 +3107,7 @@ local function setupSniper()
 			entry.left.Text = left > 0 and clockText(left) or "истёк"
 		end
 	end)
+
 end
 setupSniper()
 
@@ -3570,18 +3581,6 @@ connect(RunService.RenderStepped, function(step)
 		radar.ring.Transparency = Flags.sniperOn and (0.15 + 0.85 * phase) or 1
 	end
 	if pill.Visible then pillBody.Position = UDim2.fromOffset(0, math.sin(now * 2.2) * 2) end
-
-	if deadline then
-		local left = deadline - now
-		if left <= 0 then
-			stopTimer()
-			ding()
-			toast("Время! Admin Abuse начинается", true)
-		else
-			timerDigits.Text = clockText(math.ceil(left))
-			timerFill.Size = UDim2.fromScale(1 - left / duration, 1)
-		end
-	end
 
 	if now - TM.last >= 1 then
 		TM.last = now
