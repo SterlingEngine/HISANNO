@@ -1260,6 +1260,24 @@ local function ding()
 	end)
 end
 
+local DEFAULT_SNIPER_SOUND_ID = "99278985381737"
+local sniperSoundObject
+local function playSniperSound()
+	if not Flags.sniperSound then return end
+	local id = tostring(Flags.sniperSoundId or DEFAULT_SNIPER_SOUND_ID):gsub("%s+", "")
+	id = id:match("^rbxassetid://(%d+)$") or id
+	if not id:match("^%d+$") then id = DEFAULT_SNIPER_SOUND_ID end
+	pcall(function()
+		if not sniperSoundObject or not sniperSoundObject.Parent then
+			sniperSoundObject = new("Sound", { Parent = gui })
+		end
+		if sniperSoundObject.Playing then sniperSoundObject:Stop() end
+		sniperSoundObject.SoundId = "rbxassetid://" .. id
+		sniperSoundObject.Volume = 1
+		sniperSoundObject:Play()
+	end)
+end
+
 -- Теги над головой: Discord + [OWNER]/[ADMIN]/... из файла на GitHub ---------
 local TAGS = {
 	url = "https://raw.githubusercontent.com/hisannolua/HISANNO/main/roster.json",
@@ -2557,10 +2575,102 @@ do
 	if Flags.codeSniperOn == true then start() end
 end
 
--- Sniper --------------------------------------------------------------------
+-- Sniper: Live Board ---------------------------------------------------------
 local radar = {}
-local found = 0
-do
+local function setupSniper()
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local RARITY = {
+		OG = { color = rgb(255, 196, 52), names = { "Skibidi Toilet", "Chili Chicla", "Bananito Skelito", "Meowl", "Headless Horseman", "Var Var Var", "Kitsune", "John Pork", "Krampus", "Meowl Bros", "Kraken", "Meowlita", "Spider Elephant", "Strawberry Elephant" } },
+		Celestial = { color = rgb(116, 214, 255), names = { "Sammyni Cakini", "Wheelchair Granny", "Signorino Brillantino", "Griffin", "Taco Man" } },
+		Omega = { color = rgb(255, 86, 128), names = { "Dino Gingerino", "Rudo Frigo" } },
+	}
+	local function normalize(name)
+		return (string.lower(tostring(name)):gsub("%s+", " "):match("^%s*(.-)%s*$"))
+	end
+	local rarityOf = {}
+	for rarity, info in pairs(RARITY) do
+		for _, name in ipairs(info.names) do rarityOf[normalize(name)] = rarity end
+	end
+	local function targeted(name)
+		local key = normalize(name)
+		for _, target in ipairs(Flags.targets) do
+			if normalize(target) == key then return true end
+		end
+		return false
+	end
+
+	local REMOTE_FUNCTION_PATHS = {
+		"RF_Trader/Trade", "RF_Trader/Deposit", "RF_Trader/BuyRobux",
+		"RF_Trade/SendInvite", "RF_Trade/RespondInvite", "RF_Trade/AddItem", "RF_Trade/RemoveItem",
+		"RF_Trade/SetTradeSetting", "RF_Trade/SendGlobalInvite", "RF_Trade/LookupUser", "RF_Trade/History",
+		"RF_ColorDice/Invite", "RF_ColorDice/Respond", "RF_ColorDice/Offer", "RF_ColorDice/Ready",
+		"RF_ColorDice/Cancel", "RF_ColorDice/Pick", "RF_ColorDice/Bot", "RF_ColorDice/InviteGlobal", "RF_ColorDice/History",
+		"RF_BatDuel/Invite", "RF_BatDuel/Respond", "RF_BatDuel/Offer", "RF_BatDuel/Ready", "RF_BatDuel/Cancel",
+		"RF_BatDuel/Bot", "RF_BatDuel/Device", "RF_BatDuel/InviteGlobal", "RF_BatDuel/SetSetting", "RF_BatDuel/History",
+	}
+	local REMOTE_EVENT_PATHS = {
+		"RE_Trader/Animation",
+		"RE_Trade/Invite", "RE_Trade/Ready", "RE_Trade/Accept", "RE_Trade/Cancel", "RE_Trade/Chat",
+		"RE_Trade/State", "RE_Trade/Completed", "RE_Trade/Notify",
+		"RE_ColorDice/State", "RE_ColorDice/Invited",
+		"RE_BatDuel/State", "RE_BatDuel/Invited", "RE_BatDuel/Fight",
+		"Liveboard/NewEntry",
+	}
+	local DEFAULT_REMOTES = {
+		Dice = "RF_ColorDice/Invite",
+		Duel = "RF_BatDuel/Invite",
+		Trade = "RF_Trade/SendInvite",
+	}
+	local remoteFunctions, remoteEvents, connectedEvents = {}, {}, {}
+
+	-- Exact folder/name matching first; a unique name fallback also supports
+	-- games which put the same remote in a different container.
+	local function findRemote(part, descendants)
+		if type(part) ~= "string" or part == "" then return nil end
+		local folder, remoteName = part:match("^(.-)/(.-)$")
+		remoteName = remoteName or part
+		if not descendants then
+			local ok, value = pcall(function() return ReplicatedStorage:GetDescendants() end)
+			if not ok then return nil end
+			descendants = value
+		end
+		-- Prefer a direct folder child, then an ancestor folder, then a unique name.
+		for _, object in ipairs(descendants) do
+			if (object:IsA("RemoteEvent") or object:IsA("RemoteFunction")) and object.Name == remoteName then
+				if not folder or (object.Parent and object.Parent.Name == folder) then return object end
+			end
+		end
+		local fallback, ambiguous = nil, false
+		for _, object in ipairs(descendants) do
+			if (object:IsA("RemoteEvent") or object:IsA("RemoteFunction")) and object.Name == remoteName then
+				local parent = object.Parent
+				while parent and folder do
+					if parent.Name == folder then
+						if fallback and fallback ~= object then ambiguous = true else fallback = object end
+						break
+					end
+					parent = parent.Parent
+				end
+			end
+		end
+		if fallback and not ambiguous then return fallback end
+		for _, object in ipairs(descendants) do
+			if (object:IsA("RemoteEvent") or object:IsA("RemoteFunction")) and object.Name == remoteName then
+				if fallback and fallback ~= object then return nil end
+				fallback = object
+			end
+		end
+		return fallback
+	end
+
+	local function serverNow()
+		local ok, value = pcall(function() return workspace:GetServerTimeNow() end)
+		return ok and value or os.time()
+	end
+
+	-- карточка сверху: радар и главная кнопка
+	local found, liveRemote = 0, nil
+	local showSettings, settingBlocks = false, {}
 	local hero = place(sniper, card(124), 124)
 	local disc = frame(hero, 0, { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(100, 100), BackgroundColor3 = rgb(8, 8, 12), ClipsDescendants = true })
 	rim(disc, 1.5, 90)
@@ -2575,60 +2685,293 @@ do
 	radar.pulse = frame(disc, 0, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, ZIndex = 3 })
 	radar.ring = stroke(radar.pulse, WHITE, 1.5, 1)
 	local core = frame(disc, 0, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = WHITE, ZIndex = 4 })
-	radar.disc = disc
-	radar.status = text(hero, "", 16, WHITE, { Position = UDim2.fromOffset(126, 20), Size = UDim2.new(1, -136, 0, 22), Font = Enum.Font.GothamBlack })
-	radar.detail = text(hero, "", 11, MIST, { Position = UDim2.fromOffset(126, 46), Size = UDim2.new(1, -136, 0, 34), TextWrapped = true })
-	radar.count = text(hero, "Найдено: 0", 12, WHITE, { Position = UDim2.fromOffset(126, 86), Size = UDim2.new(1, -136, 0, 18), Font = Enum.Font.GothamBold })
+	local status = text(hero, "", 16, WHITE, { Position = UDim2.fromOffset(126, 16), Size = UDim2.new(1, -236, 0, 22), Font = Enum.Font.GothamBlack })
+	local detail = text(hero, "", 11, MIST, { Position = UDim2.fromOffset(126, 42), Size = UDim2.new(1, -136, 0, 30), TextWrapped = true })
+	local counter = text(hero, "Найдено: 0", 12, WHITE, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 18), Size = UDim2.fromOffset(96, 18), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold })
+	local viewButton, _, viewText = pillButton(hero, "Настройки", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 126, 1, -12), Size = UDim2.fromOffset(112, 32) })
+	local power, powerStyle, powerText = pillButton(hero, "Включить", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -12), Size = UDim2.fromOffset(116, 32) })
+
+	local function update()
+		local on = Flags.sniperOn == true
+		status.Text = (not on and "Снайпер выключен") or (liveRemote and "Слушаю Live Board") or "Жду Live Board..."
+		local wanted = {}
+		for _, rarity in ipairs({ "OG", "Celestial", "Omega" }) do
+			if Flags["rarity" .. rarity] ~= false then table.insert(wanted, rarity) end
+		end
+		if #Flags.targets > 0 then table.insert(wanted, "свои: " .. #Flags.targets) end
+		detail.Text = #wanted > 0 and ("Ищу: " .. table.concat(wanted, ", ")) or "Ничего не выбрано"
+		powerText.Text = on and "Выключить" or "Включить"
+		powerStyle(not on)
+	end
+	Internal.rarityOG, Internal.rarityCelestial, Internal.rarityOmega = update, update, update
 	paint(function()
 		radar.sweep.BackgroundColor3 = theme.a
 		radar.ring.Color = theme.a
 		core.BackgroundColor3 = theme.a
-		radar.count.TextColor3 = theme.a
+		counter.TextColor3 = theme.a
+		update()
 	end)
-end
 
-local function updateSniper()
-	if not radar.status then return end
-	radar.status.Text = Flags.sniperOn and "Ищу цели" or "Снайпер выключен"
-	local price = (tonumber(Flags.sniperPrice) or 0) > 0 and ("до " .. Flags.sniperPrice .. " млн") or "любая"
-	radar.detail.Text = "Целей: " .. #Flags.targets .. ", цена: " .. price
-end
-Internal.sniperOn, Internal.sniperPrice = updateSniper, updateSniper
-
-do
-	local control = newSection(sniper, "Управление", "Запуск и поведение", "sniper", true)
-	addToggle(control, "sniperOn", "Включить снайпер", false)
-	addToggle(control, "sniperSound", "Звук при находке", true, true)
-	addToggle(control, "sniperHop", "Менять сервер, если пусто", false)
-	local filter = newSection(sniper, "Фильтр", "Что ловить", "sliders")
-	addChoice(filter, "sniperRarity", "Редкость от", { "Любая", "Rare", "Epic", "Legend", "Mythic" }, "Любая")
-	addSlider(filter, "sniperPrice", "Максимальная цена", 0, 1000, 0, function(v) return v == 0 and "без лимита" or (v .. " млн") end)
-
-	local holder = place(sniper, card(90), 90)
-	text(holder, "Цели", 13, WHITE, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 17), Font = Enum.Font.GothamBold })
-	text(holder, "Названия, которые должен ловить снайпер", 10, MIST, { Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -28, 0, 14) })
-	local input = textBox(holder, "Название", { Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -136, 0, 30) })
-	local add, addStyle = pillButton(holder, "Добавить", { Position = UDim2.new(1, -116, 0, 50), Size = UDim2.fromOffset(104, 30) })
-	paint(function() addStyle(true) end)
-
-	local targetRows = {}
-	local function drawTargets()
-		for _, object in ipairs(targetRows) do drop(sniper, object) end
-		targetRows = {}
-		for index, name in ipairs(Flags.targets) do
-			local object = place(sniper, card(40), 40)
-			object.LayoutOrder = holder.LayoutOrder + index
-			icon(object, "sniper", 16, 12, 12, theme.a)
-			text(object, tostring(name), 12, WHITE, { Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -134, 1, 0), Font = Enum.Font.GothamBold })
-			local remove = pillButton(object, "Убрать", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(76, 26) })
-			remove.Activated:Connect(function()
-				table.remove(Flags.targets, index)
-				save()
-				drawTargets()
-				updateSniper()
-			end)
-			table.insert(targetRows, object)
+	Defaults.sniperOn = false
+	local counted = false
+	local function setPower(value)
+		Flags.sniperOn = value == true
+		if Flags.sniperOn ~= counted then
+			counted = Flags.sniperOn
+			totalOn = totalOn + (counted and 1 or -1)
+			countText.Text = totalOn .. " вкл"
 		end
+		update()
+		fire("sniperOn", Flags.sniperOn)
+	end
+	Controls.sniperOn = setPower
+	setPower(Flags.sniperOn)
+	connect(power.Activated, function()
+		setPower(not Flags.sniperOn)
+		save()
+		toast(Flags.sniperOn and "Снайпер включен" or "Снайпер выключен")
+	end)
+
+	-- отправка Dice / Duel / Trade владельцу
+	local cooldown = {}
+	local function sendAction(kind, data)
+		local name = Flags["remote" .. kind]
+		if type(name) ~= "string" or name == "" then
+			toast(kind .. ": впиши имя ремоута в разделе Кнопки", true)
+			return
+		end
+		local userId = tonumber(data.OwnerUserId) or 0
+		local value = userId
+		if Flags.remoteArg ~= "UserId" then
+			value = Players:GetPlayerByUserId(userId)
+			if not value then
+				toast("Игрок на другом сервере, отправить нельзя", true)
+				return
+			end
+		end
+		local key = kind .. userId
+		if cooldown[key] and os.clock() - cooldown[key] < 3 then return end
+		cooldown[key] = os.clock()
+		task.spawn(function()
+			local remote = findRemote(name)
+			if not remote then
+				toast(kind .. ": ремоут не найден", true)
+				return
+			end
+			local ok = pcall(function()
+				if remote:IsA("RemoteFunction") then remote:InvokeServer(value) else remote:FireServer(value) end
+			end)
+			toast(ok and (kind .. " отправлен: " .. tostring(data.OwnerDisplayName)) or (kind .. ": не получилось, проверь имя ремоута"), true)
+		end)
+	end
+
+	-- 3D модель брейнрота, если она есть в ReplicatedStorage
+	local models = {}
+	local function drawModel(holder, name)
+		if models[name] == nil then
+			models[name] = false
+			for _, object in ipairs(ReplicatedStorage:GetDescendants()) do
+				if object.Name == name and object:IsA("Model") then
+					models[name] = object
+					break
+				end
+			end
+		end
+		if not models[name] then return false end
+		return (pcall(function()
+			local view = new("ViewportFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = rgb(200, 200, 212), LightColor = WHITE })
+			local clone = models[name]:Clone()
+			for _, object in ipairs(clone:GetDescendants()) do
+				if object:IsA("LuaSourceContainer") or object:IsA("Sound") then object:Destroy() end
+			end
+			clone.Parent = view
+			local camera = new("Camera", { FieldOfView = 40, Parent = view })
+			view.CurrentCamera = camera
+			local pivot, size = clone:GetBoundingBox()
+			local distance = math.max(size.X, size.Y, size.Z) * 1.6
+			camera.CFrame = CFrame.new(pivot.Position + pivot.LookVector * distance + Vector3.new(0, size.Y * 0.2, 0), pivot.Position)
+			view.Parent = holder
+		end))
+	end
+
+	-- история находок (свежие сверху)
+	local entries, order, serial = {}, {}, 0
+	local empty = place(sniper, card(54), 54)
+	empty.LayoutOrder = 60000
+	text(empty, "Пока пусто. Редкий брейнрот с Live Board появится здесь.", 11, MIST, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
+
+	local function addEntry(data, rarity, uid)
+		local name = tostring(data.BrainrotName)
+		local userId = tonumber(data.OwnerUserId) or 0
+		local display = tostring(data.OwnerDisplayName or "?")
+		local mutation = tostring(data.Mutation or "")
+		local duration = tonumber(data.DisplayDuration) or 0
+		local expires = tonumber(data.ExpiresAt) or (serverNow() + duration)
+		local color = rarity and RARITY[rarity].color or MIST
+		if empty then
+			drop(sniper, empty)
+			empty = nil
+		end
+
+		serial = serial + 1
+		local object = place(sniper, card(150), 150)
+		object.LayoutOrder = 50000 - serial
+		object.Visible = not showSettings
+		refresh(sniper)
+		local flash = sniper.cards[#sniper.cards].flash
+		flash.BackgroundColor3 = color
+		flash.BackgroundTransparency = 0.45
+		tween(flash, { BackgroundTransparency = 1 }, 1.1)
+		frame(object, 2, { Position = UDim2.fromOffset(0, 16), Size = UDim2.fromOffset(3, 118), BackgroundColor3 = color })
+
+		local ring = frame(object, 0, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = INK })
+		stroke(ring, color, 2)
+		corner(0).Parent = image(ring, "rbxthumb://type=AvatarHeadShot&id=" .. userId .. "&w=150&h=150", { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(50, 50) })
+		local function badge(y, str, back, ink)
+			local box = frame(object, 5, { Position = UDim2.fromOffset(8, y), Size = UDim2.fromOffset(66, 17), BackgroundColor3 = back })
+			return text(box, str, 9, ink, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack })
+		end
+		badge(72, rarity and string.upper(rarity) or (targeted(name) and "ЦЕЛЬ" or "ОБЫЧНЫЙ"), color, INK)
+		local mutationText = badge(92, mutation ~= "" and mutation or "Без мутации", rgb(40, 40, 56), WHITE)
+
+		text(object, name, 15, color, { Position = UDim2.fromOffset(82, 8), Size = UDim2.new(1, -182, 0, 19), Font = Enum.Font.GothamBlack })
+		local owner = text(object, display, 12, WHITE, { Position = UDim2.fromOffset(82, 29), Size = UDim2.new(1, -182, 0, 16), Font = Enum.Font.GothamBold })
+		text(object, "User ID: " .. userId, 10, MIST, { Position = UDim2.fromOffset(82, 46), Size = UDim2.new(1, -182, 0, 13) })
+		text(object, "UID: " .. uid, 10, MIST, { Position = UDim2.fromOffset(82, 60), Size = UDim2.new(1, -182, 0, 13) })
+		local where = text(object, "", 10, WHITE, { Position = UDim2.fromOffset(82, 75), Size = UDim2.new(1, -182, 0, 13), Font = Enum.Font.GothamBold })
+		text(object, "Длится " .. duration .. " с, до " .. os.date("%H:%M:%S", math.floor(expires)), 10, MIST, { Position = UDim2.fromOffset(82, 90), Size = UDim2.new(1, -182, 0, 13) })
+
+		local holder = frame(object, 10, { Position = UDim2.new(1, -92, 0, 8), Size = UDim2.fromOffset(84, 66), BackgroundColor3 = WHITE, BackgroundTransparency = 0.95 })
+		if not drawModel(holder, name) then icon(holder, "sniper", 30, 27, 18, color) end
+		local left = text(object, "", 13, WHITE, { Position = UDim2.new(1, -92, 0, 76), Size = UDim2.fromOffset(84, 16), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold })
+		text(object, "найден " .. os.date("%H:%M:%S"), 9, MIST, { Position = UDim2.new(1, -96, 0, 93), Size = UDim2.fromOffset(92, 12), TextXAlignment = Enum.TextXAlignment.Center })
+
+		local entry = { object = object, data = data, expires = expires, left = left }
+		function entry.apply(newData)
+			entry.data = newData
+			entry.expires = tonumber(newData.ExpiresAt) or entry.expires
+			local here = newData.IsLocalServer == true
+			where.Text = here and "Сервер: Local (твой)" or "Сервер: Global (другой)"
+			where.TextColor3 = here and rgb(110, 235, 150) or rgb(122, 182, 255)
+			if newData.Mutation then mutationText.Text = tostring(newData.Mutation) end
+		end
+		entry.apply(data)
+
+		-- нажатие на текст копирует данные находки
+		local info = hit(object, { Position = UDim2.fromOffset(80, 6), Size = UDim2.new(1, -180, 0, 100), ZIndex = 3 })
+		info.Activated:Connect(function()
+			copy(name .. " | " .. display .. " | User ID " .. userId .. " | UID " .. uid, "Данные скопированы")
+		end)
+		for i, kind in ipairs({ "Dice", "Duel", "Trade" }) do
+			local press, style = pillButton(object, kind, { Position = UDim2.new((i - 1) / 3, 10 - (i - 1) * 3, 0, 112), Size = UDim2.new(1 / 3, -13, 0, 29) })
+			style(true)
+			paint(function() if object.Parent then style(true) end end)
+			press.Activated:Connect(function() sendAction(kind, entry.data) end)
+		end
+
+		task.spawn(function()
+			local ok, username = pcall(function() return Players:GetNameFromUserIdAsync(userId) end)
+			if ok and username then owner.Text = display .. "  @" .. username end
+		end)
+
+		entries[uid] = entry
+		table.insert(order, uid)
+		if #order > 12 then
+			local oldest = table.remove(order, 1)
+			drop(sniper, entries[oldest].object)
+			entries[oldest] = nil
+		end
+	end
+
+	local function announce(data, rarity)
+		found = found + 1
+		counter.Text = "Найдено: " .. found
+		local blip = frame(disc, 0, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(math.random(24, 76), math.random(24, 76)), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = rarity and RARITY[rarity].color or WHITE, ZIndex = 5 })
+		tween(blip, { BackgroundTransparency = 1 }, 3)
+		task.delay(3, function() blip:Destroy() end)
+		playSniperSound()
+		toast((rarity or "Цель") .. ": " .. tostring(data.BrainrotName) .. " у " .. tostring(data.OwnerDisplayName), true)
+	end
+
+	local function handle(data)
+		if type(data) ~= "table" then return end
+		if data.BrainrotName == nil then -- на случай пачки записей
+			for _, item in pairs(data) do
+				if type(item) == "table" and item.BrainrotName then handle(item) end
+			end
+			return
+		end
+		if not Flags.sniperOn then return end
+		local name = tostring(data.BrainrotName)
+		local rarity = rarityOf[normalize(name)]
+		local wanted = (rarity and Flags["rarity" .. rarity] ~= false) or targeted(name)
+		if not (wanted or Flags.sniperAll) then return end
+		local uid = tostring(data.UID or (tostring(data.OwnerUserId) .. name))
+		if entries[uid] then
+			entries[uid].apply(data)
+			return
+		end
+		addEntry(data, rarity, uid)
+		if wanted then announce(data, rarity) end
+	end
+
+	-- Compatibility for existing external find hooks.
+	env.HISANNO_SniperFound = function(name, price)
+		local now = serverNow()
+		local data = {
+			OwnerUserId = LP.UserId,
+			BrainrotName = tostring(name),
+			UID = "manual-" .. (serial + 1),
+			DisplayDuration = 300,
+			OwnerDisplayName = LP.DisplayName,
+			Mutation = tostring(price or ""),
+			IsLocalServer = true,
+			Timestamp = now,
+			ExpiresAt = now + 300,
+		}
+		local rarity = rarityOf[normalize(data.BrainrotName)]
+		addEntry(data, rarity, data.UID)
+		announce(data, rarity)
+	end
+
+	-- настройки
+	local setup = newSection(sniper, "Фильтр", "Что искать и как сообщать", "sliders", true)
+	addToggle(setup, "rarityOG", "OG (14 брейнротов)", true, true)
+	addToggle(setup, "rarityCelestial", "Celestial (5 брейнротов)", true, true)
+	addToggle(setup, "rarityOmega", "Omega (2 брейнрота)", true, true)
+	addToggle(setup, "sniperSound", "Звук при находке", true, true)
+	Defaults.sniperSoundId = DEFAULT_SNIPER_SOUND_ID
+	if type(Flags.sniperSoundId) ~= "string" and type(Flags.sniperSoundId) ~= "number" then
+		Flags.sniperSoundId = Defaults.sniperSoundId
+	end
+	local soundRow = newRow(setup, 40)
+	text(soundRow, "Asset ID звука", 12, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 126, 1, 0), Font = Enum.Font.GothamBold })
+	local soundInput = textBox(soundRow, DEFAULT_SNIPER_SOUND_ID, { Position = UDim2.fromOffset(140, 5), Size = UDim2.new(1, -148, 0, 30) })
+	local function setSoundId(value)
+		local id = tostring(value or ""):gsub("%s+", "")
+		id = id:match("^rbxassetid://(%d+)$") or id
+		if not id:match("^%d+$") then id = Defaults.sniperSoundId end
+		Flags.sniperSoundId = id
+		soundInput.Text = id
+		return id
+	end
+	setSoundId(Flags.sniperSoundId)
+	Controls.sniperSoundId = setSoundId
+	connect(soundInput.FocusLost, function()
+		setSoundId(soundInput.Text)
+		save()
+		toast("Звук при находке: " .. Flags.sniperSoundId)
+	end)
+	addToggle(setup, "sniperAll", "Показывать все записи Live Board", false, true)
+	local line = newRow(setup, 40)
+	local input = textBox(line, "Своё название брейнрота", { Position = UDim2.fromOffset(6, 5), Size = UDim2.new(1, -136, 0, 30) })
+	local add, addStyle = pillButton(line, "Добавить", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(112, 28) })
+	local second = newRow(setup, 40)
+	local customText = text(second, "", 11, MIST, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -140, 1, 0) })
+	local clear = pillButton(second, "Очистить", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(112, 28) })
+	local function drawCustom()
+		customText.Text = #Flags.targets > 0 and ("Свои: " .. table.concat(Flags.targets, ", ")) or "Своих названий пока нет"
+		update()
 	end
 	local function addTarget()
 		local name = input.Text:match("^%s*(.-)%s*$")
@@ -2636,36 +2979,128 @@ do
 		input.Text = ""
 		table.insert(Flags.targets, name)
 		save()
-		drawTargets()
-		updateSniper()
+		drawCustom()
 		toast("Цель добавлена: " .. name)
 	end
 	connect(add.Activated, addTarget)
 	connect(input.FocusLost, function(enter) if enter then addTarget() end end)
-	paint(drawTargets)
+	connect(clear.Activated, function()
+		Flags.targets = {}
+		save()
+		drawCustom()
+	end)
+	paint(function()
+		addStyle(true)
+		drawCustom()
+	end)
+	addAction(setup, "Проверить, как выглядит находка", "Тест", function()
+		local now = serverNow()
+		serial = serial + 1
+		local data = { OwnerUserId = LP.UserId, BrainrotName = "Kraken", UID = "test-" .. serial, DisplayDuration = 300, OwnerDisplayName = LP.DisplayName, Mutation = "Diamond", IsLocalServer = true, Timestamp = now, ExpiresAt = now + 300 }
+		addEntry(data, "OG", data.UID)
+		announce(data, "OG")
+	end)
 
-	local log = place(sniper, card(104), 104)
-	text(log, "Последние находки", 13, WHITE, { Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -28, 0, 17), Font = Enum.Font.GothamBold })
-	local lines, history = {}, {}
-	for i = 1, 4 do
-		lines[i] = text(log, i == 1 and "Пока пусто" or "", 11, MIST, { Position = UDim2.fromOffset(14, 16 + i * 17), Size = UDim2.new(1, -28, 0, 15) })
+	-- подключение кнопок Dice / Duel / Trade
+	local buttons = newSection(sniper, "Кнопки Dice, Duel, Trade", "RF найдены автоматически; отправка по нажатию", "send", true)
+	for _, kind in ipairs({ "Dice", "Duel", "Trade" }) do
+		local holderRow = newRow(buttons, 40)
+		text(holderRow, kind, 12, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 54, 1, 0), Font = Enum.Font.GothamBold })
+		local box = textBox(holderRow, "Имя ремоута из лога", { Position = UDim2.fromOffset(70, 5), Size = UDim2.new(1, -78, 0, 30) })
+		local id = "remote" .. kind
+		Defaults[id] = DEFAULT_REMOTES[kind]
+		local function set(value)
+			Flags[id] = tostring(value or "")
+			box.Text = Flags[id]
+		end
+		if type(Flags[id]) ~= "string" or Flags[id] == "" then Flags[id] = Defaults[id] end
+		set(Flags[id])
+		Controls[id] = set
+		connect(box.FocusLost, function()
+			Flags[id] = box.Text:match("^%s*(.-)%s*$")
+			save()
+		end)
 	end
+	addChoice(buttons, "remoteArg", "Что передавать ремоуту", { "Игрока", "UserId" }, "Игрока")
+	addAction(buttons, "Скопировать найденные ремоуты", "Скопировать", function()
+		local list = {}
+		for _, path in ipairs(REMOTE_FUNCTION_PATHS) do
+			local remote = remoteFunctions[path] or findRemote(path)
+			table.insert(list, path .. " | " .. (remote and remote.ClassName or "не найден"))
+		end
+		for _, path in ipairs(REMOTE_EVENT_PATHS) do
+			local remote = remoteEvents[path] or findRemote(path)
+			table.insert(list, path .. " | " .. (remote and remote.ClassName or "не найден"))
+		end
+		copy(table.concat(list, "\n"), "Скопировано ремоутов: " .. #list)
+	end)
 
-	-- вызови из своей логики: getgenv().HISANNO_SniperFound("Название", "цена")
-	env.HISANNO_SniperFound = function(name, price)
-		found = found + 1
-		radar.count.Text = "Найдено: " .. found
-		local entry = tostring(name) .. (price and (" за " .. tostring(price)) or "")
-		table.insert(history, 1, entry)
-		for i = 1, 4 do lines[i].Text = history[i] or "" end
-		local blip = frame(radar.disc, 0, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(25 + math.random(0, 50), 25 + math.random(0, 50)), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = WHITE, ZIndex = 5 })
-		tween(blip, { BackgroundTransparency = 1 }, 3)
-		task.delay(3, function() blip:Destroy() end)
-		if Flags.sniperSound then ding() end
-		toast("Найдено: " .. entry, true)
+	-- находки и настройки на двух экранах
+	settingBlocks = { setup.body.Parent, buttons.body.Parent }
+	local function applyView()
+		for _, object in ipairs(settingBlocks) do object.Visible = showSettings end
+		for _, uid in ipairs(order) do entries[uid].object.Visible = not showSettings end
+		if empty then empty.Visible = not showSettings end
+		viewText.Text = showSettings and "Находки" or "Настройки"
+		refresh(sniper)
 	end
-	updateSniper()
+	connect(viewButton.Activated, function()
+		showSettings = not showSettings
+		applyView()
+		sniper.scroll.CanvasPosition = Vector2.new(0, 0)
+		sniper.scroll.Position = UDim2.fromOffset(44, 0)
+		tween(sniper.scroll, { Position = UDim2.fromOffset(0, 0) }, 0.35, Enum.EasingStyle.Quint)
+	end)
+	applyView()
+
+	-- Автоматически слушаем все RE; RF вызываются только кнопками выше.
+	local function connectRemotes()
+		local ok, descendants = pcall(function() return ReplicatedStorage:GetDescendants() end)
+		if not ok then return end
+		for _, path in ipairs(REMOTE_FUNCTION_PATHS) do
+			local known = remoteFunctions[path]
+			if not known or not known.Parent then
+				local remote = findRemote(path, descendants)
+				if remote and remote:IsA("RemoteFunction") then remoteFunctions[path] = remote end
+			end
+		end
+		for _, path in ipairs(REMOTE_EVENT_PATHS) do
+			local known = remoteEvents[path]
+			if path == "Liveboard/NewEntry" then liveRemote = known and known.Parent and known or nil end
+			if not known or not known.Parent or not connectedEvents[known] then
+				local remote = findRemote(path, descendants)
+				if remote and remote:IsA("RemoteEvent") then
+					remoteEvents[path] = remote
+					if path == "Liveboard/NewEntry" then liveRemote = remote end
+					if not connectedEvents[remote] then
+						connectedEvents[remote] = true
+						connect(remote.OnClientEvent, function(...)
+							for _, value in ipairs({ ... }) do handle(value) end
+						end)
+					end
+				end
+			end
+		end
+		update()
+	end
+	connectRemotes()
+	local lastTick, lastTry = 0, os.clock()
+	connect(RunService.RenderStepped, function()
+		local now = os.clock()
+		if now - lastTick < 1 then return end
+		lastTick = now
+		if now - lastTry > 4 then
+			lastTry = now
+			connectRemotes()
+		end
+		local serverTime = serverNow()
+		for _, entry in pairs(entries) do
+			local left = math.floor(entry.expires - serverTime)
+			entry.left.Text = left > 0 and clockText(left) or "истёк"
+		end
+	end)
 end
+setupSniper()
 
 -- Misc ----------------------------------------------------------------------
 local fovTouched, zoomTouched = false, false
