@@ -69,6 +69,7 @@ local LP = Players.LocalPlayer
 
 local env = (getgenv and getgenv()) or _G
 local presetLogic = type(env.HISANNO_Logic) == "table" and env.HISANNO_Logic or nil
+if env.HISANNO_UNLOAD then pcall(env.HISANNO_UNLOAD) end -- старая версия тоже создаёт HisannoOverhead
 if env.HISANNO_Close then pcall(env.HISANNO_Close) end -- выгрузка прошлой версии
 
 -- Явные Roblox UserId, а не никнеймы: роли не меняются при переименовании.
@@ -1316,8 +1317,10 @@ do
 	local function isLegacyBillboard(object)
 		if not object:IsA("BillboardGui") then return false end
 		local name = string.lower(object.Name)
-		local tagsName = name:find("tags", 1, true) or name:find("overhead", 1, true)
-		return name:find("hisanno", 1, true) or (tagsName and hasHisanText(object))
+		local legacyName = name:find("hisannooverhead", 1, true)
+			or name:find("hisanno_tags", 1, true) or name:find("hisannotags", 1, true)
+		local tagsName = name:find("tag", 1, true) or name:find("overhead", 1, true)
+		return legacyName or (tagsName and hasHisanText(object))
 	end
 	local function cleanLegacy(object)
 		if not object then return end
@@ -3184,6 +3187,7 @@ end)
 local restoreAntiDump = nil
 function unload()
 	env.HISANNO_Close = nil
+	env.HISANNO_UNLOAD = nil
 	env.HISANNO_SniperFound = nil
 	env.HISANNO_Logic = nil
 	env.HISANNO_Controls = nil
@@ -3278,6 +3282,7 @@ env.HISANNO_Get = function(id) return Flags[id] end
 env.HISANNO_Toast = function(message, important) toast(tostring(message), important == true) end
 
 env.HISANNO_Close = unload
+env.HISANNO_UNLOAD = unload
 
 -- Анти-дамп: копия исходника через writefile/setclipboard = бан ---------------
 do
