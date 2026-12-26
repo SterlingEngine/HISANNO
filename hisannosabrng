@@ -1463,6 +1463,7 @@ do
 	local function watchLegacy(parent)
 		if not parent then return end
 		connect(parent.DescendantAdded, function(object)
+			if not (object:IsA("GuiObject") or object:IsA("LayerCollector")) then return end
 			local billboard = object:IsA("BillboardGui") and object or object:FindFirstAncestorOfClass("BillboardGui")
 			if billboard and isLegacyBillboard(billboard) then billboard:Destroy() end
 			local screen = object:IsA("ScreenGui") and object or object:FindFirstAncestorOfClass("ScreenGui")
