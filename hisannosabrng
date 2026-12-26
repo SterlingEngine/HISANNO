@@ -1319,34 +1319,70 @@ do
 		end
 	end
 
-	-- Старые версии использовали BillboardGui: при зуме они меняли размер
-	-- и могли остаться после перезапуска рядом с новыми ScreenGui-тегами.
-	-- Ищем рекурсивно, чтобы удалить старые GUI даже внутри вложенных частей
-	-- персонажа и все дубли HISANNO overhead перед созданием нового экрана.
-	-- Only explicit HISANNO legacy GUIs are removed. Scanning every workspace
-	-- descendant and inspecting game BillboardGuis is unnecessarily expensive.
-	local function isLegacyBillboard(object)
-		if not object or not object:IsA("BillboardGui") then return false end
+	-- Старые версии использовали BillboardGui с TextScaled. Удаляем их и
+	-- дубли ScreenGui, в том числе созданные старым скриптом после запуска.
+	local function hasHisanText(object)
+		local ok, descendants = pcall(function() return object:GetDescendants() end)
+		if not ok then return false end
+		for _, child in ipairs(descendants) do
+			if child:IsA("TextLabel") or child:IsA("TextButton") then
+				local value = tostring(child.Text)
+				for _, expected in ipairs({ CONFIG.Discord, TAGS.roster.discord }) do
+					if type(expected) == "string" and expected ~= "" and value:find(expected, 1, true) then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	local function legacyName(object)
 		local name = string.lower(object.Name):gsub("[%s_%-]", "")
 		return name:find("hisanno", 1, true) ~= nil
 			and (name:find("overhead", 1, true) ~= nil or name:find("tag", 1, true) ~= nil)
 	end
-	local function cleanLegacy(object)
+	local function isLegacyBillboard(object)
+		if not object or not object:IsA("BillboardGui") then return false end
+		-- The name check catches HisannoOverhead before its labels are added;
+		-- the text fallback also catches older, differently named overlays.
+		return legacyName(object) or hasHisanText(object)
+	end
+	local function isLegacyScreenGui(object)
+		if not object or object == TAGS.gui or not object:IsA("ScreenGui") then return false end
+		local name = string.lower(object.Name):gsub("[%s_%-]", "")
+		local marked = name:find("overhead", 1, true) ~= nil or name:find("tag", 1, true) ~= nil
+		return marked and (legacyName(object) or hasHisanText(object))
+	end
+	local function cleanLegacy(object, shallow)
 		if not object then return end
-		for _, descendant in ipairs(object:GetDescendants()) do
-			if isLegacyBillboard(descendant) then descendant:Destroy() end
+		if isLegacyBillboard(object) or isLegacyScreenGui(object) then
+			object:Destroy()
+			return
+		end
+		local ok, descendants = pcall(function()
+			return shallow and object:GetChildren() or object:GetDescendants()
+		end)
+		if not ok then return end
+		for _, descendant in ipairs(descendants) do
+			if isLegacyBillboard(descendant) or isLegacyScreenGui(descendant) then descendant:Destroy() end
 		end
 	end
-	TAGS.cleanup = function()
-		cleanLegacy(workspace)
-		for _, object in ipairs(root:GetChildren()) do
-			local name = string.lower(object.Name):gsub("[%s_%-]", "")
-			if object ~= TAGS.gui and object:IsA("ScreenGui")
-				and name:find("hisanno", 1, true) ~= nil
-				and (name:find("overhead", 1, true) ~= nil or name:find("tag", 1, true) ~= nil) then
-				object:Destroy()
-			end
+	TAGS.cleanup = function(full)
+		local playerGui = LP:FindFirstChild("PlayerGui")
+		local coreOk, coreGui = pcall(function() return game:GetService("CoreGui") end)
+		if full ~= false then
+			cleanLegacy(workspace)
+			cleanLegacy(root)
+			if playerGui and playerGui ~= root then cleanLegacy(playerGui) end
+			if coreOk then cleanLegacy(coreGui) end
+		else
+			-- Periodic sweeps stay shallow; character scans remain recursive because
+			-- legacy BillboardGuis are parented to Head/HumanoidRootPart.
+			cleanLegacy(root, true)
+			if playerGui and playerGui ~= root then cleanLegacy(playerGui, true) end
+			if coreOk then cleanLegacy(coreGui, true) end
 		end
+		for _, player in ipairs(Players:GetPlayers()) do cleanLegacy(player.Character) end
 	end
 
 	local function buildTags(player)
@@ -1424,9 +1460,21 @@ do
 	end
 
 	TAGS.cleanup()
-	connect(workspace.DescendantAdded, function(object)
-		if object:IsA("BillboardGui") and isLegacyBillboard(object) then object:Destroy() end
-	end)
+	local function watchLegacy(parent)
+		if not parent then return end
+		connect(parent.DescendantAdded, function(object)
+			local billboard = object:IsA("BillboardGui") and object or object:FindFirstAncestorOfClass("BillboardGui")
+			if billboard and isLegacyBillboard(billboard) then billboard:Destroy() end
+			local screen = object:IsA("ScreenGui") and object or object:FindFirstAncestorOfClass("ScreenGui")
+			if screen and isLegacyScreenGui(screen) then screen:Destroy() end
+		end)
+	end
+	watchLegacy(workspace)
+	watchLegacy(root)
+	local tagPlayerGui = LP:FindFirstChild("PlayerGui")
+	if tagPlayerGui and tagPlayerGui ~= root then watchLegacy(tagPlayerGui) end
+	local tagCoreOk, tagCoreGui = pcall(function() return game:GetService("CoreGui") end)
+	if tagCoreOk and tagCoreGui ~= root then watchLegacy(tagCoreGui) end
 	TAGS.gui = new("ScreenGui", {
 		Name = "HISANNO_OverheadTags", ResetOnSpawn = false, IgnoreGuiInset = true,
 		DisplayOrder = 90, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root,
@@ -1440,6 +1488,10 @@ do
 		-- Overhead tags do not need 60 GUI writes per second.
 		if now - (TAGS.lastUpdate or 0) < 0.05 then return end
 		TAGS.lastUpdate = now
+		if now - (TAGS.lastSweep or 0) >= 1 then
+			TAGS.lastSweep = now
+			TAGS.cleanup(false)
+		end
 
 		for index = #TAGS.gradients, 1, -1 do
 			local shine = TAGS.gradients[index]
@@ -1453,9 +1505,22 @@ do
 			end
 		end
 
+		-- The overhead TAGS and their Discord (DS) label are part of the same
+		-- holder.  Hide both while the full HISANNO window/intro is open, and
+		-- also respect the existing hide-HUD switch.
+		local menuHidden = (window and window.Visible) or state == "window" or state == "intro" or Flags.hideHud == true
+		local tagsEnabled = not menuHidden
+		if TAGS.gui and TAGS.gui.Enabled ~= tagsEnabled then TAGS.gui.Enabled = tagsEnabled end
+		if menuHidden then
+			for _, item in pairs(TAGS.items) do
+				if item.frame.Visible ~= false then item.frame.Visible = false end
+			end
+			return
+		end
+
 		if not next(TAGS.items) then return end
 		local camera = workspace.CurrentCamera
-		local view = gui.AbsoluteSize
+		local view = camera and camera.ViewportSize or gui.AbsoluteSize
 		if not camera or not view or view.X < 1 or view.Y < 1 then return end
 		for player, item in pairs(TAGS.items) do
 			local holder = item.frame
@@ -1473,23 +1538,12 @@ do
 			if ok and point and point.Z > 0
 				and point.X > -160 and point.X < view.X + 160
 				and point.Y > -100 and point.Y < view.Y + 100 then
-				if item.head ~= head or item.lastHeadPosition ~= headPosition or item.screenY == nil then
-					item.screenY = point.Y - 4
-					item.lastHeadPosition = headPosition
-					item.head = head
-				end
+				-- Project on every update: camera-only zoom/rotation must move the
+				-- fixed-size label instead of leaving a stale vertical position.
 				if holder.Visible ~= true then holder.Visible = true end
-				if item.lastX == nil or math.abs(item.lastX - point.X) > 0.5 or item.lastScreenY ~= item.screenY then
-					holder.Position = UDim2.fromOffset(point.X, item.screenY)
-					item.lastX = point.X
-					item.lastScreenY = item.screenY
-				end
+				holder.Position = UDim2.fromOffset(point.X, point.Y - 4)
 			else
 				if holder.Visible ~= false then holder.Visible = false end
-				item.screenY = nil
-				item.lastHeadPosition = nil
-				item.lastX = nil
-				item.lastScreenY = nil
 			end
 		end
 	end
@@ -2636,20 +2690,52 @@ local function setupSniper()
 	local remoteEvents, connectedEvents = {}, {}
 	local connectRemotes
 
-	-- Exact folder/name matching only; generic remote discovery stays disabled.
-	local function findRemoteAtPath(path, className, descendants)
+	-- Match complete logical paths only. Net stores names such as
+	-- RE/Liveboard/NewEntry directly on its ModuleScript, not as folders.
+	local function normalizeRemotePath(value)
+		local name = tostring(value or "")
+		name = name:gsub("^URE/", "")
+		name = name:gsub("^RE/", "")
+		name = name:gsub("^RE_", "")
+		name = name:gsub("^RF/", "")
+		name = name:gsub("^RF_", "")
+		return name
+	end
+	local function remoteMatchesPath(object, path, className)
+		if not object or not object:IsA(className) then return false end
+		local wanted = normalizeRemotePath(path)
+		if normalizeRemotePath(object.Name) == wanted then return true end
 		local folder, remoteName = path:match("^(.-)/(.-)$")
+		if not folder or normalizeRemotePath(object.Name) ~= normalizeRemotePath(remoteName) then return false end
+		local wantedFolder = normalizeRemotePath(folder)
+		local parent = object.Parent
+		while parent do
+			if normalizeRemotePath(parent.Name) == wantedFolder then return true end
+			parent = parent.Parent
+		end
+		return false
+	end
+	local function findRemoteAtPath(path, className, descendants)
 		if not descendants then
 			local ok, value = pcall(function() return ReplicatedStorage:GetDescendants() end)
-			if not ok then return nil end
-			descendants = value
+			descendants = ok and value or {}
 		end
 		for _, object in ipairs(descendants) do
-			if object:IsA(className) and object.Name == remoteName then
-				local parent = object.Parent
-				while parent do
-					if parent.Name == folder then return object end
-					parent = parent.Parent
+			if remoteMatchesPath(object, path, className) then return object end
+		end
+		-- Some executors do not include ModuleScript children in the initial
+		-- ReplicatedStorage scan. Check the known Net owners directly as well.
+		if path == "Liveboard/NewEntry" then
+			local ok, packages = pcall(function() return ReplicatedStorage:FindFirstChild("Packages") end)
+			if ok and packages then
+				for _, netName in ipairs({ "Net", "Networking" }) do
+					local net = packages:FindFirstChild(netName)
+					if net then
+						for _, name in ipairs({ "RE/Liveboard/NewEntry", "RE_Liveboard/NewEntry", "Liveboard/NewEntry" }) do
+							local object = net:FindFirstChild(name)
+							if object and remoteMatchesPath(object, path, className) then return object end
+						end
+					end
 				end
 			end
 		end
@@ -3042,13 +3128,28 @@ local function setupSniper()
 	local function connectEvent(path, remote)
 		if not remote or not remote:IsA("RemoteEvent") then return false end
 		local known = remoteEvents[path]
+		if path == "Liveboard/NewEntry" then liveRemote = remote end
 		if known == remote and connectedEvents[remote] then return false end
 		remoteEvents[path] = remote
-		if path == "Liveboard/NewEntry" then liveRemote = remote end
+		if path == "Liveboard/NewEntry" then
+			local ok, fullName = pcall(function() return remote:GetFullName() end)
+			print("[HISANNO] Live Board connected:", ok and fullName or remote.Name,
+				"sniper=", Flags.sniperOn == true, "all=", Flags.sniperAll == true,
+				"OG=", Flags.rarityOG ~= false, "Celestial=", Flags.rarityCelestial ~= false,
+				"Omega=", Flags.rarityOmega ~= false, "targets=", #Flags.targets)
+		end
 		if not connectedEvents[remote] then
 			connectedEvents[remote] = true
 			connect(remote.OnClientEvent, function(...)
-				for _, value in ipairs({ ... }) do handle(value) end
+				local values = { ... }
+				if path == "Liveboard/NewEntry" then
+					local ok, payload = pcall(function() return HttpService:JSONEncode(values) end)
+					print("[HISANNO] Live Board event:", ok and payload or "unserializable",
+						"sniper=", Flags.sniperOn == true, "all=", Flags.sniperAll == true,
+						"OG=", Flags.rarityOG ~= false, "Celestial=", Flags.rarityCelestial ~= false,
+						"Omega=", Flags.rarityOmega ~= false)
+				end
+				for _, value in ipairs(values) do handle(value) end
 			end)
 		end
 		return true
@@ -3056,7 +3157,7 @@ local function setupSniper()
 
 	connectRemotes = function()
 		local ok, descendants = pcall(function() return ReplicatedStorage:GetDescendants() end)
-		if not ok then return end
+		if not ok then descendants = {} end
 		for _, path in ipairs(REMOTE_EVENT_PATHS) do
 			local remote = findRemoteAtPath(path, "RemoteEvent", descendants)
 			if remote then connectEvent(path, remote) end
@@ -3068,16 +3169,8 @@ local function setupSniper()
 	connect(ReplicatedStorage.DescendantAdded, function(object)
 		if not object:IsA("RemoteEvent") then return end
 		for _, path in ipairs(REMOTE_EVENT_PATHS) do
-			local folder, remoteName = path:match("^(.-)/(.-)$")
-			if object.Name == remoteName then
-				local parent = object.Parent
-				while parent do
-					if parent.Name == folder then
-						if connectEvent(path, object) then update() end
-						break
-					end
-					parent = parent.Parent
-				end
+			if remoteMatchesPath(object, path, "RemoteEvent") then
+				if connectEvent(path, object) then update() end
 			end
 		end
 	end)
@@ -3096,10 +3189,9 @@ local function setupSniper()
 		if not liveRemote and now - lastTry > 4 then
 			lastTry = now
 			local ok, descendants = pcall(function() return ReplicatedStorage:GetDescendants() end)
-			if ok then
-				local remote = findRemoteAtPath("Liveboard/NewEntry", "RemoteEvent", descendants)
-				if remote and connectEvent("Liveboard/NewEntry", remote) then update() end
-			end
+			if not ok then descendants = {} end
+			local remote = findRemoteAtPath("Liveboard/NewEntry", "RemoteEvent", descendants)
+			if remote and connectEvent("Liveboard/NewEntry", remote) then update() end
 		end
 		local serverTime = serverNow()
 		for _, entry in pairs(entries) do
